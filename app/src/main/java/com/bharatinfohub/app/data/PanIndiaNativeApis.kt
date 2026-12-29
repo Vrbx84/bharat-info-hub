@@ -470,7 +470,7 @@ object EcourtsNativeApi {
             val cp = m.groupValues[1].toIntOrNull(10)
             codePointToString(cp) ?: m.value
         }
-        return afterDec.replace("&amp;", "&")
+        return afterDec.replace("&amp;", "&").replace('\u00A0', ' ')
     }
 
     private fun codePointToString(cp: Int?): String? {
