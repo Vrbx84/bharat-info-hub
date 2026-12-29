@@ -15,7 +15,7 @@ import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-private class TtlCache<V : Any>(private val ttlMs: Long) {
+internal class TtlCache<V : Any>(private val ttlMs: Long) {
     private data class Entry<V>(val value: V, val savedAt: Long)
     private val map = ConcurrentHashMap<String, Entry<V>>()
 

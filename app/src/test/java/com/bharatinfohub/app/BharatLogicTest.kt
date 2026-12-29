@@ -1,9 +1,12 @@
 package com.bharatinfohub.app
 
+import com.bharatinfohub.app.data.EcourtsNativeApi
 import com.bharatinfohub.app.data.GeoRepository
 import com.bharatinfohub.app.data.IfscApi
 import com.bharatinfohub.app.data.LandUnit
 import com.bharatinfohub.app.data.LandUnitConverter
+import com.bharatinfohub.app.data.MandiNativeApi
+import com.bharatinfohub.app.data.NcertNativeApi
 import com.bharatinfohub.app.data.PostalPinApi
 import com.bharatinfohub.app.data.StatePortals
 import com.bharatinfohub.app.data.WeatherApi
@@ -81,6 +84,38 @@ class BharatLogicTest {
         assertEquals(1, filtered.size)
         assertEquals("Patna GPO", filtered[0].name)
         assertEquals("Patna", PostalPinApi.groupLabel(filtered[0]))
+    }
+
+    @Test
+    fun parseMandiNcertAndEcourts() {
+        val mandiJson = """
+            {"records":[{"state":"Maharashtra","district":"Pune","market":"Pune",
+             "commodity":"Onion","variety":"Red","arrival_date":"29/12/2026",
+             "min_price":"1200","max_price":"2400","modal_price":1800}]}
+        """.trimIndent()
+        val mRows = MandiNativeApi.parseResponse(mandiJson)
+        assertEquals(1, mRows.size)
+        assertEquals(1800, mRows[0].modalPrice)
+
+        val ncertHtml = """
+            <script>
+            function change1(sind) {
+              if ((document.test.tclass.value == 10) && (document.test.tsubject.options[sind].text == "Mathematics")) {
+                document.test.tbook.options[1].text = "Mathematics";
+                document.test.tbook.options[1].value = "textbook.php?jemh1=0-14";
+              }
+            }
+            </script>
+        """.trimIndent()
+        val books = NcertNativeApi.parseCatalog(ncertHtml)
+        assertEquals(1, books.size)
+        assertEquals("jemh1", books[0].bookCode)
+        assertEquals(14, books[0].endChapter)
+
+        val ecourtsHtml = "<table><tr><td>Case Type</td><td>CIVIL SUIT</td></tr><tr><td>Status</td><td>Pending</td></tr></table>"
+        val ec = EcourtsNativeApi.parseCaseHtml(ecourtsHtml)
+        assertEquals(2, ec.pairs.size)
+        assertEquals("UPPR010012342025", EcourtsNativeApi.normalizeCnr("uppr-01-001234-2025"))
     }
 
     @Test

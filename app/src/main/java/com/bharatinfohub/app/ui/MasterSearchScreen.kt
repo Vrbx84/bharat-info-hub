@@ -3,13 +3,17 @@ package com.bharatinfohub.app.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +65,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -68,11 +73,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.bharatinfohub.app.data.EcourtsNativeApi
+import com.bharatinfohub.app.data.EcourtsResult
 import com.bharatinfohub.app.data.EducationBoard
 import com.bharatinfohub.app.data.GeoRepository
 import com.bharatinfohub.app.data.GovtScheme
 import com.bharatinfohub.app.data.HttpPool
 import com.bharatinfohub.app.data.IfscApi
+import com.bharatinfohub.app.data.IfscDetails
+import com.bharatinfohub.app.data.LandUnit
+import com.bharatinfohub.app.data.LandUnitConverter
+import com.bharatinfohub.app.data.MandiNativeApi
+import com.bharatinfohub.app.data.MandiRow
+import com.bharatinfohub.app.data.NcertBookItem
+import com.bharatinfohub.app.data.NcertNativeApi
+import com.bharatinfohub.app.data.PostOfficeItem
 import com.bharatinfohub.app.data.IfscDetails
 import com.bharatinfohub.app.data.LandUnit
 import com.bharatinfohub.app.data.LandUnitConverter
@@ -100,10 +115,10 @@ private enum class SearchCat(
     val isNative: Boolean
 ) {
     LAND("भूमि रिकॉर्ड", "Land Records", Icons.Rounded.Landscape, "UP Native • 36 States", "UP Native • 36 States", true),
-    EDU("स्कूल / रिज़ल्ट", "School / Result", Icons.Rounded.School, "18 Boards + NCERT", "18 Boards + NCERT", false),
+    EDU("स्कूल / रिज़ल्ट", "School / Result", Icons.Rounded.School, "Native NCERT + 17 Boards", "Native NCERT + 17 Boards", true),
     PIN_IFSC("PIN / IFSC", "PIN / IFSC", Icons.Rounded.LocalPostOffice, "Live Native API", "Live Native API", true),
     WEATHER("मौसम व मंडी", "Weather & Mandi", Icons.Rounded.WbSunny, "Live Native API", "Live Native API", true),
-    COURT("कोर्ट / वाद", "Court Cases", Icons.Rounded.Gavel, "eCourts / RCCMS", "eCourts / RCCMS", false),
+    COURT("कोर्ट / वाद", "Court Cases", Icons.Rounded.Gavel, "Native eCourts CNR", "Native eCourts CNR", true),
     GOVT("सरकारी योजना", "Govt Schemes", Icons.Rounded.AccountBalance, "In-App Portals", "In-App Portals", false)
 }
 
@@ -121,6 +136,7 @@ private fun copyText(context: Context, label: String, text: String) {
     Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MasterSearchScreen() {
     val context = LocalContext.current
@@ -131,7 +147,7 @@ fun MasterSearchScreen() {
         HttpPool.init(context.applicationContext)
         GeoRepository.loadAll(context)
     }
-    var isHindi by remember { mutableStateOf(true) }
+    var isHindi by remember { mutableStateOf(false) }
     fun tr(hi: String, en: String) = if (isHindi) hi else en
 
     var activeCat by remember { mutableStateOf(SearchCat.LAND) }
@@ -160,14 +176,31 @@ fun MasterSearchScreen() {
     var nonUpVillage by remember { mutableStateOf<PostOfficeItem?>(null) }
     var nonUpLocLoading by remember { mutableStateOf(false) }
 
-    // Edu state
+    // Edu + Native NCERT state
     var selectedBoard by remember { mutableStateOf(StatePortals.educationBoards.first()) }
+    var ncertCatalog by remember { mutableStateOf<List<NcertBookItem>>(emptyList()) }
+    var ncertClass by remember { mutableStateOf<Int?>(null) }
+    var ncertSubject by remember { mutableStateOf<String?>(null) }
+    var ncertBook by remember { mutableStateOf<NcertBookItem?>(null) }
+    var ncertLoading by remember { mutableStateOf(false) }
+
     // PIN / IFSC state
     var pinMode by remember { mutableStateOf(true) } // true = PIN, false = IFSC
     var pinResults by remember { mutableStateOf<List<PostOfficeItem>>(emptyList()) }
     var ifscResult by remember { mutableStateOf<IfscDetails?>(null) }
-    // Weather state
+
+    // Weather + Native Mandi state
+    var mandiMode by remember { mutableStateOf(false) } // false = Weather, true = Mandi
     var weatherReport by remember { mutableStateOf<WeatherReport?>(null) }
+    var mandiResults by remember { mutableStateOf<List<MandiRow>>(emptyList()) }
+
+    // Native eCourts CNR state
+    val ecourtsSession = remember { EcourtsNativeApi.Session() }
+    var ecourtsCaptcha by remember { mutableStateOf<ByteArray?>(null) }
+    var ecourtsCaptchaInput by remember { mutableStateOf("") }
+    var ecourtsResult by remember { mutableStateOf<EcourtsResult?>(null) }
+    var ecourtsBusy by remember { mutableStateOf(false) }
+
     // Govt Scheme state
     var selectedScheme by remember { mutableStateOf(StatePortals.govtSchemes.first()) }
 
@@ -253,16 +286,44 @@ fun MasterSearchScreen() {
                 }
             }
             SearchCat.WEATHER -> {
-                val city = q.ifEmpty { selectedDistrict.ifEmpty { "Lucknow" } }
                 loading = true
-                weatherReport = null
-                scope.launch {
-                    try {
-                        weatherReport = WeatherApi.fetchForCity(city)
-                    } catch (e: Exception) {
-                        errorMsg = e.message ?: tr("मौसम डेटा नहीं मिला।", "Weather data unavailable.")
-                    } finally {
-                        loading = false
+                errorMsg = null
+                if (mandiMode) {
+                    mandiResults = emptyList()
+                    scope.launch {
+                        try {
+                            val list = MandiNativeApi.fetchRates(
+                                stateEn = selectedState.nameEn,
+                                district = selectedDistrict,
+                                commodity = q
+                            )
+                            if (list.isEmpty()) {
+                                // Fallback: retry state-wide without district filter
+                                val wide = MandiNativeApi.fetchRates(selectedState.nameEn, "", q)
+                                if (wide.isEmpty()) {
+                                    errorMsg = tr("मंडी भाव उपलब्ध नहीं मिले।", "No live mandi rates found for this filter.")
+                                }
+                                mandiResults = wide
+                            } else {
+                                mandiResults = list
+                            }
+                        } catch (e: Exception) {
+                            errorMsg = e.message ?: tr("मंडी डेटा लोड नहीं हुआ।", "Mandi data unavailable.")
+                        } finally {
+                            loading = false
+                        }
+                    }
+                } else {
+                    val city = q.ifEmpty { selectedDistrict.ifEmpty { "Lucknow" } }
+                    weatherReport = null
+                    scope.launch {
+                        try {
+                            weatherReport = WeatherApi.fetchForCity(city)
+                        } catch (e: Exception) {
+                            errorMsg = e.message ?: tr("मौसम डेटा नहीं मिला।", "Weather data unavailable.")
+                        } finally {
+                            loading = false
+                        }
                     }
                 }
             }
@@ -305,12 +366,55 @@ fun MasterSearchScreen() {
                 }
             }
             SearchCat.EDU -> {
-                if (q.isNotEmpty()) copyText(context, "Query", q)
-                openInAppTab(context, selectedBoard.resultUrl)
+                if (selectedBoard.isNcert) {
+                    ncertLoading = true
+                    errorMsg = null
+                    scope.launch {
+                        try {
+                            val catalog = NcertNativeApi.fetchCatalog()
+                            ncertCatalog = catalog
+                            if (catalog.isEmpty()) errorMsg = tr("NCERT सूची नहीं मिली।", "Could not load NCERT catalog.")
+                        } catch (e: Exception) {
+                            errorMsg = e.message ?: tr("NCERT लोड विफल।", "NCERT fetch failed.")
+                        } finally {
+                            ncertLoading = false
+                        }
+                    }
+                } else {
+                    if (q.isNotEmpty()) copyText(context, "Query", q)
+                    openInAppTab(context, selectedBoard.resultUrl)
+                }
             }
             SearchCat.COURT -> {
-                if (q.isNotEmpty()) copyText(context, "Case/CNR", q)
-                openInAppTab(context, "https://services.ecourts.gov.in/")
+                if (ecourtsCaptcha == null) {
+                    ecourtsBusy = true
+                    errorMsg = null
+                    scope.launch {
+                        try {
+                            ecourtsCaptcha = ecourtsSession.loadCaptcha()
+                        } catch (e: Exception) {
+                            errorMsg = e.message ?: tr("eCourts कैप्चा लोड नहीं हुआ।", "eCourts captcha failed.")
+                        } finally {
+                            ecourtsBusy = false
+                        }
+                    }
+                } else {
+                    loading = true
+                    ecourtsResult = null
+                    errorMsg = null
+                    scope.launch {
+                        try {
+                            val (res, nextCap) = ecourtsSession.searchByCnr(q, ecourtsCaptchaInput)
+                            ecourtsResult = res
+                            ecourtsCaptchaInput = ""
+                            if (nextCap != null) ecourtsCaptcha = nextCap
+                        } catch (e: Exception) {
+                            errorMsg = e.message ?: tr("केस स्थिति नहीं मिली।", "Case lookup failed.")
+                        } finally {
+                            loading = false
+                        }
+                    }
+                }
             }
             SearchCat.GOVT -> {
                 if (q.isNotEmpty()) copyText(context, "Application No", q)
@@ -574,12 +678,29 @@ fun MasterSearchScreen() {
                                 }
                                 Text(
                                     text = tr(
-                                        "नोट: इस राज्य के ब्लॉक/ग्राम India Post लाइव डेटा से हैं। खतौनी/7-12 पोर्टल CAPTCHA-लॉक होने से नीचे इन-ऐप आधिकारिक पोर्टल खुलेगा (नाम/ग्राम कॉपी होकर)।",
-                                        "Note: Block/Village uses live India Post data. Official land records open in-app (location auto-copied) as state portals use CAPTCHA."
+                                        "नोट: इस राज्य का Land API सार्वजनिक नहीं है (CAPTCHA-लॉक)। नीचे ब्लॉक/गाँव India Post से हैं; कुछ छोटे राजस्व गाँव इसमें नहीं होते। Search दबाने पर आपका विवरण कॉपी होकर इन-ऐप आधिकारिक पोर्टल खुलेगा।",
+                                        "Note: This state has no public JSON Land API (CAPTCHA-locked). Block/Area uses India Post (excludes tiny revenue villages). Tapping Search copies details & opens the official portal in-app."
                                     ),
                                     fontSize = 11.sp,
                                     color = p.textSecondary
                                 )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(
+                                        selected = upSearchMode == "gata",
+                                        onClick = { upSearchMode = "gata" },
+                                        label = { Text(tr("गाटा / सर्वे सं.", "Gata / Survey")) }
+                                    )
+                                    FilterChip(
+                                        selected = upSearchMode == "khata",
+                                        onClick = { upSearchMode = "khata" },
+                                        label = { Text(tr("खाता / 7-12", "Khata / 7-12")) }
+                                    )
+                                    FilterChip(
+                                        selected = upSearchMode == "name",
+                                        onClick = { upSearchMode = "name" },
+                                        label = { Text(tr("नाम", "Name")) }
+                                    )
+                                }
                                 val info = StatePortals.byState[selectedState.nameEn]
                                 if (info != null) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -616,6 +737,69 @@ fun MasterSearchScreen() {
                                     onPickerSelect = { idx -> selectedBoard = StatePortals.educationBoards[idx] }
                                 }
                             )
+                            if (selectedBoard.isNcert) {
+                                LaunchedEffect(selectedBoard) {
+                                    if (ncertCatalog.isEmpty() && !ncertLoading) {
+                                        ncertLoading = true
+                                        try {
+                                            ncertCatalog = NcertNativeApi.fetchCatalog()
+                                        } catch (_: Exception) {
+                                        } finally {
+                                            ncertLoading = false
+                                        }
+                                    }
+                                }
+                                if (ncertLoading) {
+                                    Text(tr("NCERT किताब सूची लोड हो रही है...", "Loading live NCERT catalog..."), fontSize = 12.sp, color = p.textSecondary)
+                                } else if (ncertCatalog.isNotEmpty()) {
+                                    val classes = ncertCatalog.map { it.classValue }.distinct().sorted()
+                                    val subjects = if (ncertClass == null) emptyList() else ncertCatalog.filter { it.classValue == ncertClass }.map { it.subject }.distinct().sorted()
+                                    val books = if (ncertClass == null || ncertSubject == null) emptyList() else ncertCatalog.filter { it.classValue == ncertClass && it.subject == ncertSubject }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        PickerBox(
+                                            modifier = Modifier.weight(1f),
+                                            label = tr("कक्षा", "Class"),
+                                            value = ncertClass?.let { "Class $it" } ?: tr("चुनें", "Select"),
+                                            onClick = {
+                                                pickerTitle = tr("कक्षा चुनें", "Select Class")
+                                                pickerItems = classes.map { "Class $it" }
+                                                onPickerSelect = { idx ->
+                                                    ncertClass = classes[idx]
+                                                    ncertSubject = null
+                                                    ncertBook = null
+                                                }
+                                            }
+                                        )
+                                        PickerBox(
+                                            modifier = Modifier.weight(1f),
+                                            label = tr("विषय", "Subject"),
+                                            value = ncertSubject ?: tr("चुनें", "Select"),
+                                            onClick = {
+                                                if (subjects.isNotEmpty()) {
+                                                    pickerTitle = tr("विषय चुनें", "Select Subject")
+                                                    pickerItems = subjects
+                                                    onPickerSelect = { idx ->
+                                                        ncertSubject = subjects[idx]
+                                                        ncertBook = null
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    }
+                                    PickerBox(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = tr("किताब", "Book"),
+                                        value = ncertBook?.title ?: tr("चुनें", "Select"),
+                                        onClick = {
+                                            if (books.isNotEmpty()) {
+                                                pickerTitle = tr("किताब चुनें", "Select Book")
+                                                pickerItems = books.map { it.title }
+                                                onPickerSelect = { idx -> ncertBook = books[idx] }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
                         }
 
                         SearchCat.PIN_IFSC -> {
@@ -634,6 +818,18 @@ fun MasterSearchScreen() {
                         }
 
                         SearchCat.WEATHER -> {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = !mandiMode,
+                                    onClick = { mandiMode = false; errorMsg = null },
+                                    label = { Text(tr("7-दिन मौसम (Live)", "7-Day Weather (Live)")) }
+                                )
+                                FilterChip(
+                                    selected = mandiMode,
+                                    onClick = { mandiMode = true; errorMsg = null },
+                                    label = { Text(tr("मंडी भाव (Live India)", "Mandi Rates (Live)")) }
+                                )
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 PickerBox(
                                     modifier = Modifier.weight(1f),
@@ -657,7 +853,7 @@ fun MasterSearchScreen() {
                                         pickerItems = selectedState.districts
                                         onPickerSelect = { idx ->
                                             selectedDistrict = selectedState.districts[idx]
-                                            query = selectedDistrict
+                                            if (!mandiMode) query = selectedDistrict
                                         }
                                     }
                                 )
@@ -665,18 +861,54 @@ fun MasterSearchScreen() {
                         }
 
                         SearchCat.COURT -> {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 OutlinedButton(
-                                    onClick = { openInAppTab(context, "https://services.ecourts.gov.in/") },
+                                    onClick = {
+                                        ecourtsBusy = true
+                                        errorMsg = null
+                                        scope.launch {
+                                            try {
+                                                ecourtsCaptcha = ecourtsSession.loadCaptcha()
+                                            } catch (e: Exception) {
+                                                errorMsg = e.message ?: "Captcha load failed"
+                                            } finally {
+                                                ecourtsBusy = false
+                                            }
+                                        }
+                                    },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text(tr("eCourts (All-India)", "eCourts (All-India)"), fontSize = 12.sp)
+                                    Text(
+                                        if (ecourtsBusy) tr("लोड हो रहा...", "Loading...")
+                                        else if (ecourtsCaptcha == null) tr("eCourts कैप्चा लोड करें", "Load eCourts Captcha")
+                                        else tr("नया कैप्चा", "Refresh Captcha"),
+                                        fontSize = 12.sp
+                                    )
                                 }
-                                OutlinedButton(
-                                    onClick = { openInAppTab(context, "https://vaad.up.gov.in/") },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(tr("UP राजस्व वाद (RCCMS)", "UP RCCMS Cases"), fontSize = 12.sp)
+                                OutlinedButton(onClick = { openInAppTab(context, "https://vaad.up.gov.in/") }) {
+                                    Text(tr("UP RCCMS", "UP RCCMS"), fontSize = 12.sp)
+                                }
+                            }
+                            ecourtsCaptcha?.let { bytes ->
+                                val bmp = remember(bytes) {
+                                    runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (bmp != null) {
+                                        Image(
+                                            bitmap = bmp,
+                                            contentDescription = "eCourts Captcha",
+                                            modifier = Modifier.height(46.dp)
+                                        )
+                                    }
+                                    OutlinedTextField(
+                                        value = ecourtsCaptchaInput,
+                                        onValueChange = { ecourtsCaptchaInput = it },
+                                        singleLine = true,
+                                        label = { Text(tr("कैप्चा", "Captcha")) },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
                                 }
                             }
                         }
@@ -817,6 +1049,70 @@ fun MasterSearchScreen() {
                             if (b.imps) GlassBadge("IMPS", p.success)
                             if (b.neft) GlassBadge("NEFT", p.accent)
                             if (b.rtgs) GlassBadge("RTGS", p.accent)
+                        }
+                    }
+                }
+            }
+
+            // Native NCERT Chapters
+            if (activeCat == SearchCat.EDU && selectedBoard.isNcert && ncertBook != null) {
+                val book = ncertBook!!
+                GlassShell(radius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(book.title, fontWeight = FontWeight.ExtraBold, color = p.accent, fontSize = 15.sp)
+                        Text("${book.classLabel} • ${book.subject} • ${book.bookCode}", fontSize = 12.sp, color = p.textSecondary)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(
+                                selected = false,
+                                onClick = { openInAppTab(context, book.prelimsPdfUrl) },
+                                label = { Text("Prelims PDF", fontSize = 11.5.sp) }
+                            )
+                            for (ch in 1..book.endChapter) {
+                                FilterChip(
+                                    selected = false,
+                                    onClick = { openInAppTab(context, book.chapterPdfUrl(ch)) },
+                                    label = { Text("Ch $ch", fontSize = 11.5.sp) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Native Mandi Rate Results
+            if (activeCat == SearchCat.WEATHER && mandiMode && mandiResults.isNotEmpty()) {
+                Text(
+                    text = tr("${mandiResults.size} लाइव मंडी भाव (AGMARKNET)", "${mandiResults.size} Live Mandi Rates (AGMARKNET)"),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = p.success
+                )
+                for (m in mandiResults) {
+                    GlassShell(radius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("${m.commodity} (${m.variety})", fontWeight = FontWeight.Bold, color = p.textPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                GlassBadge("₹${m.modalPrice}/q", p.success)
+                            }
+                            Text("${m.market}, ${m.district} • ${m.arrivalDate}", fontSize = 11.5.sp, color = p.textSecondary)
+                            Text("Min ₹${m.minPrice}  •  Max ₹${m.maxPrice}  •  Modal ₹${m.modalPrice}", fontSize = 12.sp, color = p.accent, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+
+            // Native eCourts Case Result
+            if (activeCat == SearchCat.COURT && ecourtsResult != null) {
+                val res = ecourtsResult!!
+                GlassShell(radius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(tr("eCourts केस विवरण (Live)", "eCourts Case Details (Live)"), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.accent)
+                        if (res.pairs.isNotEmpty()) {
+                            res.pairs.forEach { (k, v) ->
+                                Text("$k: $v", fontSize = 12.5.sp, color = p.textPrimary)
+                            }
+                        } else {
+                            Text(res.fullText, fontSize = 12.5.sp, color = p.textPrimary)
                         }
                     }
                 }
