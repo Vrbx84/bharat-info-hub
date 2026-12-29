@@ -1,7 +1,6 @@
 package com.bharatinfohub.app.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +21,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -132,36 +132,26 @@ fun AmbientGlassBackground(content: @Composable BoxScope.() -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(p.bgTop, p.bgBottom)))
+            .drawWithCache {
+                val c1 = Offset(size.width * 0.12f, size.height * 0.08f)
+                val r1 = size.width * 0.65f
+                val b1 = Brush.radialGradient(listOf(p.orb1, Color.Transparent), center = c1, radius = r1)
+
+                val c2 = Offset(size.width * 0.92f, size.height * 0.36f)
+                val r2 = size.width * 0.60f
+                val b2 = Brush.radialGradient(listOf(p.orb2, Color.Transparent), center = c2, radius = r2)
+
+                val c3 = Offset(size.width * 0.35f, size.height * 0.92f)
+                val r3 = size.width * 0.58f
+                val b3 = Brush.radialGradient(listOf(p.orb3, Color.Transparent), center = c3, radius = r3)
+
+                onDrawBehind {
+                    drawCircle(brush = b1, center = c1, radius = r1)
+                    drawCircle(brush = b2, center = c2, radius = r2)
+                    drawCircle(brush = b3, center = c3, radius = r3)
+                }
+            }
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(p.orb1, Color.Transparent),
-                    center = Offset(size.width * 0.12f, size.height * 0.08f),
-                    radius = size.width * 0.65f
-                ),
-                center = Offset(size.width * 0.12f, size.height * 0.08f),
-                radius = size.width * 0.65f
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(p.orb2, Color.Transparent),
-                    center = Offset(size.width * 0.92f, size.height * 0.36f),
-                    radius = size.width * 0.60f
-                ),
-                center = Offset(size.width * 0.92f, size.height * 0.36f),
-                radius = size.width * 0.60f
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(p.orb3, Color.Transparent),
-                    center = Offset(size.width * 0.35f, size.height * 0.92f),
-                    radius = size.width * 0.58f
-                ),
-                center = Offset(size.width * 0.35f, size.height * 0.92f),
-                radius = size.width * 0.58f
-            )
-        }
         content()
     }
 }

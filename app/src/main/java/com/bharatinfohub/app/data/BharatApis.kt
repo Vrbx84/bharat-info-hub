@@ -1,24 +1,65 @@
 package com.bharatinfohub.app.data
 
+import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Cache
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-object HttpPool {
-    val client: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(25, TimeUnit.SECONDS)
-            .retryOnConnectionFailure(true)
-            .build()
+private class TtlCache<V : Any>(private val ttlMs: Long) {
+    private data class Entry<V>(val value: V, val savedAt: Long)
+    private val map = ConcurrentHashMap<String, Entry<V>>()
+
+    fun get(key: String): V? {
+        val e = map[key] ?: return null
+        if (System.currentTimeMillis() - e.savedAt > ttlMs) {
+            map.remove(key)
+            return null
+        }
+        return e.value
     }
+
+    fun put(key: String, value: V) {
+        map[key] = Entry(value, System.currentTimeMillis())
+    }
+}
+
+object HttpPool {
+    @Volatile
+    private var initializedClient: OkHttpClient? = null
+
+    fun init(context: Context) {
+        if (initializedClient != null) return
+        synchronized(this) {
+            if (initializedClient != null) return
+            val cacheDir = File(context.cacheDir, "bharat_http_cache")
+            initializedClient = OkHttpClient.Builder()
+                .cache(Cache(cacheDir, 10L * 1024L * 1024L))
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(18, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
+                .build()
+        }
+    }
+
+    val client: OkHttpClient
+        get() = initializedClient ?: synchronized(this) {
+            initializedClient ?: OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(18, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
+                .build()
+                .also { initializedClient = it }
+        }
 }
 
 // ---------------- 1. All-India Postal PIN (LIVE NATIVE JSON API) ----------------
@@ -36,6 +77,9 @@ data class PostOfficeItem(
 )
 
 object PostalPinApi {
+    private val lookupCache = TtlCache<List<PostOfficeItem>>(24 * 60 * 60 * 1000L)
+    private val districtCache = TtlCache<List<PostOfficeItem>>(24 * 60 * 60 * 1000L)
+
     fun parseResponse(jsonText: String): List<PostOfficeItem> {
         val root = JSONArray(jsonText)
         if (root.length() == 0) return emptyList()
@@ -62,21 +106,65 @@ object PostalPinApi {
         return out
     }
 
-    suspend fun lookup(query: String): List<PostOfficeItem> = withContext(Dispatchers.IO) {
-        val clean = query.trim()
-        require(clean.isNotEmpty()) { "Query cannot be empty" }
-        val url = if (clean.matches(Regex("^\\d{6}$"))) {
-            "https://api.postalpincode.in/pincode/$clean"
-        } else {
-            val enc = URLEncoder.encode(clean, "UTF-8")
-            "https://api.postalpincode.in/postoffice/$enc"
+    /** Strictly filters postoffice/{district} results to matching state & district. */
+    fun filterLocalities(
+        items: List<PostOfficeItem>,
+        stateNameEn: String,
+        districtNameEn: String
+    ): List<PostOfficeItem> {
+        val cleanState = stateNameEn.replace(Regex("\\s*\\(.*?\\)\\s*"), "").trim().lowercase()
+        val cleanDist = districtNameEn.replace(Regex("\\s*\\(.*?\\)\\s*"), "").trim().lowercase()
+        val strict = items.filter { po ->
+            po.state.lowercase().contains(cleanState) &&
+                po.district.lowercase().contains(cleanDist)
         }
-        val req = Request.Builder().url(url).header("Accept", "application/json").build()
-        val body = HttpPool.client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
-            resp.body?.string().orEmpty()
+        return if (strict.isNotEmpty()) strict else items.filter { po ->
+            po.state.lowercase().contains(cleanState)
         }
-        parseResponse(body)
+    }
+
+    fun groupLabel(item: PostOfficeItem): String {
+        val b = item.block.trim()
+        if (b.isNotEmpty() && !b.equals("NA", ignoreCase = true)) return b
+        val d = item.division.trim()
+        if (d.isNotEmpty() && !d.equals("NA", ignoreCase = true)) return d
+        return item.district.ifBlank { "General" }
+    }
+
+    suspend fun lookup(query: String, forceRefresh: Boolean = false): List<PostOfficeItem> =
+        withContext(Dispatchers.IO) {
+            val clean = query.trim()
+            require(clean.isNotEmpty()) { "Query cannot be empty" }
+            val cacheKey = clean.lowercase()
+            if (!forceRefresh) lookupCache.get(cacheKey)?.let { return@withContext it }
+            val url = if (clean.matches(Regex("^\\d{6}$"))) {
+                "https://api.postalpincode.in/pincode/$clean"
+            } else {
+                val enc = URLEncoder.encode(clean, "UTF-8")
+                "https://api.postalpincode.in/postoffice/$enc"
+            }
+            val req = Request.Builder().url(url).header("Accept", "application/json").build()
+            val body = HttpPool.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
+                resp.body?.string().orEmpty()
+            }
+            val parsed = parseResponse(body)
+            if (parsed.isNotEmpty()) lookupCache.put(cacheKey, parsed)
+            parsed
+        }
+
+    suspend fun localitiesForDistrict(
+        stateNameEn: String,
+        districtNameEn: String,
+        forceRefresh: Boolean = false
+    ): List<PostOfficeItem> = withContext(Dispatchers.IO) {
+        val key = "${stateNameEn.lowercase()}|${districtNameEn.lowercase()}"
+        if (!forceRefresh) districtCache.get(key)?.let { return@withContext it }
+        val raw = lookup(districtNameEn, forceRefresh = forceRefresh)
+        val filtered = filterLocalities(raw, stateNameEn, districtNameEn)
+            .sortedWith(compareBy({ groupLabel(it) }, { it.name }))
+        if (filtered.isNotEmpty()) districtCache.put(key, filtered)
+        filtered
     }
 }
 
@@ -99,6 +187,8 @@ data class IfscDetails(
 )
 
 object IfscApi {
+    private val cache = TtlCache<IfscDetails>(7 * 24 * 60 * 60 * 1000L)
+
     fun parseResponse(jsonText: String): IfscDetails {
         val o = JSONObject(jsonText)
         return IfscDetails(
@@ -121,6 +211,7 @@ object IfscApi {
     suspend fun lookup(ifscCode: String): IfscDetails = withContext(Dispatchers.IO) {
         val clean = ifscCode.trim().uppercase()
         require(clean.matches(Regex("^[A-Z]{4}0[A-Z0-9]{6}$"))) { "Invalid IFSC format" }
+        cache.get(clean)?.let { return@withContext it }
         val req = Request.Builder()
             .url("https://ifsc.razorpay.com/$clean")
             .header("Accept", "application/json")
@@ -130,7 +221,7 @@ object IfscApi {
             if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
             resp.body?.string().orEmpty()
         }
-        parseResponse(body)
+        parseResponse(body).also { cache.put(clean, it) }
     }
 }
 
@@ -153,6 +244,8 @@ data class WeatherReport(
 )
 
 object WeatherApi {
+    private val cache = TtlCache<WeatherReport>(30 * 60 * 1000L)
+
     fun weatherDescription(code: Int, isHindi: Boolean): String = when (code) {
         0 -> if (isHindi) "साफ़ आसमान" else "Clear sky"
         1, 2, 3 -> if (isHindi) "हल्के बादल" else "Partly cloudy"
@@ -195,6 +288,8 @@ object WeatherApi {
     }
 
     suspend fun fetchForCity(cityQuery: String): WeatherReport = withContext(Dispatchers.IO) {
+        val key = cityQuery.trim().lowercase()
+        cache.get(key)?.let { return@withContext it }
         val q = URLEncoder.encode(cityQuery.trim(), "UTF-8")
         val geoUrl = "https://geocoding-api.open-meteo.com/v1/search?name=$q&count=1&countryCode=IN"
         val geoBody = HttpPool.client.newCall(Request.Builder().url(geoUrl).build()).execute().use { r ->
@@ -220,7 +315,7 @@ object WeatherApi {
             if (!r.isSuccessful) throw IllegalStateException("Weather HTTP ${r.code}")
             r.body?.string().orEmpty()
         }
-        parseForecast(label, fcBody)
+        parseForecast(label, fcBody).also { cache.put(key, it) }
     }
 }
 
@@ -254,6 +349,11 @@ object UpBhulekhNativeApi {
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
     private const val UA =
         "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"
+
+    private val tehsilCache = TtlCache<List<UpTehsil>>(7 * 24 * 60 * 60 * 1000L)
+    private val villageCache = TtlCache<List<UpVillage>>(7 * 24 * 60 * 60 * 1000L)
+    private val searchCache = TtlCache<List<UpRecordRow>>(60 * 60 * 1000L)
+    private val rorCache = TtlCache<UpRorSummary>(60 * 60 * 1000L)
 
     val districts: List<UpDistrict> = listOf(
         UpDistrict("146", "आगरा", "Agra"),
@@ -351,7 +451,8 @@ object UpBhulekhNativeApi {
             }
         }
 
-    suspend fun tehsils(districtCode: String): List<UpTehsil> {
+    suspend fun tehsils(districtCode: String, forceRefresh: Boolean = false): List<UpTehsil> {
+        if (!forceRefresh) tehsilCache.get(districtCode)?.let { return it }
         val arr = JSONArray(postJson("/tehsils", mapOf("districtCode" to districtCode)))
         return (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
@@ -360,10 +461,16 @@ object UpBhulekhNativeApi {
                 hi = o.optString("tname"),
                 en = o.optString("tname_eng")
             )
-        }.sortedBy { it.hi }
+        }.sortedBy { it.hi }.also { if (it.isNotEmpty()) tehsilCache.put(districtCode, it) }
     }
 
-    suspend fun villages(districtCode: String, tehsilCode: String): List<UpVillage> {
+    suspend fun villages(
+        districtCode: String,
+        tehsilCode: String,
+        forceRefresh: Boolean = false
+    ): List<UpVillage> {
+        val key = "$districtCode|$tehsilCode"
+        if (!forceRefresh) villageCache.get(key)?.let { return it }
         val arr = JSONArray(
             postJson("/villagesRtk", mapOf("districtCode" to districtCode, "tehsilCode" to tehsilCode))
         )
@@ -375,7 +482,7 @@ object UpBhulekhNativeApi {
                 en = o.optString("vname_eng"),
                 pargana = o.optString("pname")
             )
-        }.sortedBy { it.hi }
+        }.sortedBy { it.hi }.also { if (it.isNotEmpty()) villageCache.put(key, it) }
     }
 
     private fun parseRecords(raw: String): List<UpRecordRow> {
@@ -397,10 +504,13 @@ object UpBhulekhNativeApi {
         districtCode: String,
         villageCode: String,
         query: String,
-        mode: String
+        mode: String,
+        forceRefresh: Boolean = false
     ): List<UpRecordRow> {
         val q = query.trim()
-        return when (mode) {
+        val key = "$districtCode|$villageCode|$mode|$q"
+        if (!forceRefresh) searchCache.get(key)?.let { return it }
+        val res = when (mode) {
             "gata" -> parseRecords(
                 postJson(
                     "/uniqueCode",
@@ -420,6 +530,8 @@ object UpBhulekhNativeApi {
                 )
             )
         }
+        if (res.isNotEmpty()) searchCache.put(key, res)
+        return res
     }
 
     suspend fun rorDetail(
@@ -427,8 +539,11 @@ object UpBhulekhNativeApi {
         tehsilCode: String,
         villageCode: String,
         khata: String,
-        uniqueCode: String
+        uniqueCode: String,
+        forceRefresh: Boolean = false
     ): UpRorSummary {
+        val key = "$districtCode|$tehsilCode|$villageCode|$khata|$uniqueCode"
+        if (!forceRefresh) rorCache.get(key)?.let { return it }
         val raw = postJson(
             "/ror",
             mapOf(
@@ -497,5 +612,6 @@ object UpBhulekhNativeApi {
             if (arr.length() > 0) rev = arr.getJSONObject(0).optString("land_revenue_payable")
         }
         return UpRorSummary(khata, uniqueCode, landTypes, khasras, owners, orders, remarks, rev)
+            .also { rorCache.put(key, it) }
     }
 }

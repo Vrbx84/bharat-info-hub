@@ -71,6 +71,7 @@ import androidx.compose.ui.window.Dialog
 import com.bharatinfohub.app.data.EducationBoard
 import com.bharatinfohub.app.data.GeoRepository
 import com.bharatinfohub.app.data.GovtScheme
+import com.bharatinfohub.app.data.HttpPool
 import com.bharatinfohub.app.data.IfscApi
 import com.bharatinfohub.app.data.IfscDetails
 import com.bharatinfohub.app.data.LandUnit
@@ -126,7 +127,10 @@ fun MasterSearchScreen() {
     val p = LocalGlass.current
     val scope = rememberCoroutineScope()
 
-    val states = remember { GeoRepository.loadAll(context) }
+    val states = remember {
+        HttpPool.init(context.applicationContext)
+        GeoRepository.loadAll(context)
+    }
     var isHindi by remember { mutableStateOf(true) }
     fun tr(hi: String, en: String) = if (isHindi) hi else en
 
@@ -148,6 +152,13 @@ fun MasterSearchScreen() {
     var upSearchMode by remember { mutableStateOf("gata") } // gata | khata | name
     var upRows by remember { mutableStateOf<List<UpRecordRow>>(emptyList()) }
     var upRor by remember { mutableStateOf<UpRorSummary?>(null) }
+
+    // Non-UP States: Live Tehsil/Block & Village/Locality pickers via India Post API
+    var nonUpLocalities by remember { mutableStateOf<List<PostOfficeItem>>(emptyList()) }
+    var nonUpBlocks by remember { mutableStateOf<List<String>>(emptyList()) }
+    var nonUpBlock by remember { mutableStateOf<String?>(null) }
+    var nonUpVillage by remember { mutableStateOf<PostOfficeItem?>(null) }
+    var nonUpLocLoading by remember { mutableStateOf(false) }
 
     // Edu state
     var selectedBoard by remember { mutableStateOf(StatePortals.educationBoards.first()) }
@@ -188,6 +199,27 @@ fun MasterSearchScreen() {
                 upVillage = list.firstOrNull()
             } catch (_: Exception) {
                 upVillages = emptyList()
+            }
+        }
+    }
+    // Auto-load live Block/Tehsil & Village/PO for ANY of the other 35 States/UTs!
+    LaunchedEffect(activeCat, selectedState, selectedDistrict) {
+        if (activeCat == SearchCat.LAND && !GeoRepository.isUttarPradesh(selectedState.nameEn) && selectedDistrict.isNotBlank()) {
+            nonUpLocLoading = true
+            try {
+                val list = PostalPinApi.localitiesForDistrict(selectedState.nameEn, selectedDistrict)
+                nonUpLocalities = list
+                val blocks = list.map { PostalPinApi.groupLabel(it) }.distinct().sorted()
+                nonUpBlocks = blocks
+                nonUpBlock = blocks.firstOrNull()
+                nonUpVillage = list.firstOrNull { PostalPinApi.groupLabel(it) == nonUpBlock } ?: list.firstOrNull()
+            } catch (_: Exception) {
+                nonUpLocalities = emptyList()
+                nonUpBlocks = emptyList()
+                nonUpBlock = null
+                nonUpVillage = null
+            } finally {
+                nonUpLocLoading = false
             }
         }
     }
@@ -261,6 +293,14 @@ fun MasterSearchScreen() {
                     }
                 } else {
                     val info = StatePortals.byState[selectedState.nameEn]
+                    val clip = listOfNotNull(
+                        q.takeIf { it.isNotEmpty() },
+                        nonUpVillage?.name,
+                        nonUpBlock,
+                        selectedDistrict,
+                        selectedState.nameEn
+                    ).joinToString(", ")
+                    if (clip.isNotEmpty()) copyText(context, "Location/Query", clip)
                     if (info != null) openInAppTab(context, info.landUrl)
                 }
             }
@@ -491,11 +531,64 @@ fun MasterSearchScreen() {
                                     )
                                 }
                             } else {
+                                val filteredVillages = nonUpLocalities.filter {
+                                    nonUpBlock == null || PostalPinApi.groupLabel(it) == nonUpBlock
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    PickerBox(
+                                        modifier = Modifier.weight(1f),
+                                        label = tr("तहसील / ब्लॉक", "Tehsil / Block"),
+                                        value = when {
+                                            nonUpLocLoading -> tr("लोड हो रहा...", "Loading...")
+                                            nonUpBlock != null -> nonUpBlock!!
+                                            else -> tr("उपलब्ध नहीं", "Not available")
+                                        },
+                                        onClick = {
+                                            if (nonUpBlocks.isNotEmpty()) {
+                                                pickerTitle = tr("तहसील / ब्लॉक चुनें", "Select Tehsil / Block")
+                                                pickerItems = nonUpBlocks
+                                                onPickerSelect = { idx ->
+                                                    val b = nonUpBlocks[idx]
+                                                    nonUpBlock = b
+                                                    nonUpVillage = nonUpLocalities.firstOrNull { PostalPinApi.groupLabel(it) == b }
+                                                }
+                                            }
+                                        }
+                                    )
+                                    PickerBox(
+                                        modifier = Modifier.weight(1f),
+                                        label = tr("ग्राम / क्षेत्र (PIN)", "Village / Area (PIN)"),
+                                        value = when {
+                                            nonUpLocLoading -> tr("लोड हो रहा...", "Loading...")
+                                            nonUpVillage != null -> "${nonUpVillage!!.name} (${nonUpVillage!!.pincode})"
+                                            else -> tr("उपलब्ध नहीं", "Not available")
+                                        },
+                                        onClick = {
+                                            if (filteredVillages.isNotEmpty()) {
+                                                pickerTitle = tr("ग्राम / क्षेत्र चुनें", "Select Village / Area")
+                                                pickerItems = filteredVillages.map { "${it.name} (${it.pincode})" }
+                                                onPickerSelect = { idx -> nonUpVillage = filteredVillages[idx] }
+                                            }
+                                        }
+                                    )
+                                }
+                                Text(
+                                    text = tr(
+                                        "नोट: इस राज्य के ब्लॉक/ग्राम India Post लाइव डेटा से हैं। खतौनी/7-12 पोर्टल CAPTCHA-लॉक होने से नीचे इन-ऐप आधिकारिक पोर्टल खुलेगा (नाम/ग्राम कॉपी होकर)।",
+                                        "Note: Block/Village uses live India Post data. Official land records open in-app (location auto-copied) as state portals use CAPTCHA."
+                                    ),
+                                    fontSize = 11.sp,
+                                    color = p.textSecondary
+                                )
                                 val info = StatePortals.byState[selectedState.nameEn]
                                 if (info != null) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         OutlinedButton(
-                                            onClick = { openInAppTab(context, info.landUrl) },
+                                            onClick = {
+                                                val loc = listOfNotNull(nonUpVillage?.name, selectedDistrict).joinToString(", ")
+                                                if (loc.isNotBlank()) copyText(context, "Location", loc)
+                                                openInAppTab(context, info.landUrl)
+                                            },
                                             modifier = Modifier.weight(1f)
                                         ) {
                                             Icon(Icons.Rounded.OpenInNew, null, modifier = Modifier.size(15.dp))

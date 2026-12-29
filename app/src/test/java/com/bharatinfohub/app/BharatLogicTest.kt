@@ -65,6 +65,25 @@ class BharatLogicTest {
     }
 
     @Test
+    fun filterLocalitiesPreventsCrossStateLeaks() {
+        val sample = """
+            [{"Message":"ok","Status":"Success","PostOffice":[
+              {"Name":"Patna GPO","BranchType":"Head Post Office","DeliveryStatus":"Delivery",
+               "Block":"Patna","District":"Patna","Division":"Patna GPO",
+               "Region":"Patna","State":"Bihar","Pincode":"800001"},
+              {"Name":"Anolipatna","BranchType":"Branch Post Office","DeliveryStatus":"Delivery",
+               "Block":"NA","District":"Jagatsinghapur","Division":"Cuttack",
+               "Region":"Bhubaneswar","State":"Odisha","Pincode":"754140"}
+            ]}]
+        """.trimIndent()
+        val parsed = PostalPinApi.parseResponse(sample)
+        val filtered = PostalPinApi.filterLocalities(parsed, "Bihar", "Patna")
+        assertEquals(1, filtered.size)
+        assertEquals("Patna GPO", filtered[0].name)
+        assertEquals("Patna", PostalPinApi.groupLabel(filtered[0]))
+    }
+
+    @Test
     fun geoJsonContainsAll36StatesAndPortalCoverage() {
         val file = java.io.File("src/main/assets/states_districts.json")
         assertTrue("states_districts.json must exist", file.exists())
