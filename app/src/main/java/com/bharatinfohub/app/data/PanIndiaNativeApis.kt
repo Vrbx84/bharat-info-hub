@@ -329,11 +329,11 @@ object NcertNativeApi {
         val cleanJs = stripJsComments(html.substring(startIdx, endIdx))
 
         val condRe = Regex(
-            """if\s*\(\s*\(document\.test\.tclass\.value\s*==\s*(\d+)\)\s*&&\s*\(document\.test\.tsubject\.options\[sind\]\.text\s*==\s*"([^"]+)"\)\s*\)"""
+            "if\\s*\\(\\s*\\(document\\.test\\.tclass\\.value\\s*==\\s*(\\d+)\\)\\s*&&\\s*\\(document\\.test\\.tsubject\\.options\\[sind\\]\\.text\\s*==\\s*\"([^\"]+)\"\\)\\s*\\)"
         )
-        val textRe = Regex("""document\.test\.tbook\.options\[(\d+)\]\.text\s*=\s*"([^"]*)"""")
+        val textRe = Regex("document\\.test\\.tbook\\.options\\[(\\d+)\\]\\.text\\s*=\\s*\"([^\"]*)\"")
         val valueRe = Regex(
-            """document\.test\.tbook\.options\[(\d+)\]\.value\s*=\s*"textbook\.php\?([a-zA-Z0-9]+)=(\d+)-(\d+)""""
+            "document\\.test\\.tbook\\.options\\[(\\d+)\\]\\.value\\s*=\\s*\"textbook\\.php\\?([a-zA-Z0-9]+)=(\\d+)-(\\d+)\""
         )
 
         val matches = condRe.findAll(cleanJs).toList()
