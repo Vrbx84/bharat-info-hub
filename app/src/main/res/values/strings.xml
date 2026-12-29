@@ -1,4 +1,204 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Bharat Info Hub</string>
+    <string name="app_tagline">Smart Frosted-Glass Search for India</string>
+
+    <!-- Header & Global Controls -->
+    <string name="toggle_lang_label">हिंदी</string>
+    <string name="cd_toggle_language">Switch language to Hindi</string>
+    <string name="cd_toggle_theme">Cycle theme (System, Light, Dark)</string>
+    <string name="cd_refresh">Refresh live data (bypass cache)</string>
+    <string name="cd_clear_input">Clear search text</string>
+    <string name="cd_open_portal">Open official portal</string>
+    <string name="cd_copy">Copy to clipboard</string>
+    <string name="cd_share">Share details</string>
+    <string name="cd_favorite_add">Save to favorites</string>
+    <string name="cd_favorite_remove">Remove from favorites</string>
+    <string name="cd_convert_area">Convert area in Land Converter</string>
+    <string name="cd_picker_arrow">Select option</string>
+    <string name="cd_captcha_image">eCourts security captcha image</string>
+    <string name="cd_close_dialog">Close dialog</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <!-- Steps & Actions -->
+    <string name="step_1_category">1. What do you want to search?</string>
+    <string name="step_2_details">2. Select Details</string>
+    <string name="btn_search">Search</string>
+    <string name="btn_retry">Retry</string>
+    <string name="btn_close">Close</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_refresh">Refresh</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_share">Share</string>
+    <string name="label_loading">Loading…</string>
+    <string name="label_select">Select</string>
+    <string name="label_filter_hint">Filter…</string>
+    <string name="label_not_available">Not available</string>
+    <string name="label_select_parent_first">Select %1$s first</string>
+    <string name="label_no_matches">No matching items found.</string>
+    <string name="label_offline_banner">Offline mode — showing saved/cached results when available.</string>
+    <string name="label_cached_offline">Cached</string>
+    <string name="label_recent_searches">Recent</string>
+    <string name="label_favorites">Favorites</string>
+
+    <!-- Categories & Badges -->
+    <string name="cat_land">Land Records</string>
+    <string name="cat_edu">School / Result</string>
+    <string name="cat_pin_ifsc">PIN / IFSC</string>
+    <string name="cat_weather">Weather &amp; Mandi</string>
+    <string name="cat_court">Court Cases</string>
+    <string name="cat_govt">Govt Schemes</string>
+    <string name="badge_land">UP Native • 36 States</string>
+    <string name="badge_edu">Native NCERT + 17 Boards</string>
+    <string name="badge_live_api">Live Native API</string>
+    <string name="badge_court">Native eCourts CNR</string>
+    <string name="badge_portals">In-App Portals</string>
+
+    <!-- Land Records -->
+    <string name="label_state_ut_36">State / UT (36)</string>
+    <string name="label_up_district_75">UP District (75)</string>
+    <string name="label_district">District</string>
+    <string name="label_tehsil">Tehsil</string>
+    <string name="label_village">Village</string>
+    <string name="label_tehsil_block">Tehsil / Block</string>
+    <string name="label_village_area_pin">Village / Area (PIN)</string>
+    <string name="picker_state_ut">Select State / UT</string>
+    <string name="picker_district">Select District</string>
+    <string name="picker_tehsil">Select Tehsil</string>
+    <string name="picker_village">Select Village</string>
+    <string name="picker_block">Select Tehsil / Block</string>
+    <string name="picker_area">Select Village / Area</string>
+    <string name="chip_gata">Gata</string>
+    <string name="chip_khata">Khata</string>
+    <string name="chip_name">Name</string>
+    <string name="btn_land_map">Map</string>
+    <string name="non_up_land_note">Note: This state has no public JSON Land API (CAPTCHA-locked). Block/Area uses India Post (excludes tiny revenue villages). Tapping Search copies details &amp; opens the official portal in-app.</string>
+    <string name="non_up_state_fallback_notice">Exact district match not found in India Post; showing broader state-level localities for %1$s.</string>
+    <string name="non_up_no_localities_notice">No India Post localities found for this district. You can still open the official portal below.</string>
+    <string name="error_up_tehsils">Could not load UP tehsils: %1$s</string>
+    <string name="error_up_villages">Could not load UP villages: %1$s</string>
+    <string name="error_select_tehsil_village">Please select a Tehsil and Village.</string>
+    <string name="error_enter_land_query">Enter Name, Gata, or Khata number.</string>
+    <string name="error_no_record_found">No record found.</string>
+    <string name="error_up_server">UP Bhulekh request failed.</string>
+    <string name="hint_gata">Gata number (e.g. 551)</string>
+    <string name="hint_khata">Khata number (e.g. 00152)</string>
+    <string name="hint_owner_name">Owner name (in Hindi)</string>
+    <string name="hint_non_up_land">Optional plot/name note (opens official portal)</string>
+    <string name="results_up_count">%1$d Records Found — Tap to view Khatauni</string>
+    <string name="label_khata_num">Khata %1$s</string>
+    <string name="label_gata_badge">Gata %1$s</string>
+    <string name="label_father_spouse">Father/Spouse</string>
+    <string name="label_khata">Khata</string>
+    <string name="label_area">Area</string>
+    <string name="unit_ha">ha</string>
+    <string name="ror_title">Khatauni — Khata %1$s</string>
+    <string name="ror_category">Category</string>
+    <string name="ror_unique_code">Unique Code</string>
+    <string name="ror_revenue">Revenue</string>
+    <string name="ror_plots_area">Plots / Area (tap area to convert)</string>
+    <string name="ror_owners">Owners</string>
+    <string name="ror_orders">Orders</string>
+    <string name="ror_remarks">Remarks</string>
+
+    <!-- Education & NCERT -->
+    <string name="label_board_exam">Board / University / Exam</string>
+    <string name="picker_board">Select Board</string>
+    <string name="picker_class">Select Class</string>
+    <string name="picker_subject">Select Subject</string>
+    <string name="picker_book">Select Book</string>
+    <string name="label_class">Class</string>
+    <string name="label_subject">Subject</string>
+    <string name="label_book">Book</string>
+    <string name="ncert_loading">Loading live NCERT catalog…</string>
+    <string name="ncert_error_empty">Could not load NCERT catalog.</string>
+    <string name="ncert_error_fetch">NCERT fetch failed.</string>
+    <string name="ncert_prelims_pdf">Prelims PDF</string>
+    <string name="ncert_chapter_chip">Ch %1$d</string>
+    <string name="hint_edu">Roll No. / Name (copied on open)</string>
+
+    <!-- PIN / IFSC -->
+    <string name="chip_pin_code">PIN Code</string>
+    <string name="chip_pin_area">Post Office / City</string>
+    <string name="chip_ifsc">Bank IFSC</string>
+    <string name="hint_pin_code">6-digit PIN code (e.g. 230135)</string>
+    <string name="hint_pin_area">Post office or city name</string>
+    <string name="hint_ifsc">IFSC code (e.g. SBIN0001234)</string>
+    <string name="error_enter_pin_or_area">Please enter a 6-digit PIN or city/post office name.</string>
+    <string name="error_invalid_pin">Enter a valid 6-digit PIN code.</string>
+    <string name="error_enter_ifsc">Please enter an 11-character IFSC code.</string>
+    <string name="error_no_post_office">No post office found.</string>
+    <string name="error_lookup_failed">Lookup failed.</string>
+    <string name="results_pin_count">%1$d Post Offices Found (Live API)</string>
+    <string name="label_division">Division: %1$s</string>
+    <string name="label_region">Region: %1$s</string>
+    <string name="label_micr">MICR: %1$s</string>
+
+    <!-- Weather & Mandi -->
+    <string name="chip_weather">7-Day Weather (Live)</string>
+    <string name="chip_mandi">Mandi Rates (Live)</string>
+    <string name="label_city_district">City / District</string>
+    <string name="hint_weather">City or district (e.g. Lucknow)</string>
+    <string name="hint_mandi">Commodity filter (optional, e.g. Onion)</string>
+    <string name="label_wind">Wind: %1$s km/h</string>
+    <string name="results_mandi_count">%1$d Live Mandi Rates (AGMARKNET)</string>
+    <string name="mandi_sample_key_notice">Using public sample data.gov.in key (max 10 records). Set DATA_GOV_IN_API_KEY in local.properties or CI secrets for higher limits.</string>
+    <string name="mandi_district_fallback_notice">No district-level rates for %1$s today; showing state-wide rates for %2$s.</string>
+    <string name="mandi_no_rates">No live mandi rates found for this filter.</string>
+    <string name="mandi_error_rate_limit">Mandi API rate limit reached (HTTP 429). Please wait and retry.</string>
+    <string name="mandi_error_forbidden">Mandi API access denied (HTTP %1$d). Check your data.gov.in API key.</string>
+    <string name="mandi_error_server">Mandi server temporarily unavailable (HTTP %1$d). Please retry.</string>
+    <string name="mandi_error_generic">Mandi data unavailable.</string>
+    <string name="mandi_price_line">Min ₹%1$d  •  Max ₹%2$d  •  Modal ₹%3$d</string>
+    <string name="mandi_modal_badge">₹%1$d/q</string>
+    <string name="error_weather_unavailable">Weather data unavailable.</string>
+
+    <!-- Court Cases -->
+    <string name="btn_load_captcha">Load eCourts Captcha</string>
+    <string name="btn_refresh_captcha">Refresh Captcha</string>
+    <string name="btn_up_rccms">UP RCCMS</string>
+    <string name="label_captcha">Captcha</string>
+    <string name="hint_cnr">16-character CNR number</string>
+    <string name="error_invalid_cnr">Enter a valid 16-character alphanumeric CNR number.</string>
+    <string name="error_enter_captcha">Enter the captcha code.</string>
+    <string name="error_captcha_load">eCourts captcha failed to load.</string>
+    <string name="error_captcha_decode">Could not decode captcha image. Tap Refresh Captcha to try again.</string>
+    <string name="error_case_lookup">Case lookup failed.</string>
+    <string name="ecourts_title">eCourts Case Details (Live)</string>
+
+    <!-- Govt Schemes -->
+    <string name="label_select_scheme">Select Scheme / Service</string>
+    <string name="picker_scheme">Select Service</string>
+    <string name="hint_govt">Application No. / SRN / Mobile</string>
+
+    <!-- Bottom Tools & Dialogs -->
+    <string name="tool_land_converter">Land Converter</string>
+    <string name="tool_sources">Sources &amp; Disclaimer</string>
+    <string name="converter_title">All-India Land Unit Converter</string>
+    <string name="converter_source_unit">Source Unit (16 units)</string>
+    <string name="converter_pick_unit">Select Source Unit</string>
+    <string name="converter_value_label">Value (%1$s)</string>
+    <string name="converter_regional_note">Note: Traditional units such as Bigha, Biswa, and Katha vary regionally by district. Conversions use standard state reference values.</string>
+    <string name="sources_title">Disclaimer &amp; Official Data Sources</string>
+    <string name="sources_disclaimer">Bharat Info Hub is an unofficial informational app and is NOT affiliated with or endorsed by the Government of India or any State Government.</string>
+    <string name="sources_heading">Official Data Sources:</string>
+
+    <!-- Toasts / Clipboard / Share -->
+    <string name="toast_copied">%1$s copied</string>
+    <string name="toast_open_failed">Could not open: %1$s</string>
+    <string name="toast_invalid_url">Blocked non-HTTP(S) link.</string>
+    <string name="share_chooser_title">Share via</string>
+    <string name="clip_label_query">Query</string>
+    <string name="clip_label_location">Location</string>
+    <string name="clip_label_location_query">Location/Query</string>
+    <string name="clip_label_app_no">Application No</string>
+    <string name="clip_label_ifsc">IFSC</string>
+    <string name="clip_label_pin">PIN Record</string>
+    <string name="clip_label_mandi">Mandi Rate</string>
+    <string name="clip_label_weather">Weather Report</string>
+    <string name="clip_label_khatauni">Khatauni RoR</string>
+    <string name="clip_label_ecourts">eCourts Case</string>
+    <string name="clip_label_land_conversion">Land Conversion</string>
 </resources>

@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">भारत इन्फो हब</string>
+    <string name="app_tagline">पूरे भारत के लिए स्मार्ट ग्लास सर्च</string>
+
+    <!-- Header & Global Controls -->
+    <string name="toggle_lang_label">EN</string>
+    <string name="cd_toggle_language">भाषा बदलकर अंग्रेज़ी करें</string>
+    <string name="cd_toggle_theme">थीम बदलें (सिस्टम, लाइट, डार्क)</string>
+    <string name="cd_refresh">ताज़ा डेटा लाएं (कैश बायपास)</string>
+    <string name="cd_clear_input">खोज टेक्स्ट साफ़ करें</string>
+    <string name="cd_open_portal">आधिकारिक पोर्टल खोलें</string>
+    <string name="cd_copy">क्लिपबोर्ड पर कॉपी करें</string>
+    <string name="cd_share">विवरण शेयर करें</string>
+    <string name="cd_favorite_add">पसंदीदा में सहेजें</string>
+    <string name="cd_favorite_remove">पसंदीदा से हटाएं</string>
+    <string name="cd_convert_area">भूमि कैलकुलेटर में क्षेत्रफल बदलें</string>
+    <string name="cd_picker_arrow">विकल्प चुनें</string>
+    <string name="cd_captcha_image">eCourts सुरक्षा कैप्चा छवि</string>
+    <string name="cd_close_dialog">डायलॉग बंद करें</string>
+    <string name="theme_system">सिस्टम</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
+
+    <!-- Steps & Actions -->
+    <string name="step_1_category">1. आप क्या खोजना चाहते हैं?</string>
+    <string name="step_2_details">2. विवरण चुनें</string>
+    <string name="btn_search">खोजें</string>
+    <string name="btn_retry">पुनः प्रयास</string>
+    <string name="btn_close">बंद करें</string>
+    <string name="btn_clear">साफ़ करें</string>
+    <string name="btn_refresh">ताज़ा करें</string>
+    <string name="btn_copy">कॉपी</string>
+    <string name="btn_share">शेयर</string>
+    <string name="label_loading">लोड हो रहा…</string>
+    <string name="label_select">चुनें</string>
+    <string name="label_filter_hint">खोजें…</string>
+    <string name="label_not_available">उपलब्ध नहीं</string>
+    <string name="label_select_parent_first">पहले %1$s चुनें</string>
+    <string name="label_no_matches">कोई मिलता-जुलता विकल्प नहीं मिला।</string>
+    <string name="label_offline_banner">ऑफ़लाइन मोड — उपलब्ध होने पर सहेजे गए/कैश्ड परिणाम दिखाए जाएंगे।</string>
+    <string name="label_cached_offline">कैश्ड</string>
+    <string name="label_recent_searches">हाल ही में</string>
+    <string name="label_favorites">पसंदीदा</string>
+
+    <!-- Categories & Badges -->
+    <string name="cat_land">भूमि रिकॉर्ड</string>
+    <string name="cat_edu">स्कूल / रिज़ल्ट</string>
+    <string name="cat_pin_ifsc">PIN / IFSC</string>
+    <string name="cat_weather">मौसम व मंडी</string>
+    <string name="cat_court">कोर्ट / वाद</string>
+    <string name="cat_govt">सरकारी योजना</string>
+    <string name="badge_land">UP Native • 36 राज्य</string>
+    <string name="badge_edu">Native NCERT + 17 बोर्ड</string>
+    <string name="badge_live_api">लाइव Native API</string>
+    <string name="badge_court">Native eCourts CNR</string>
+    <string name="badge_portals">इन-ऐप पोर्टल</string>
+
+    <!-- Land Records -->
+    <string name="label_state_ut_36">राज्य / UT (36)</string>
+    <string name="label_up_district_75">UP ज़िला (75)</string>
+    <string name="label_district">ज़िला</string>
+    <string name="label_tehsil">तहसील</string>
+    <string name="label_village">ग्राम</string>
+    <string name="label_tehsil_block">तहसील / ब्लॉक</string>
+    <string name="label_village_area_pin">ग्राम / क्षेत्र (PIN)</string>
+    <string name="picker_state_ut">राज्य / UT चुनें</string>
+    <string name="picker_district">ज़िला चुनें</string>
+    <string name="picker_tehsil">तहसील चुनें</string>
+    <string name="picker_village">ग्राम चुनें</string>
+    <string name="picker_block">तहसील / ब्लॉक चुनें</string>
+    <string name="picker_area">ग्राम / क्षेत्र चुनें</string>
+    <string name="chip_gata">गाटा/खसरा</string>
+    <string name="chip_khata">खाता सं.</string>
+    <string name="chip_name">नाम</string>
+    <string name="btn_land_map">भू-नक्शा</string>
+    <string name="non_up_land_note">नोट: इस राज्य का Land API सार्वजनिक नहीं है (CAPTCHA-लॉक)। नीचे ब्लॉक/गाँव India Post से हैं; कुछ छोटे राजस्व गाँव इसमें नहीं होते। Search दबाने पर आपका विवरण कॉपी होकर इन-ऐप आधिकारिक पोर्टल खुलेगा।</string>
+    <string name="non_up_state_fallback_notice">इस ज़िले का सटीक मिलान India Post में नहीं मिला; %1$s के अन्य क्षेत्र दिखाए जा रहे हैं।</string>
+    <string name="non_up_no_localities_notice">इस ज़िले के लिए India Post क्षेत्र नहीं मिले। आप नीचे से सीधे आधिकारिक पोर्टल खोल सकते हैं।</string>
+    <string name="error_up_tehsils">UP तहसील सूची लोड नहीं हुई: %1$s</string>
+    <string name="error_up_villages">UP ग्राम सूची लोड नहीं हुई: %1$s</string>
+    <string name="error_select_tehsil_village">कृपया तहसील और ग्राम चुनें।</string>
+    <string name="error_enter_land_query">कृपया नाम, गाटा या खाता संख्या लिखें।</string>
+    <string name="error_no_record_found">कोई रिकॉर्ड नहीं मिला।</string>
+    <string name="error_up_server">UP भूलेख सर्वर से डेटा नहीं मिला।</string>
+    <string name="hint_gata">गाटा संख्या (जैसे 551)</string>
+    <string name="hint_khata">खाता संख्या (जैसे 00152)</string>
+    <string name="hint_owner_name">खातेदार का नाम (हिंदी में)</string>
+    <string name="hint_non_up_land">वैकल्पिक प्लॉट/नाम नोट (पोर्टल खुलेगा)</string>
+    <string name="results_up_count">%1$d रिकॉर्ड मिले — खतौनी देखने के लिए टैप करें</string>
+    <string name="label_khata_num">खाता %1$s</string>
+    <string name="label_gata_badge">गाटा %1$s</string>
+    <string name="label_father_spouse">पिता/पति</string>
+    <string name="label_khata">खाता</string>
+    <string name="label_area">क्षेत्रफल</string>
+    <string name="unit_ha">हे०</string>
+    <string name="ror_title">उद्धरण खतौनी — खाता %1$s</string>
+    <string name="ror_category">श्रेणी</string>
+    <string name="ror_unique_code">यूनीक कोड</string>
+    <string name="ror_revenue">भू-राजस्व</string>
+    <string name="ror_plots_area">गाटा / क्षेत्रफल (बदलने के लिए क्षेत्रफल पर टैप करें)</string>
+    <string name="ror_owners">खातेदार विवरण</string>
+    <string name="ror_orders">आदेश / वरासत</string>
+    <string name="ror_remarks">अभ्युक्ति</string>
+
+    <!-- Education & NCERT -->
+    <string name="label_board_exam">बोर्ड / यूनिवर्सिटी / परीक्षा</string>
+    <string name="picker_board">बोर्ड चुनें</string>
+    <string name="picker_class">कक्षा चुनें</string>
+    <string name="picker_subject">विषय चुनें</string>
+    <string name="picker_book">किताब चुनें</string>
+    <string name="label_class">कक्षा</string>
+    <string name="label_subject">विषय</string>
+    <string name="label_book">किताब</string>
+    <string name="ncert_loading">NCERT किताब सूची लोड हो रही है…</string>
+    <string name="ncert_error_empty">NCERT सूची नहीं मिली।</string>
+    <string name="ncert_error_fetch">NCERT लोड विफल।</string>
+    <string name="ncert_prelims_pdf">प्रारंभिक PDF</string>
+    <string name="ncert_chapter_chip">अध्याय %1$d</string>
+    <string name="hint_edu">रोल नंबर / नाम (कॉपी होकर पोर्टल खुलेगा)</string>
+
+    <!-- PIN / IFSC -->
+    <string name="chip_pin_code">PIN कोड</string>
+    <string name="chip_pin_area">डाकघर / शहर</string>
+    <string name="chip_ifsc">बैंक IFSC</string>
+    <string name="hint_pin_code">6-अंक PIN कोड (जैसे 230135)</string>
+    <string name="hint_pin_area">डाकघर या शहर का नाम</string>
+    <string name="hint_ifsc">IFSC कोड (जैसे SBIN0001234)</string>
+    <string name="error_enter_pin_or_area">कृपया 6-अंक PIN या शहर/डाकघर का नाम डालें।</string>
+    <string name="error_invalid_pin">सही 6-अंक का PIN कोड दर्ज करें।</string>
+    <string name="error_enter_ifsc">कृपया 11-अक्षर का IFSC कोड दर्ज करें।</string>
+    <string name="error_no_post_office">कोई डाकघर नहीं मिला।</string>
+    <string name="error_lookup_failed">खोज विफल हुई।</string>
+    <string name="results_pin_count">%1$d डाकघर मिले (Live API)</string>
+    <string name="label_division">डिवीज़न: %1$s</string>
+    <string name="label_region">रीजन: %1$s</string>
+    <string name="label_micr">MICR: %1$s</string>
+
+    <!-- Weather & Mandi -->
+    <string name="chip_weather">7-दिन मौसम (Live)</string>
+    <string name="chip_mandi">मंडी भाव (Live India)</string>
+    <string name="label_city_district">शहर / ज़िला</string>
+    <string name="hint_weather">शहर या ज़िला (जैसे Lucknow)</string>
+    <string name="hint_mandi">फ़सल फ़िल्टर (वैकल्पिक, जैसे Onion)</string>
+    <string name="label_wind">हवा की गति: %1$s km/h</string>
+    <string name="results_mandi_count">%1$d लाइव मंडी भाव (AGMARKNET)</string>
+    <string name="mandi_sample_key_notice">सार्वजनिक सैंपल data.gov.in कुंजी उपयोग हो रही है (अधिकतम 10 रिकॉर्ड)। अधिक डेटा के लिए local.properties या CI में DATA_GOV_IN_API_KEY जोड़ें।</string>
+    <string name="mandi_district_fallback_notice">%1$s के लिए आज ज़िला स्तर के भाव नहीं मिले; %2$s के राज्य-स्तरीय भाव दिखाए जा रहे हैं।</string>
+    <string name="mandi_no_rates">इस फ़िल्टर के लिए लाइव मंडी भाव उपलब्ध नहीं मिले।</string>
+    <string name="mandi_error_rate_limit">मंडी API की सीमा समाप्त हो गई (HTTP 429)। कृपया थोड़ी देर बाद प्रयास करें।</string>
+    <string name="mandi_error_forbidden">मंडी API एक्सेस अस्वीकृत (HTTP %1$d)। कृपया data.gov.in कुंजी जांचें।</string>
+    <string name="mandi_error_server">मंडी सर्वर अस्थायी रूप से अनुपलब्ध है (HTTP %1$d)। पुनः प्रयास करें।</string>
+    <string name="mandi_error_generic">मंडी डेटा लोड नहीं हुआ।</string>
+    <string name="mandi_price_line">न्यूनतम ₹%1$d  •  अधिकतम ₹%2$d  •  मॉडल ₹%3$d</string>
+    <string name="mandi_modal_badge">₹%1$d/क्विं.</string>
+    <string name="error_weather_unavailable">मौसम डेटा नहीं मिला।</string>
+
+    <!-- Court Cases -->
+    <string name="btn_load_captcha">eCourts कैप्चा लोड करें</string>
+    <string name="btn_refresh_captcha">नया कैप्चा</string>
+    <string name="btn_up_rccms">UP RCCMS</string>
+    <string name="label_captcha">कैप्चा</string>
+    <string name="hint_cnr">16-अक्षर CNR नंबर</string>
+    <string name="error_invalid_cnr">सही 16-अक्षर (A–Z, 0–9) CNR नंबर दर्ज करें।</string>
+    <string name="error_enter_captcha">कृपया कैप्चा कोड लिखें।</string>
+    <string name="error_captcha_load">eCourts कैप्चा लोड नहीं हुआ।</string>
+    <string name="error_captcha_decode">कैप्चा छवि डिकोड नहीं हो सकी। नया कैप्चा दबाएं।</string>
+    <string name="error_case_lookup">केस स्थिति नहीं मिली।</string>
+    <string name="ecourts_title">eCourts केस विवरण (Live)</string>
+
+    <!-- Govt Schemes -->
+    <string name="label_select_scheme">योजना / सेवा चुनें</string>
+    <string name="picker_scheme">सेवा चुनें</string>
+    <string name="hint_govt">आवेदन संख्या / SRN / मोबाइल</string>
+
+    <!-- Bottom Tools & Dialogs -->
+    <string name="tool_land_converter">भूमि कैलकुलेटर</string>
+    <string name="tool_sources">स्रोत व अस्वीकरण</string>
+    <string name="converter_title">ऑल-इंडिया भूमि इकाई कन्वर्टर</string>
+    <string name="converter_source_unit">स्रोत इकाई (16 इकाइयाँ)</string>
+    <string name="converter_pick_unit">स्रोत इकाई चुनें</string>
+    <string name="converter_value_label">मान (%1$s)</string>
+    <string name="converter_regional_note">नोट: बीघा, बिस्वा और कट्ठा जैसी पारंपरिक इकाइयों का आकार ज़िले के अनुसार बदल सकता है। यहाँ मानक संदर्भ मान दिखाए गए हैं।</string>
+    <string name="sources_title">अस्वीकरण व आधिकारिक डेटा स्रोत</string>
+    <string name="sources_disclaimer">Bharat Info Hub एक अनौपचारिक सूचना ऐप है। यह भारत सरकार या किसी भी राज्य सरकार से संबद्ध या समर्थित नहीं है।</string>
+    <string name="sources_heading">आधिकारिक डेटा स्रोत:</string>
+
+    <!-- Toasts / Clipboard / Share -->
+    <string name="toast_copied">%1$s कॉपी हुआ</string>
+    <string name="toast_open_failed">खोला नहीं जा सका: %1$s</string>
+    <string name="toast_invalid_url">गैर-HTTP(S) लिंक रोका गया।</string>
+    <string name="share_chooser_title">शेयर करें</string>
+    <string name="clip_label_query">खोज टेक्स्ट</string>
+    <string name="clip_label_location">स्थान</string>
+    <string name="clip_label_location_query">स्थान/खोज</string>
+    <string name="clip_label_app_no">आवेदन संख्या</string>
+    <string name="clip_label_ifsc">IFSC</string>
+    <string name="clip_label_pin">PIN रिकॉर्ड</string>
+    <string name="clip_label_mandi">मंडी भाव</string>
+    <string name="clip_label_weather">मौसम रिपोर्ट</string>
+    <string name="clip_label_khatauni">खतौनी RoR</string>
+    <string name="clip_label_ecourts">eCourts केस</string>
+    <string name="clip_label_land_conversion">भूमि रूपांतरण</string>
+</resources>
