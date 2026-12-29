@@ -30,7 +30,7 @@ data class GovtScheme(
 )
 
 /**
- * Verified official portal directory covering ALL 28 States + 8 UTs.
+ * Audited official portal directory covering ALL 28 States + 8 UTs (2026 domains).
  * Used as in-app Custom Tabs fallback wherever a state does not expose an
  * open unauthenticated public JSON API (CAPTCHA/session-locked portals).
  */
@@ -38,14 +38,14 @@ object StatePortals {
     val byState: Map<String, StatePortalInfo> = mapOf(
         "Andaman and Nicobar Islands (UT)" to StatePortalInfo("Andaman and Nicobar Islands (UT)", "DB Land Records (A&N)", "https://db.and.nic.in/", edistrictUrl = "https://edistrict.andaman.gov.in/"),
         "Andhra Pradesh" to StatePortalInfo("Andhra Pradesh", "MeeBhoomi (Adangal / 1-B)", "https://meebhoomi.ap.gov.in/", mapUrl = "https://meebhoomi.ap.gov.in/", edistrictUrl = "https://gramawardsachivalayam.ap.gov.in/", boardName = "BSEAP", boardUrl = "https://www.bse.ap.gov.in/"),
-        "Arunachal Pradesh" to StatePortalInfo("Arunachal Pradesh", "Arunachal Land Records", "https://arunachallandrecords.gov.in/", edistrictUrl = "https://eservice.arunachal.gov.in/"),
-        "Assam" to StatePortalInfo("Assam", "Dharitree (Jamabandi)", "https://revenueassam.nic.in/", edistrictUrl = "https://edistrict.assam.gov.in/", boardName = "SEBA / AHSEC", boardUrl = "https://ahsec.assam.gov.in/"),
+        "Arunachal Pradesh" to StatePortalInfo("Arunachal Pradesh", "LISA Arunachal Land Records", "https://lisa.arunachal.gov.in/", edistrictUrl = "https://eservice.arunachal.gov.in/"),
+        "Assam" to StatePortalInfo("Assam", "Dharitree (Jamabandi)", "https://revenueassam.nic.in/", edistrictUrl = "https://edistrict.assam.gov.in/", boardName = "ASSEB (SEBA / AHSEC)", boardUrl = "https://ahsec.assam.gov.in/"),
         "Bihar" to StatePortalInfo("Bihar", "Bihar Bhumi (Jamabandi / LPC)", "https://biharbhumi.bihar.gov.in/", mapUrl = "https://bhunaksha.bihar.gov.in/", edistrictUrl = "https://serviceonline.bihar.gov.in/", boardName = "BSEB", boardUrl = "https://biharboardonline.bihar.gov.in/"),
-        "Chandigarh (UT)" to StatePortalInfo("Chandigarh (UT)", "Chandigarh Land Records", "https://chandigarh.gov.in/", edistrictUrl = "https://edistrict.chd.gov.in/"),
+        "Chandigarh (UT)" to StatePortalInfo("Chandigarh (UT)", "Chandigarh Revenue / Jamabandi", "https://revenue.chd.gov.in/", edistrictUrl = "https://edistrict.chd.gov.in/"),
         "Chhattisgarh" to StatePortalInfo("Chhattisgarh", "Bhuiyan (Khasra / B-1)", "https://bhuiyan.cg.nic.in/", mapUrl = "https://bhunaksha.cg.nic.in/", edistrictUrl = "https://edistrict.cgstate.gov.in/", boardName = "CGBSE", boardUrl = "https://cgbse.nic.in/"),
-        "Dadra and Nagar Haveli and Daman and Diu (UT)" to StatePortalInfo("Dadra and Nagar Haveli and Daman and Diu (UT)", "DNHDD Land Records", "https://ddd.gov.in/", edistrictUrl = "https://edistrict.daman.nic.in/"),
-        "Delhi (NCT)" to StatePortalInfo("Delhi (NCT)", "DLRC (Khasra / Khatauni)", "https://dlrc.delhigovt.nic.in/", edistrictUrl = "https://edistrict.delhigovt.nic.in/", boardName = "CBSE / Delhi", boardUrl = "https://www.cbse.gov.in/"),
-        "Goa" to StatePortalInfo("Goa", "DDSLRS (Form I & XIV)", "https://dslr.goa.gov.in/", edistrictUrl = "https://goaonline.gov.in/", boardName = "GBSHSE", boardUrl = "https://www.gbshse.in/"),
+        "Dadra and Nagar Haveli and Daman and Diu (UT)" to StatePortalInfo("Dadra and Nagar Haveli and Daman and Diu (UT)", "SUGAM Land Records (DNHDD)", "https://sugam.dddgov.in/", edistrictUrl = "https://sugam.dddgov.in/"),
+        "Delhi (NCT)" to StatePortalInfo("Delhi (NCT)", "DLRC (Khasra / Khatauni)", "https://dlrc.delhi.gov.in/", edistrictUrl = "https://edistrict.delhigovt.nic.in/", boardName = "CBSE / Delhi", boardUrl = "https://www.cbse.gov.in/"),
+        "Goa" to StatePortalInfo("Goa", "DSLR (Form I & XIV)", "https://dslr.goa.gov.in/", mapUrl = "https://bhunaksha.goa.gov.in/", edistrictUrl = "https://goaonline.gov.in/", boardName = "GBSHSE", boardUrl = "https://www.gbshse.in/"),
         "Gujarat" to StatePortalInfo("Gujarat", "AnyROR (7/12 & 8A)", "https://anyror.gujarat.gov.in/", edistrictUrl = "https://www.digitalgujarat.gov.in/", boardName = "GSEB", boardUrl = "https://www.gseb.org/"),
         "Haryana" to StatePortalInfo("Haryana", "Jamabandi Haryana", "https://jamabandi.nic.in/", edistrictUrl = "https://saralharyana.gov.in/", boardName = "BSEH", boardUrl = "https://bseh.org.in/"),
         "Himachal Pradesh" to StatePortalInfo("Himachal Pradesh", "Himbhoomi (Jamabandi)", "https://himbhoomilmk.nic.in/", mapUrl = "https://bhunakshahp.nic.in/", edistrictUrl = "https://edistrict.hp.gov.in/", boardName = "HPBOSE", boardUrl = "https://hpbose.org/"),
@@ -53,23 +53,23 @@ object StatePortals {
         "Jharkhand" to StatePortalInfo("Jharkhand", "Jharbhoomi (Khatiyan / Register II)", "https://jharbhoomi.jharkhand.gov.in/", mapUrl = "https://jharbhunaksha.jharkhand.gov.in/", edistrictUrl = "https://jharsewa.jharkhand.gov.in/", boardName = "JAC", boardUrl = "https://jac.jharkhand.gov.in/"),
         "Karnataka" to StatePortalInfo("Karnataka", "Bhoomi (RTC / Pahani)", "https://landrecords.karnataka.gov.in/", edistrictUrl = "https://sevasindhu.karnataka.gov.in/", boardName = "KSEAB", boardUrl = "https://kseab.karnataka.gov.in/"),
         "Kerala" to StatePortalInfo("Kerala", "E-Rekha (Land Records)", "https://erekha.kerala.gov.in/", edistrictUrl = "https://edistrict.kerala.gov.in/", boardName = "Kerala Pareeksha", boardUrl = "https://keralapareekshabhavan.in/"),
-        "Ladakh (UT)" to StatePortalInfo("Ladakh (UT)", "Ladakh Land Records", "https://ladakh.nic.in/", edistrictUrl = "https://serviceonline.gov.in/ladakh/"),
-        "Lakshadweep (UT)" to StatePortalInfo("Lakshadweep (UT)", "Lakshadweep Revenue", "https://lakshadweep.gov.in/", edistrictUrl = "https://edistrict.lakshadweep.gov.in/"),
-        "Madhya Pradesh" to StatePortalInfo("Madhya Pradesh", "MP Bhulekh (Khasra / Khatauni)", "https://mpbhulekh.gov.in/", mapUrl = "https://mpbhulekh.gov.in/", edistrictUrl = "https://mpedistrict.gov.in/", boardName = "MPBSE", boardUrl = "https://mpbse.nic.in/"),
+        "Ladakh (UT)" to StatePortalInfo("Ladakh (UT)", "Ladakh Land Records (LaLR)", "https://landrecords.ladakh.gov.in/lalr/", edistrictUrl = "https://serviceonline.gov.in/ladakh/"),
+        "Lakshadweep (UT)" to StatePortalInfo("Lakshadweep (UT)", "Lakshadweep Land Records", "https://land.utl.gov.in/", edistrictUrl = "https://edistrict.lakshadweep.gov.in/"),
+        "Madhya Pradesh" to StatePortalInfo("Madhya Pradesh", "MP Bhulekh (WebGIS 2.0)", "https://webgis2.mpbhulekh.gov.in/", mapUrl = "https://webgis2.mpbhulekh.gov.in/", edistrictUrl = "https://mpedistrict.gov.in/", boardName = "MPBSE", boardUrl = "https://mpbse.nic.in/"),
         "Maharashtra" to StatePortalInfo("Maharashtra", "Mahabhulekh (7/12 & 8A)", "https://bhulekh.mahabhumi.gov.in/", mapUrl = "https://mahabhunakasha.mahabhumi.gov.in/", edistrictUrl = "https://aaplesarkar.mahaonline.gov.in/", boardName = "MSBSHSE", boardUrl = "https://mahahsscboard.in/"),
         "Manipur" to StatePortalInfo("Manipur", "Loucha Pathap (Jamabandi)", "https://louchapathap.nic.in/", edistrictUrl = "https://eservicesmanipur.gov.in/"),
-        "Meghalaya" to StatePortalInfo("Meghalaya", "Meghalaya Revenue", "https://megrevenue.gov.in/", edistrictUrl = "https://megedistrict.gov.in/"),
+        "Meghalaya" to StatePortalInfo("Meghalaya", "Meghalaya Revenue & DM", "https://megrevenuedm.gov.in/", edistrictUrl = "https://megedistrict.gov.in/"),
         "Mizoram" to StatePortalInfo("Mizoram", "Mizoram Land Revenue", "https://landrevenue.mizoram.gov.in/", edistrictUrl = "https://edistrict.mizoram.gov.in/"),
-        "Nagaland" to StatePortalInfo("Nagaland", "Nagaland Land Records", "https://dlrs.nagaland.gov.in/", edistrictUrl = "https://edistrict.nagaland.gov.in/"),
+        "Nagaland" to StatePortalInfo("Nagaland", "Nagaland Land Records (DLRS)", "https://dlrs.nagaland.gov.in/", edistrictUrl = "https://edistrict.nagaland.gov.in/"),
         "Odisha" to StatePortalInfo("Odisha", "Bhulekh Odisha (RoR)", "https://bhulekh.ori.nic.in/", mapUrl = "https://bhunakshaodisha.nic.in/", edistrictUrl = "https://edistrict.odisha.gov.in/", boardName = "BSE / CHSE Odisha", boardUrl = "https://bseodisha.ac.in/"),
         "Puducherry (UT)" to StatePortalInfo("Puducherry (UT)", "Nilamagal (Land Records)", "https://nilamagal.py.gov.in/", edistrictUrl = "https://edistrict.py.gov.in/"),
         "Punjab" to StatePortalInfo("Punjab", "PLRS (Jamabandi Punjab)", "https://jamabandi.punjab.gov.in/", edistrictUrl = "https://connect.punjab.gov.in/", boardName = "PSEB", boardUrl = "https://www.pseb.ac.in/"),
         "Rajasthan" to StatePortalInfo("Rajasthan", "Apna Khata (Jamabandi)", "https://apnakhata.rajasthan.gov.in/", mapUrl = "https://bhunaksha.rajasthan.gov.in/", edistrictUrl = "https://emitra.rajasthan.gov.in/", boardName = "RBSE", boardUrl = "https://rajeduboard.rajasthan.gov.in/"),
-        "Sikkim" to StatePortalInfo("Sikkim", "Sikkim Land Records", "https://sikkim.gov.in/", edistrictUrl = "https://eservices.sikkim.gov.in/"),
+        "Sikkim" to StatePortalInfo("Sikkim", "ILRMS Sikkim Land Records", "https://ilrms.sikkim.gov.in/", edistrictUrl = "https://eservices.sikkim.gov.in/"),
         "Tamil Nadu" to StatePortalInfo("Tamil Nadu", "e-Services (Patta / Chitta)", "https://eservices.tn.gov.in/", edistrictUrl = "https://www.tnesevai.tn.gov.in/", boardName = "TN DGE", boardUrl = "https://dge.tn.gov.in/"),
-        "Telangana" to StatePortalInfo("Telangana", "Bhu Bharati / Dharani", "https://bhubharati.telangana.gov.in/", edistrictUrl = "https://ts.meeseva.telangana.gov.in/", boardName = "TGBIE", boardUrl = "https://tgbie.cgg.gov.in/"),
+        "Telangana" to StatePortalInfo("Telangana", "Bhu Bharati (Land Records)", "https://bhubharati.telangana.gov.in/", edistrictUrl = "https://ts.meeseva.telangana.gov.in/", boardName = "TGBIE", boardUrl = "https://tgbie.cgg.gov.in/"),
         "Tripura" to StatePortalInfo("Tripura", "Jami Tripura (Khatian)", "https://jami.tripura.gov.in/", edistrictUrl = "https://edistrict.tripura.gov.in/"),
-        "Uttar Pradesh" to StatePortalInfo("Uttar Pradesh", "UP Bhulekh (खतौनी — Native API)", "https://upbhulekh.gov.in/", mapUrl = "https://upbhunaksha.gov.in/", edistrictUrl = "https://edistrict.up.gov.in/", boardName = "UPMSP", boardUrl = "https://upresults.nic.in/", hasNativeLandApi = true),
+        "Uttar Pradesh" to StatePortalInfo("Uttar Pradesh", "UP Bhulekh (Khatauni — Native API)", "https://upbhulekh.gov.in/", mapUrl = "https://upbhunaksha.gov.in/", edistrictUrl = "https://edistrict.up.gov.in/", boardName = "UPMSP", boardUrl = "https://upresults.nic.in/", hasNativeLandApi = true),
         "Uttarakhand" to StatePortalInfo("Uttarakhand", "Devbhoomi Bhulekh", "https://bhulekh.uk.gov.in/", mapUrl = "https://bhunaksha.uk.gov.in/", edistrictUrl = "https://eservices.uk.gov.in/", boardName = "UBSE", boardUrl = "https://ubse.uk.gov.in/"),
         "West Bengal" to StatePortalInfo("West Bengal", "BanglarBhumi (Khatian / Plot)", "https://banglarbhumi.gov.in/", edistrictUrl = "https://edistrict.wb.gov.in/", boardName = "WBBSE / WBCHSE", boardUrl = "https://wbbse.wb.gov.in/")
     )
@@ -111,6 +111,7 @@ object StatePortals {
         "https://api.postalpincode.in/ (India Post PIN Lookup)",
         "https://ifsc.razorpay.com/ (RBI Bank IFSC Directory)",
         "https://api.open-meteo.com/ (Open-Meteo Weather)",
+        "https://api.data.gov.in/ (AGMARKNET Daily Mandi Rates)",
         "https://upbhulekh.gov.in/ (UP Land Records)",
         "https://ncert.nic.in/ (NCERT Textbooks)",
         "https://services.ecourts.gov.in/ (eCourts District Courts)",
