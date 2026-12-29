@@ -1,0 +1,78 @@
+package com.bharatinfohub.app
+
+import com.bharatinfohub.app.data.GeoRepository
+import com.bharatinfohub.app.data.IfscApi
+import com.bharatinfohub.app.data.LandUnit
+import com.bharatinfohub.app.data.LandUnitConverter
+import com.bharatinfohub.app.data.PostalPinApi
+import com.bharatinfohub.app.data.StatePortals
+import com.bharatinfohub.app.data.WeatherApi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BharatLogicTest {
+
+    @Test
+    fun parsePostalPinResponse() {
+        val sample = """
+            [{"Message":"Number of pincode(s) found:1","Status":"Success","PostOffice":[
+              {"Name":"Patti SO","BranchType":"Sub Post Office","DeliveryStatus":"Delivery",
+               "Block":"Patti","District":"Pratapgarh","Division":"Pratapgarh",
+               "Region":"Allahabad","State":"Uttar Pradesh","Pincode":"230135"}
+            ]}]
+        """.trimIndent()
+        val items = PostalPinApi.parseResponse(sample)
+        assertEquals(1, items.size)
+        assertEquals("Patti SO", items[0].name)
+        assertEquals("230135", items[0].pincode)
+        assertEquals("Uttar Pradesh", items[0].state)
+    }
+
+    @Test
+    fun parseIfscResponse() {
+        val sample = """
+            {"IFSC":"SBIN0001234","BANK":"State Bank of India","BRANCH":"HAJIGANJ",
+             "ADDRESS":"PATNA","CITY":"PATNA","DISTRICT":"PATNA","STATE":"BIHAR",
+             "MICR":"800002011","CONTACT":"0612","UPI":true,"IMPS":true,"NEFT":true,"RTGS":true}
+        """.trimIndent()
+        val d = IfscApi.parseResponse(sample)
+        assertEquals("SBIN0001234", d.ifsc)
+        assertEquals("State Bank of India", d.bank)
+        assertTrue(d.upi && d.neft && d.rtgs && d.imps)
+    }
+
+    @Test
+    fun parseWeatherForecast() {
+        val sample = """
+            {"current_weather":{"temperature":24.5,"windspeed":9.2,"weathercode":1},
+             "daily":{"time":["2026-12-29"],"temperature_2m_max":[27.0],
+                      "temperature_2m_min":[12.5],"precipitation_probability_max":[10],"weathercode":[1]}}
+        """.trimIndent()
+        val r = WeatherApi.parseForecast("Lucknow, Uttar Pradesh", sample)
+        assertEquals(24.5, r.currentTemp, 0.01)
+        assertEquals(1, r.daily.size)
+        assertEquals(10, r.daily[0].rainChance)
+    }
+
+    @Test
+    fun convertLandUnits() {
+        val acres = LandUnitConverter.convert(1.0, LandUnit.HECTARE, LandUnit.ACRE)
+        assertEquals(2.47105, acres, 0.001)
+        val bigha = LandUnitConverter.convert(1.0, LandUnit.HECTARE, LandUnit.UP_BIGHA)
+        assertEquals(3.95368, bigha, 0.001)
+        assertEquals(0.0, LandUnitConverter.convert(-5.0, LandUnit.HECTARE, LandUnit.ACRE), 0.0)
+    }
+
+    @Test
+    fun geoJsonContainsAll36StatesAndPortalCoverage() {
+        val file = java.io.File("src/main/assets/states_districts.json")
+        assertTrue("states_districts.json must exist", file.exists())
+        val states = GeoRepository.parseStatesJson(file.readText(Charsets.UTF_8))
+        assertEquals(36, states.size)
+        for (s in states) {
+            assertTrue("Missing portal entry for ${s.nameEn}", StatePortals.byState.containsKey(s.nameEn))
+            assertTrue("Empty districts for ${s.nameEn}", s.districts.isNotEmpty())
+        }
+    }
+}

@@ -1,0 +1,95 @@
+package com.bharatinfohub.app.data
+
+import android.content.Context
+import org.json.JSONObject
+
+data class StateEntry(
+    val nameEn: String,
+    val nameHi: String,
+    val districts: List<String>
+)
+
+object GeoRepository {
+    private val hindiStateNames: Map<String, String> = mapOf(
+        "Andaman and Nicobar Islands (UT)" to "अंडमान और निकोबार द्वीप समूह",
+        "Andhra Pradesh" to "आंध्र प्रदेश",
+        "Arunachal Pradesh" to "अरुणाचल प्रदेश",
+        "Assam" to "असम",
+        "Bihar" to "बिहार",
+        "Chandigarh (UT)" to "चंडीगढ़",
+        "Chhattisgarh" to "छत्तीसगढ़",
+        "Dadra and Nagar Haveli and Daman and Diu (UT)" to "दादरा और नगर हवेली एवं दमन और दीव",
+        "Delhi (NCT)" to "दिल्ली (NCT)",
+        "Goa" to "गोवा",
+        "Gujarat" to "गुजरात",
+        "Haryana" to "हरियाणा",
+        "Himachal Pradesh" to "हिमाचल प्रदेश",
+        "Jammu and Kashmir" to "जम्मू और कश्मीर",
+        "Jharkhand" to "झारखंड",
+        "Karnataka" to "कर्नाटक",
+        "Kerala" to "केरल",
+        "Ladakh (UT)" to "लद्दाख",
+        "Lakshadweep (UT)" to "लक्षद्वीप",
+        "Madhya Pradesh" to "मध्य प्रदेश",
+        "Maharashtra" to "महाराष्ट्र",
+        "Manipur" to "मणिपुर",
+        "Meghalaya" to "मेघालय",
+        "Mizoram" to "मिज़ोरम",
+        "Nagaland" to "नागालैंड",
+        "Odisha" to "ओडिशा",
+        "Puducherry (UT)" to "पुदुचेरी",
+        "Punjab" to "पंजाब",
+        "Rajasthan" to "राजस्थान",
+        "Sikkim" to "सिक्किम",
+        "Tamil Nadu" to "तमिलनाडु",
+        "Telangana" to "तेलंगाना",
+        "Tripura" to "त्रिपुरा",
+        "Uttar Pradesh" to "उत्तर प्रदेश",
+        "Uttarakhand" to "उत्तराखंड",
+        "West Bengal" to "पश्चिम बंगाल"
+    )
+
+    @Volatile
+    private var cached: List<StateEntry>? = null
+
+    fun parseStatesJson(jsonText: String): List<StateEntry> {
+        val clean = jsonText.trimStart('\uFEFF')
+        val root = JSONObject(clean)
+        val arr = root.getJSONArray("states")
+        val list = ArrayList<StateEntry>(arr.length())
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            val en = obj.getString("state").trim()
+            val dArr = obj.getJSONArray("districts")
+            val districts = ArrayList<String>(dArr.length())
+            for (j in 0 until dArr.length()) {
+                val d = dArr.getString(j).trim()
+                if (d.isNotEmpty()) districts.add(d)
+            }
+            list.add(
+                StateEntry(
+                    nameEn = en,
+                    nameHi = hindiStateNames[en] ?: en,
+                    districts = districts.sorted()
+                )
+            )
+        }
+        return list.sortedBy { it.nameEn }
+    }
+
+    fun loadAll(context: Context): List<StateEntry> {
+        cached?.let { return it }
+        val text = context.assets.open("states_districts.json").bufferedReader(Charsets.UTF_8).use {
+            it.readText()
+        }
+        val parsed = parseStatesJson(text)
+        cached = parsed
+        return parsed
+    }
+
+    fun displayName(entry: StateEntry, isHindi: Boolean): String =
+        if (isHindi) entry.nameHi else entry.nameEn
+
+    fun isUttarPradesh(stateNameEn: String): Boolean =
+        stateNameEn.equals("Uttar Pradesh", ignoreCase = true)
+}
