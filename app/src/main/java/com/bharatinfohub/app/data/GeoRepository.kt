@@ -1,12 +1,15 @@
 package com.bharatinfohub.app.data
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 data class StateEntry(
     val nameEn: String,
     val nameHi: String,
-    val districts: List<String>
+    val districts: List<String>,
+    val searchAliases: Map<String, List<String>> = emptyMap()
 )
 
 object GeoRepository {
@@ -49,6 +52,8 @@ object GeoRepository {
         "West Bengal" to "पश्चिम बंगाल"
     )
 
+    private val lock = Any()
+
     @Volatile
     private var cached: List<StateEntry>? = null
 
@@ -66,25 +71,49 @@ object GeoRepository {
                 val d = dArr.getString(j).trim()
                 if (d.isNotEmpty()) districts.add(d)
             }
+            val aliasesObj = obj.optJSONObject("searchAliases")
+            val aliasesMap = mutableMapOf<String, List<String>>()
+            if (aliasesObj != null) {
+                val keys = aliasesObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val vArr = aliasesObj.optJSONArray(k) ?: continue
+                    val vals = (0 until vArr.length())
+                        .map { vArr.optString(it).trim() }
+                        .filter { it.isNotEmpty() }
+                    if (vals.isNotEmpty()) aliasesMap[k] = vals
+                }
+            }
             list.add(
                 StateEntry(
                     nameEn = en,
                     nameHi = hindiStateNames[en] ?: en,
-                    districts = districts.sorted()
+                    districts = districts.distinct().sorted(),
+                    searchAliases = aliasesMap
                 )
             )
         }
         return list.sortedBy { it.nameEn }
     }
 
+    /** Loads states_districts.json on Dispatchers.IO with proper synchronization. */
+    suspend fun loadAllAsync(context: Context): List<StateEntry> =
+        cached ?: withContext(Dispatchers.IO) {
+            loadAll(context.applicationContext)
+        }
+
     fun loadAll(context: Context): List<StateEntry> {
         cached?.let { return it }
-        val text = context.assets.open("states_districts.json").bufferedReader(Charsets.UTF_8).use {
-            it.readText()
+        synchronized(lock) {
+            cached?.let { return it }
+            val text = context.applicationContext.assets
+                .open("states_districts.json")
+                .bufferedReader(Charsets.UTF_8)
+                .use { it.readText() }
+            val parsed = parseStatesJson(text)
+            cached = parsed
+            return parsed
         }
-        val parsed = parseStatesJson(text)
-        cached = parsed
-        return parsed
     }
 
     fun displayName(entry: StateEntry, isHindi: Boolean): String =
@@ -92,4 +121,21 @@ object GeoRepository {
 
     fun isUttarPradesh(stateNameEn: String): Boolean =
         stateNameEn.equals("Uttar Pradesh", ignoreCase = true)
+
+    fun districtMatches(entry: StateEntry, districtName: String, filter: String): Boolean {
+        val f = filter.trim()
+        if (f.isEmpty()) return true
+        if (districtName.contains(f, ignoreCase = true)) return true
+        return entry.searchAliases[districtName].orEmpty().any { it.contains(f, ignoreCase = true) }
+    }
+
+    fun resolveDistrictName(entry: StateEntry, rawName: String): String {
+        val clean = rawName.trim()
+        if (clean.isEmpty()) return entry.districts.firstOrNull().orEmpty()
+        entry.districts.firstOrNull { it.equals(clean, ignoreCase = true) }?.let { return it }
+        entry.searchAliases.entries.firstOrNull { (_, aliases) ->
+            aliases.any { it.equals(clean, ignoreCase = true) }
+        }?.let { return it.key }
+        return entry.districts.firstOrNull().orEmpty()
+    }
 }

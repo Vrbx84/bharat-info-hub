@@ -1,5 +1,6 @@
-package com.bharatinfohub.app.ui
+package com.bharatinfohub.app.ui.theme
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,10 +26,12 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bharatinfohub.app.data.ThemeMode
 
 @Immutable
 data class GlassPalette(
@@ -92,10 +95,21 @@ private val LightGlassPalette = GlassPalette(
 )
 
 val LocalGlass = staticCompositionLocalOf { DarkGlassPalette }
+val LocalResContext = staticCompositionLocalOf<Context> {
+    error("LocalResContext not provided")
+}
+
+@Composable
+fun resolveDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
 
 @Composable
 fun BharatGlassTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    localizedContext: Context = LocalContext.current,
     content: @Composable () -> Unit
 ) {
     val palette = if (darkTheme) DarkGlassPalette else LightGlassPalette
@@ -120,7 +134,10 @@ fun BharatGlassTheme(
             error = palette.error
         )
     }
-    CompositionLocalProvider(LocalGlass provides palette) {
+    CompositionLocalProvider(
+        LocalGlass provides palette,
+        LocalResContext provides localizedContext
+    ) {
         MaterialTheme(colorScheme = colorScheme, content = content)
     }
 }
@@ -177,19 +194,28 @@ fun GlassShell(
 fun GlassTile(
     modifier: Modifier = Modifier,
     active: Boolean = false,
+    enabled: Boolean = true,
     radius: Dp = 16.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val p = LocalGlass.current
     val shape = RoundedCornerShape(radius)
-    val bg = if (active) p.tileActiveFill else p.tileFill
-    val borderColor = if (active) p.accent else p.border
+    val bg = when {
+        !enabled -> p.tileFill.copy(alpha = 0.42f)
+        active -> p.tileActiveFill
+        else -> p.tileFill
+    }
+    val borderColor = when {
+        !enabled -> p.border.copy(alpha = 0.35f)
+        active -> p.accent
+        else -> p.border
+    }
     val mod = modifier
         .clip(shape)
         .background(bg)
-        .border(BorderStroke(if (active) 1.5.dp else 1.dp, borderColor), shape)
-        .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+        .border(BorderStroke(if (active && enabled) 1.5.dp else 1.dp, borderColor), shape)
+        .let { if (onClick != null && enabled) it.clickable(onClick = onClick) else it }
     Box(modifier = mod, content = content)
 }
 
