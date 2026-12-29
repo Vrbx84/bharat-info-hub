@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!--
+        Official Indian government, education, and weather/data API domains using
+        Let's Encrypt Generation Y RSA (YR1 / YR2 -> ISRG Root YR).
+        Some Android devices (especially API 24-33) do not yet ship ISRG Root YR.
+        Strictly domain-scoped; full TLS verification remains enforced.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">upbhulekh.gov.in</domain>
+        <domain includeSubdomains="false">upbhunaksha.gov.in</domain>
+        <domain includeSubdomains="false">rccms.up.gov.in</domain>
+        <domain includeSubdomains="false">vaad.up.gov.in</domain>
+        <domain includeSubdomains="false">services.ecourts.gov.in</domain>
+        <domain includeSubdomains="false">www.upsc.gov.in</domain>
+        <domain includeSubdomains="false">www.cbse.gov.in</domain>
+        <domain includeSubdomains="false">www.gbshse.in</domain>
+        <domain includeSubdomains="false">api.open-meteo.com</domain>
+        <domain includeSubdomains="false">geocoding-api.open-meteo.com</domain>
+        <domain includeSubdomains="false">wttr.in</domain>
+        <domain includeSubdomains="false">api.data.gov.in</domain>
+        <domain includeSubdomains="false">nfsa.gov.in</domain>
+        <domain includeSubdomains="false">eservices.tn.gov.in</domain>
+        <domain includeSubdomains="false">bhuiyan.cg.nic.in</domain>
+        <domain includeSubdomains="false">bhulekh.ori.nic.in</domain>
+        <domain includeSubdomains="false">jeecup.admissions.nic.in</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_yr" />
+        </trust-anchors>
+    </domain-config>
+
+    <!--
+        Official Indian government & education domains using
+        Let's Encrypt Generation Y ECDSA (YE1 / YE2 -> ISRG Root YE).
+        Verified live 2026-12-29 (e.g., ncert.nic.in uses YE1).
+        Strictly domain-scoped; full TLS verification remains enforced.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">ncert.nic.in</domain>
+        <domain includeSubdomains="false">scholarships.gov.in</domain>
+        <domain includeSubdomains="false">www.india.gov.in</domain>
+        <domain includeSubdomains="false">boardresults.education.gov.in</domain>
+        <domain includeSubdomains="false">upmsp.edu.in</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_ye" />
+        </trust-anchors>
+    </domain-config>
+
+    <!--
+        Official government portals using Sectigo DV/OV R36 chained to Sectigo Root R46.
+        Strictly domain-scoped; full TLS verification remains enforced.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">nta.ac.in</domain>
+        <domain includeSubdomains="false">jansunwai.up.nic.in</domain>
+        <domain includeSubdomains="false">sewayojan.up.nic.in</domain>
+        <domain includeSubdomains="false">uppbpb.gov.in</domain>
+        <domain includeSubdomains="false">uppsc.up.nic.in</domain>
+        <domain includeSubdomains="false">ncs.gov.in</domain>
+        <domain includeSubdomains="false">www.ncs.gov.in</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/sectigo_r46" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

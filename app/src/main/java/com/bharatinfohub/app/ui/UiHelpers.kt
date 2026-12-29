@@ -10,7 +10,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
 import android.widget.Toast
-import androidx.browser.customtabs.CustomTabsIntent
 import com.bharatinfohub.app.R
 import java.util.Locale
 
@@ -25,44 +24,7 @@ fun localizedResContext(baseContext: Context, isHindi: Boolean): Context {
 fun isAllowedWebUrl(rawUrl: String): Boolean {
     val uri = runCatching { Uri.parse(rawUrl.trim()) }.getOrNull() ?: return false
     val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return false
-    return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
-}
-
-/**
- * Validates http/https scheme only and opens in Chrome Custom Tabs,
- * falling back to ACTION_VIEW if Custom Tabs is unavailable or fails.
- */
-fun openInAppTab(context: Context, resContext: Context, url: String) {
-    val cleanUrl = url.trim()
-    if (!isAllowedWebUrl(cleanUrl)) {
-        Toast.makeText(
-            context,
-            resContext.getString(R.string.toast_invalid_url),
-            Toast.LENGTH_SHORT
-        ).show()
-        return
-    }
-    val uri = Uri.parse(cleanUrl)
-    try {
-        CustomTabsIntent.Builder()
-            .setShowTitle(true)
-            .build()
-            .launchUrl(context, uri)
-    } catch (_: Exception) {
-        try {
-            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                addCategory(Intent.CATEGORY_BROWSABLE)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-        } catch (_: Exception) {
-            Toast.makeText(
-                context,
-                resContext.getString(R.string.toast_open_failed, cleanUrl),
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
+    return scheme == "https" && !uri.host.isNullOrBlank()
 }
 
 /**
@@ -107,6 +69,16 @@ fun shareText(context: Context, resContext: Context, title: String, text: String
             resContext.getString(R.string.toast_open_failed, title),
             Toast.LENGTH_SHORT
         ).show()
+    }
+}
+
+fun dialPhone(context: Context, number: String) {
+    val clean = number.replace(Regex("[^0-9+]"), "")
+    if (clean.isEmpty()) return
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$clean")))
+    }.onFailure {
+        Toast.makeText(context, number, Toast.LENGTH_SHORT).show()
     }
 }
 

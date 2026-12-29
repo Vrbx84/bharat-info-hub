@@ -2,10 +2,14 @@ package com.bharatinfohub.app.ui.tabs
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -13,33 +17,47 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bharatinfohub.app.R
+import com.bharatinfohub.app.data.UpVaadApi
+import com.bharatinfohub.app.ui.CourtSubMode
 import com.bharatinfohub.app.ui.MainUiState
 import com.bharatinfohub.app.ui.MainViewModel
 import com.bharatinfohub.app.ui.components.ErrorBanner
-import com.bharatinfohub.app.ui.openInAppTab
+import com.bharatinfohub.app.ui.components.PickerBox
+import com.bharatinfohub.app.ui.dialogs.PickerRequest
 import com.bharatinfohub.app.ui.theme.LocalResContext
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CourtSection(
     state: MainUiState,
-    viewModel: MainViewModel
+    viewModel: MainViewModel,
+    onOpenPicker: (PickerRequest) -> Unit
 ) {
-    val context = LocalContext.current
     val res = LocalResContext.current
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    // Toggle between All-India eCourts CNR & Native UP RCCMS / Vaad (no external redirects!)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = state.courtSubMode == CourtSubMode.ECOURTS_CNR,
+            onClick = { viewModel.selectCourtSubMode(CourtSubMode.ECOURTS_CNR) },
+            label = { Text(res.getString(R.string.chip_ecourts)) }
+        )
+        FilterChip(
+            selected = state.courtSubMode == CourtSubMode.UP_VAAD,
+            onClick = { viewModel.selectCourtSubMode(CourtSubMode.UP_VAAD) },
+            label = { Text(res.getString(R.string.chip_up_vaad)) }
+        )
+    }
+
+    if (state.courtSubMode == CourtSubMode.ECOURTS_CNR) {
         OutlinedButton(
             onClick = { viewModel.loadEcourtsCaptcha() },
             enabled = !state.ecourtsCaptchaBusy,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text(
                 text = when {
@@ -50,37 +68,179 @@ fun CourtSection(
                 fontSize = 12.sp
             )
         }
-        OutlinedButton(onClick = { openInAppTab(context, res, "https://vaad.up.gov.in/") }) {
-            Text(res.getString(R.string.btn_up_rccms), fontSize = 12.sp)
+
+        if (state.ecourtsCaptchaDecodeError) {
+            ErrorBanner(
+                message = res.getString(R.string.error_captcha_decode),
+                onRetry = { viewModel.loadEcourtsCaptcha() }
+            )
         }
-    }
 
-    if (state.ecourtsCaptchaDecodeError) {
-        ErrorBanner(
-            message = res.getString(R.string.error_captcha_decode),
-            onRetry = { viewModel.loadEcourtsCaptcha() }
-        )
-    }
+        state.ecourtsCaptchaBitmap?.let { bmp ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = res.getString(R.string.cd_captcha_image),
+                    modifier = Modifier.height(46.dp)
+                )
+                OutlinedTextField(
+                    value = state.ecourtsCaptchaInput,
+                    onValueChange = { viewModel.updateEcourtsCaptchaInput(it) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                    label = { Text(res.getString(R.string.label_captcha)) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+        }
+    } else {
+        // Native UP RCCMS / Vaad (no captcha!)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = state.vaadMode == UpVaadApi.MODE_CASE,
+                onClick = { viewModel.selectVaadMode(UpVaadApi.MODE_CASE) },
+                label = { Text(res.getString(R.string.vaad_mode_case)) }
+            )
+            FilterChip(
+                selected = state.vaadMode == UpVaadApi.MODE_GATA,
+                onClick = { viewModel.selectVaadMode(UpVaadApi.MODE_GATA) },
+                label = { Text(res.getString(R.string.vaad_mode_gata)) }
+            )
+            FilterChip(
+                selected = state.vaadMode == UpVaadApi.MODE_PARTY,
+                onClick = { viewModel.selectVaadMode(UpVaadApi.MODE_PARTY) },
+                label = { Text(res.getString(R.string.vaad_mode_party)) }
+            )
+        }
 
-    state.ecourtsCaptchaBitmap?.let { bmp ->
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Image(
-                bitmap = bmp.asImageBitmap(),
-                contentDescription = res.getString(R.string.cd_captcha_image),
-                modifier = Modifier.height(46.dp)
-            )
-            OutlinedTextField(
-                value = state.ecourtsCaptchaInput,
-                onValueChange = { viewModel.updateEcourtsCaptchaInput(it) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                label = { Text(res.getString(R.string.label_captcha)) },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
-            )
+        when (state.vaadMode) {
+            UpVaadApi.MODE_GATA -> {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PickerBox(
+                        modifier = Modifier.weight(1f),
+                        label = res.getString(R.string.label_district),
+                        enabled = state.vaadDistricts.isNotEmpty() && !state.vaadLoading,
+                        value = state.vaadDistrict?.label ?: if (state.vaadLoading) res.getString(R.string.label_loading) else res.getString(R.string.label_select),
+                        onClick = {
+                            onOpenPicker(PickerRequest(res.getString(R.string.picker_district), state.vaadDistricts.map { it.label }) {
+                                viewModel.pickVaadGata(0, state.vaadDistricts[it])
+                            })
+                        }
+                    )
+                    PickerBox(
+                        modifier = Modifier.weight(1f),
+                        label = res.getString(R.string.label_tehsil),
+                        enabled = state.vaadTehsils.isNotEmpty() && !state.vaadLoading,
+                        value = state.vaadTehsil?.label ?: res.getString(R.string.label_select),
+                        onClick = {
+                            onOpenPicker(PickerRequest(res.getString(R.string.picker_tehsil), state.vaadTehsils.map { it.label }) {
+                                viewModel.pickVaadGata(1, state.vaadTehsils[it])
+                            })
+                        }
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PickerBox(
+                        modifier = Modifier.weight(1f),
+                        label = "Pargana",
+                        enabled = state.vaadParganas.isNotEmpty() && !state.vaadLoading,
+                        value = state.vaadPargana?.label ?: res.getString(R.string.label_select),
+                        onClick = {
+                            onOpenPicker(PickerRequest("Select Pargana", state.vaadParganas.map { it.label }) {
+                                viewModel.pickVaadGata(2, state.vaadParganas[it])
+                            })
+                        }
+                    )
+                    PickerBox(
+                        modifier = Modifier.weight(1f),
+                        label = res.getString(R.string.label_village),
+                        enabled = state.vaadVillages.isNotEmpty() && !state.vaadLoading,
+                        value = state.vaadVillage?.label ?: res.getString(R.string.label_select),
+                        onClick = {
+                            onOpenPicker(PickerRequest(res.getString(R.string.picker_village), state.vaadVillages.map { it.label }) {
+                                viewModel.pickVaadGata(3, state.vaadVillages[it])
+                            })
+                        }
+                    )
+                }
+            }
+
+            UpVaadApi.MODE_PARTY -> {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = state.vaadPetType == "P",
+                        onClick = { viewModel.setVaadPetType("P") },
+                        label = { Text(res.getString(R.string.vaad_plaintiff)) }
+                    )
+                    FilterChip(
+                        selected = state.vaadPetType == "R",
+                        onClick = { viewModel.setVaadPetType("R") },
+                        label = { Text(res.getString(R.string.vaad_defendant)) }
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PickerBox(
+                        modifier = Modifier.weight(1f),
+                        label = "Division",
+                        enabled = state.vaadMandals.isNotEmpty() && !state.vaadLoading,
+                        value = state.vaadMandal?.label ?: res.getString(R.string.label_select),
+                        onClick = {
+                            onOpenPicker(PickerRequest("Select Division", state.vaadMandals.map { it.label }) {
+                                viewModel.pickVaadParty(0, state.vaadMandals[it])
+                            })
+                        }
+                    )
+                    PickerBox(
+                        modifier = Modifier.weight(1f),
+                        label = res.getString(R.string.label_district),
+                        enabled = state.vaadDistricts.isNotEmpty() && !state.vaadLoading,
+                        value = state.vaadDistrict?.label ?: res.getString(R.string.label_select),
+                        onClick = {
+                            onOpenPicker(PickerRequest(res.getString(R.string.picker_district), state.vaadDistricts.map { it.label }) {
+                                viewModel.pickVaadParty(1, state.vaadDistricts[it])
+                            })
+                        }
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PickerBox(
+                        modifier = Modifier.weight(1f),
+                        label = res.getString(R.string.label_tehsil),
+                        enabled = state.vaadTehsils.isNotEmpty() && !state.vaadLoading,
+                        value = state.vaadTehsil?.label ?: res.getString(R.string.label_select),
+                        onClick = {
+                            onOpenPicker(PickerRequest(res.getString(R.string.picker_tehsil), state.vaadTehsils.map { it.label }) {
+                                viewModel.pickVaadParty(2, state.vaadTehsils[it])
+                            })
+                        }
+                    )
+                    PickerBox(
+                        modifier = Modifier.weight(1f),
+                        label = "Court",
+                        enabled = state.vaadCourts.isNotEmpty() && !state.vaadLoading,
+                        value = state.vaadCourt?.label ?: res.getString(R.string.label_select),
+                        onClick = {
+                            onOpenPicker(PickerRequest("Select Court", state.vaadCourts.map { it.label }) {
+                                viewModel.pickVaadParty(3, state.vaadCourts[it])
+                            })
+                        }
+                    )
+                }
+            }
+        }
+
+        state.vaadError?.let { err ->
+            ErrorBanner(message = err, onRetry = {
+                when (state.vaadMode) {
+                    UpVaadApi.MODE_GATA -> viewModel.loadVaadGataDistricts()
+                    UpVaadApi.MODE_PARTY -> viewModel.loadVaadPartyMandals()
+                    else -> viewModel.executeSearch()
+                }
+            })
         }
     }
 }

@@ -57,6 +57,10 @@ object GeoRepository {
     @Volatile
     private var cached: List<StateEntry>? = null
 
+    /** Collapses spaces/punctuation/case so "Ahmednagar" == "Ahmed Nagar" and "Rae Bareli" == "Raebareli". */
+    fun normAlnum(raw: String): String =
+        normalizeGeoName(raw).lowercase().filter { it.isLetterOrDigit() }
+
     fun parseStatesJson(jsonText: String): List<StateEntry> {
         val clean = jsonText.trimStart('\uFEFF')
         val root = JSONObject(clean)
@@ -114,6 +118,63 @@ object GeoRepository {
             cached = parsed
             return parsed
         }
+    }
+
+    fun cachedStates(): List<StateEntry> = cached.orEmpty()
+
+    fun findState(stateNameEn: String, states: List<StateEntry> = cachedStates()): StateEntry? {
+        val target = normalizeGeoName(stateNameEn).lowercase()
+        if (target.isBlank()) return null
+        return states.firstOrNull { normalizeGeoName(it.nameEn).lowercase() == target }
+            ?: if (target == "nct of delhi" || target == "delhi") {
+                states.firstOrNull { it.nameEn.equals("Delhi (NCT)", ignoreCase = true) }
+            } else null
+    }
+
+    /**
+     * Bidirectional alias list for a district (primary first, followed by legacy/modern
+     * equivalents). E.g.:
+     *   "Prayagraj" <-> "Allahabad"
+     *   "Chhatrapati Sambhajinagar" <-> "Aurangabad"
+     *   "Narmadapuram" <-> "Hoshangabad"
+     *   "Ahilyanagar" <-> "Ahmednagar"
+     *   "Dharashiv" <-> "Osmanabad"
+     *   "Ayodhya" <-> "Faizabad"
+     */
+    fun aliasCandidates(entry: StateEntry, districtOrAlias: String): List<String> {
+        val clean = normalizeGeoName(districtOrAlias)
+        if (clean.isEmpty()) return emptyList()
+        val norm = normAlnum(clean)
+        val out = LinkedHashSet<String>()
+        out.add(clean)
+
+        // Forward lookup: district -> aliases
+        entry.searchAliases.entries.forEach { (canonical, aliases) ->
+            val canNorm = normAlnum(canonical)
+            val aliasNorms = aliases.map { normAlnum(it) }
+            if (canNorm == norm || norm in aliasNorms) {
+                out.add(canonical)
+                aliases.forEach { out.add(it) }
+            }
+        }
+        return out.toList()
+    }
+
+    /** Global bidirectional alias lookup (when user searches "Prayagraj" or "Allahabad" in Area PIN box). */
+    fun globalDistrictAliases(query: String, states: List<StateEntry> = cachedStates()): List<String> {
+        val clean = normalizeGeoName(query)
+        if (clean.length < 3) return emptyList()
+        val norm = normAlnum(clean)
+        val out = LinkedHashSet<String>()
+        for (st in states) {
+            for ((canonical, aliases) in st.searchAliases) {
+                if (normAlnum(canonical) == norm || aliases.any { normAlnum(it) == norm }) {
+                    if (!canonical.equals(clean, ignoreCase = true)) out.add(canonical)
+                    aliases.filter { !it.equals(clean, ignoreCase = true) }.forEach { out.add(it) }
+                }
+            }
+        }
+        return out.toList()
     }
 
     fun displayName(entry: StateEntry, isHindi: Boolean): String =

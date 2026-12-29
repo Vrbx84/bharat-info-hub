@@ -7,14 +7,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,9 +30,7 @@ import com.bharatinfohub.app.ui.UpSearchMode
 import com.bharatinfohub.app.ui.components.ErrorBanner
 import com.bharatinfohub.app.ui.components.NoticeBanner
 import com.bharatinfohub.app.ui.components.PickerBox
-import com.bharatinfohub.app.ui.copyText
 import com.bharatinfohub.app.ui.dialogs.PickerRequest
-import com.bharatinfohub.app.ui.openInAppTab
 import com.bharatinfohub.app.ui.theme.LocalGlass
 import com.bharatinfohub.app.ui.theme.LocalResContext
 
@@ -42,7 +40,6 @@ fun LandRecordsSection(
     viewModel: MainViewModel,
     onOpenPicker: (PickerRequest) -> Unit
 ) {
-    val context = LocalContext.current
     val p = LocalGlass.current
     val res = LocalResContext.current
     val selectedState = state.selectedState ?: return
@@ -86,9 +83,7 @@ fun LandRecordsSection(
                                 label.contains(filter, ignoreCase = true) ||
                                     (upState != null && GeoRepository.districtMatches(upState, d.en, filter))
                             },
-                            onSelect = { idx ->
-                                viewModel.selectUpDistrict(UpBhulekhNativeApi.districts[idx])
-                            }
+                            onSelect = { idx -> viewModel.selectUpDistrict(UpBhulekhNativeApi.districts[idx]) }
                         )
                     )
                 }
@@ -142,10 +137,7 @@ fun LandRecordsSection(
                 value = when {
                     state.upVillagesLoading -> res.getString(R.string.label_loading)
                     state.upVillage != null -> if (state.isHindi) state.upVillage.hi else state.upVillage.en
-                    state.upTehsil == null -> res.getString(
-                        R.string.label_select_parent_first,
-                        res.getString(R.string.label_tehsil)
-                    )
+                    state.upTehsil == null -> res.getString(R.string.label_select_parent_first, res.getString(R.string.label_tehsil))
                     else -> res.getString(R.string.label_not_available)
                 },
                 onClick = {
@@ -188,8 +180,15 @@ fun LandRecordsSection(
                 label = { Text(res.getString(R.string.chip_name)) }
             )
         }
+        OutlinedButton(
+            onClick = { viewModel.openBhunaksha(state.query.trim()) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Rounded.Map, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(res.getString(R.string.btn_up_bhunaksha), fontSize = 12.sp)
+        }
     } else {
-        // Non-UP: do NOT show unused Gata/Khata/Name chips that would mutate upSearchMode!
         val filteredVillages = state.nonUpLocalities.filter {
             state.nonUpBlock == null || PostalPinApi.groupLabel(it) == state.nonUpBlock
         }
@@ -234,18 +233,12 @@ fun LandRecordsSection(
             )
         }
         state.nonUpError?.let { err ->
-            ErrorBanner(
-                message = err,
-                onRetry = { viewModel.loadNonUpLocalities(forceRefresh = true) }
-            )
+            ErrorBanner(message = err, onRetry = { viewModel.loadNonUpLocalities(forceRefresh = true) })
         }
         if (!state.nonUpLocLoading && state.nonUpError == null) {
             when (state.nonUpMatchScope) {
                 LocalityMatchScope.STATE_ONLY_FALLBACK -> NoticeBanner(
-                    text = res.getString(
-                        R.string.non_up_state_fallback_notice,
-                        GeoRepository.displayName(selectedState, state.isHindi)
-                    )
+                    text = res.getString(R.string.non_up_state_fallback_notice, GeoRepository.displayName(selectedState, state.isHindi))
                 )
                 LocalityMatchScope.NONE -> if (state.selectedDistrict.isNotBlank()) {
                     NoticeBanner(text = res.getString(R.string.non_up_no_localities_notice))
@@ -253,11 +246,7 @@ fun LandRecordsSection(
                 LocalityMatchScope.STRICT_DISTRICT -> Unit
             }
         }
-        Text(
-            text = res.getString(R.string.non_up_land_note),
-            fontSize = 11.sp,
-            color = p.textSecondary
-        )
+        Text(text = res.getString(R.string.non_up_land_note), fontSize = 11.sp, color = p.textSecondary)
         val info = StatePortals.byState[selectedState.nameEn]
         if (info != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -267,28 +256,23 @@ fun LandRecordsSection(
                             state.nonUpVillage?.name,
                             state.selectedDistrict.takeIf { it.isNotBlank() }
                         ).joinToString(", ")
-                        if (loc.isNotBlank()) {
-                            copyText(context, res, res.getString(R.string.clip_label_location), loc)
-                        }
-                        openInAppTab(context, res, info.landUrl)
+                        viewModel.openPortalInApp(
+                            url = info.landUrl,
+                            title = info.landPortalName,
+                            copyLabel = if (loc.isNotBlank()) res.getString(R.string.clip_label_location) else null,
+                            copyValue = loc.takeIf { it.isNotBlank() }
+                        )
                     },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                        contentDescription = res.getString(R.string.cd_open_portal),
-                        modifier = Modifier.size(15.dp)
-                    )
+                    Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = info.landPortalName,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontSize = 11.5.sp
-                    )
+                    Text(info.landPortalName, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.5.sp)
                 }
                 if (info.mapUrl != null) {
-                    OutlinedButton(onClick = { openInAppTab(context, res, info.mapUrl) }) {
+                    OutlinedButton(onClick = {
+                        viewModel.openPortalInApp(info.mapUrl, "${info.landPortalName} Map")
+                    }) {
                         Text(res.getString(R.string.btn_land_map), fontSize = 11.5.sp)
                     }
                 }

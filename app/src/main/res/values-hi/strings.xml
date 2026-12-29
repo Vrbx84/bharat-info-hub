@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">भारत इन्फो हब</string>
-    <string name="app_tagline">पूरे भारत के लिए स्मार्ट ग्लास सर्च</string>
+    <string name="app_tagline">ऑफ़लाइन-फर्स्ट स्मार्ट भारत सर्च</string>
 
     <!-- Header & Global Controls -->
     <string name="toggle_lang_label">EN</string>
@@ -9,7 +9,8 @@
     <string name="cd_toggle_theme">थीम बदलें (सिस्टम, लाइट, डार्क)</string>
     <string name="cd_refresh">ताज़ा डेटा लाएं (कैश बायपास)</string>
     <string name="cd_clear_input">खोज टेक्स्ट साफ़ करें</string>
-    <string name="cd_open_portal">आधिकारिक पोर्टल खोलें</string>
+    <string name="cd_open_portal">आधिकारिक पोर्टल ऐप में खोलें</string>
+    <string name="cd_more_options">अन्य विकल्प</string>
     <string name="cd_copy">क्लिपबोर्ड पर कॉपी करें</string>
     <string name="cd_share">विवरण शेयर करें</string>
     <string name="cd_favorite_add">पसंदीदा में सहेजें</string>
@@ -32,16 +33,19 @@
     <string name="btn_refresh">ताज़ा करें</string>
     <string name="btn_copy">कॉपी</string>
     <string name="btn_share">शेयर</string>
+    <string name="btn_save_pdf">PDF सेव</string>
+    <string name="btn_open_portal_in_app">आधिकारिक पोर्टल ऐप में खोलें</string>
     <string name="label_loading">लोड हो रहा…</string>
     <string name="label_select">चुनें</string>
     <string name="label_filter_hint">खोजें…</string>
     <string name="label_not_available">उपलब्ध नहीं</string>
     <string name="label_select_parent_first">पहले %1$s चुनें</string>
     <string name="label_no_matches">कोई मिलता-जुलता विकल्प नहीं मिला।</string>
-    <string name="label_offline_banner">ऑफ़लाइन मोड — उपलब्ध होने पर सहेजे गए/कैश्ड परिणाम दिखाए जाएंगे।</string>
-    <string name="label_cached_offline">कैश्ड</string>
+    <string name="label_offline_banner">ऑफ़लाइन मोड — सहेजा हुआ/कैश्ड व बंडल डेटा दिख रहा है।</string>
+    <string name="label_cached_offline">कैश्ड / ऑफ़लाइन</string>
     <string name="label_recent_searches">हाल ही में</string>
     <string name="label_favorites">पसंदीदा</string>
+    <string name="label_extracting_pincode_db">ऑफ़लाइन इंडिया पोस्ट DB तैयार हो रहा (1.55L POs)… %1$d%%</string>
 
     <!-- Categories & Badges -->
     <string name="cat_land">भूमि रिकॉर्ड</string>
@@ -50,11 +54,26 @@
     <string name="cat_weather">मौसम व मंडी</string>
     <string name="cat_court">कोर्ट / वाद</string>
     <string name="cat_govt">सरकारी योजना</string>
-    <string name="badge_land">UP Native • 36 राज्य</string>
-    <string name="badge_edu">Native NCERT + 17 बोर्ड</string>
-    <string name="badge_live_api">लाइव Native API</string>
-    <string name="badge_court">Native eCourts CNR</string>
+    <string name="badge_land">UP Native + नक्शा</string>
+    <string name="badge_edu">ऑफ़लाइन NCERT + 17</string>
+    <string name="badge_live_api">ऑफ़लाइन + लाइव</string>
+    <string name="badge_court">eCourts + UP वाद</string>
     <string name="badge_portals">इन-ऐप पोर्टल</string>
+    <string name="badge_offline_guide">ऑफ़लाइन गाइड</string>
+
+    <!-- Offline Guides (Schemes & Boards) -->
+    <string name="guide_eligibility">पात्रता</string>
+    <string name="guide_documents">आवश्यक दस्तावेज़</string>
+    <string name="guide_fees_timeline">आधिकारिक शुल्क व समय-सीमा</string>
+    <string name="guide_steps">चरण-दर-चरण प्रक्रिया</string>
+    <string name="guide_status_tip">स्टेटस जांचने की टिप</string>
+    <string name="guide_helpline">आधिकारिक हेल्पलाइन (कॉल करने हेतु टैप करें)</string>
+
+    <!-- Offline Bank Directory -->
+    <string name="banks_dir_title">प्रमुख भारतीय बैंक (ऑफ़लाइन: %1$d)</string>
+    <string name="banks_balance_label">बैलेंस जांच: %1$s</string>
+    <string name="banks_prefix_label">IFSC: %1$s</string>
+    <string name="btn_official_site">आधिकारिक साइट</string>
 
     <!-- Land Records -->
     <string name="label_state_ut_36">राज्य / UT (36)</string>
@@ -74,9 +93,13 @@
     <string name="chip_khata">खाता सं.</string>
     <string name="chip_name">नाम</string>
     <string name="btn_land_map">भू-नक्शा</string>
-    <string name="non_up_land_note">नोट: इस राज्य का Land API सार्वजनिक नहीं है (CAPTCHA-लॉक)। नीचे ब्लॉक/गाँव India Post से हैं; कुछ छोटे राजस्व गाँव इसमें नहीं होते। Search दबाने पर आपका विवरण कॉपी होकर इन-ऐप आधिकारिक पोर्टल खुलेगा।</string>
+    <string name="btn_up_bhunaksha">UP भू-नक्शा (इन-ऐप)</string>
+    <string name="naksha_title">UP भू-नक्शा (लाइव प्लॉट मैप)</string>
+    <string name="naksha_fetch_btn">नक्शा व विवरण देखें</string>
+    <string name="naksha_error">UP भू-नक्शा डेटा नहीं मिला। पुनः प्रयास करें।</string>
+    <string name="non_up_land_note">नोट: इस राज्य का Land API सार्वजनिक नहीं है (CAPTCHA-लॉक)। ब्लॉक/गाँव सीधे ऑफ़लाइन India Post DB से तुरंत खुलते हैं। Search दबाने पर विवरण कॉपी होकर पोर्टल ऐप के अंदर खुलेगा।</string>
     <string name="non_up_state_fallback_notice">इस ज़िले का सटीक मिलान India Post में नहीं मिला; %1$s के अन्य क्षेत्र दिखाए जा रहे हैं।</string>
-    <string name="non_up_no_localities_notice">इस ज़िले के लिए India Post क्षेत्र नहीं मिले। आप नीचे से सीधे आधिकारिक पोर्टल खोल सकते हैं।</string>
+    <string name="non_up_no_localities_notice">इस ज़िले के लिए India Post क्षेत्र नहीं मिले। आप नीचे से सीधे आधिकारिक पोर्टल ऐप में खोल सकते हैं।</string>
     <string name="error_up_tehsils">UP तहसील सूची लोड नहीं हुई: %1$s</string>
     <string name="error_up_villages">UP ग्राम सूची लोड नहीं हुई: %1$s</string>
     <string name="error_select_tehsil_village">कृपया तहसील और ग्राम चुनें।</string>
@@ -86,7 +109,7 @@
     <string name="hint_gata">गाटा संख्या (जैसे 551)</string>
     <string name="hint_khata">खाता संख्या (जैसे 00152)</string>
     <string name="hint_owner_name">खातेदार का नाम (हिंदी में)</string>
-    <string name="hint_non_up_land">वैकल्पिक प्लॉट/नाम नोट (पोर्टल खुलेगा)</string>
+    <string name="hint_non_up_land">वैकल्पिक प्लॉट/नाम नोट (ऐप में पोर्टल खुलेगा)</string>
     <string name="results_up_count">%1$d रिकॉर्ड मिले — खतौनी देखने के लिए टैप करें</string>
     <string name="label_khata_num">खाता %1$s</string>
     <string name="label_gata_badge">गाटा %1$s</string>
@@ -95,6 +118,7 @@
     <string name="label_area">क्षेत्रफल</string>
     <string name="unit_ha">हे०</string>
     <string name="ror_title">उद्धरण खतौनी — खाता %1$s</string>
+    <string name="ror_uncertified_notice">अप्रमाणित प्रति (Uncertified Extract): केवल जानकारी हेतु। न्यायालय, बैंक या सरकारी कार्य के लिए प्रमाणित प्रति तहसील / CSC से लें।</string>
     <string name="ror_category">श्रेणी</string>
     <string name="ror_unique_code">यूनीक कोड</string>
     <string name="ror_revenue">भू-राजस्व</string>
@@ -112,40 +136,42 @@
     <string name="label_class">कक्षा</string>
     <string name="label_subject">विषय</string>
     <string name="label_book">किताब</string>
-    <string name="ncert_loading">NCERT किताब सूची लोड हो रही है…</string>
+    <string name="ncert_loading">NCERT सूची अपडेट हो रही है…</string>
     <string name="ncert_error_empty">NCERT सूची नहीं मिली।</string>
     <string name="ncert_error_fetch">NCERT लोड विफल।</string>
     <string name="ncert_prelims_pdf">प्रारंभिक PDF</string>
     <string name="ncert_chapter_chip">अध्याय %1$d</string>
-    <string name="hint_edu">रोल नंबर / नाम (कॉपी होकर पोर्टल खुलेगा)</string>
+    <string name="hint_edu">रोल नंबर / नाम (पोर्टल के लिए कॉपी)</string>
 
     <!-- PIN / IFSC -->
     <string name="chip_pin_code">PIN कोड</string>
     <string name="chip_pin_area">डाकघर / शहर</string>
     <string name="chip_ifsc">बैंक IFSC</string>
     <string name="hint_pin_code">6-अंक PIN कोड (जैसे 230135)</string>
-    <string name="hint_pin_area">डाकघर या शहर का नाम</string>
+    <string name="hint_pin_area">डाकघर, ज़िला या शहर का नाम</string>
     <string name="hint_ifsc">IFSC कोड (जैसे SBIN0001234)</string>
     <string name="error_enter_pin_or_area">कृपया 6-अंक PIN या शहर/डाकघर का नाम डालें।</string>
     <string name="error_invalid_pin">सही 6-अंक का PIN कोड दर्ज करें।</string>
     <string name="error_enter_ifsc">कृपया 11-अक्षर का IFSC कोड दर्ज करें।</string>
     <string name="error_no_post_office">कोई डाकघर नहीं मिला।</string>
     <string name="error_lookup_failed">खोज विफल हुई।</string>
-    <string name="results_pin_count">%1$d डाकघर मिले (Live API)</string>
+    <string name="results_pin_count">%1$d डाकघर (%2$s)</string>
     <string name="label_division">डिवीज़न: %1$s</string>
     <string name="label_region">रीजन: %1$s</string>
     <string name="label_micr">MICR: %1$s</string>
 
     <!-- Weather & Mandi -->
-    <string name="chip_weather">7-दिन मौसम (Live)</string>
-    <string name="chip_mandi">मंडी भाव (Live India)</string>
+    <string name="chip_weather">मौसम (लाइव + फ़ॉलबैक)</string>
+    <string name="chip_mandi">मंडी भाव (लाइव)</string>
     <string name="label_city_district">शहर / ज़िला</string>
     <string name="hint_weather">शहर या ज़िला (जैसे Lucknow)</string>
     <string name="hint_mandi">फ़सल फ़िल्टर (वैकल्पिक, जैसे Onion)</string>
     <string name="label_wind">हवा की गति: %1$s km/h</string>
+    <string name="label_provider">स्रोत: %1$s</string>
     <string name="results_mandi_count">%1$d लाइव मंडी भाव (AGMARKNET)</string>
-    <string name="mandi_sample_key_notice">सार्वजनिक सैंपल data.gov.in कुंजी उपयोग हो रही है (अधिकतम 10 रिकॉर्ड)। अधिक डेटा के लिए local.properties या CI में DATA_GOV_IN_API_KEY जोड़ें।</string>
+    <string name="mandi_sample_key_notice">सार्वजनिक सैंपल data.gov.in कुंजी उपयोग हो रही है (अधिकतम 10 रिकॉर्ड)। HTTP 429 से बचने हेतु डेटा डिस्क पर कैश होता है।</string>
     <string name="mandi_district_fallback_notice">%1$s के लिए आज ज़िला स्तर के भाव नहीं मिले; %2$s के राज्य-स्तरीय भाव दिखाए जा रहे हैं।</string>
+    <string name="mandi_alias_notice">पुराने ज़िले के नाम से मिला: %1$s</string>
     <string name="mandi_no_rates">इस फ़िल्टर के लिए लाइव मंडी भाव उपलब्ध नहीं मिले।</string>
     <string name="mandi_error_rate_limit">मंडी API की सीमा समाप्त हो गई (HTTP 429)। कृपया थोड़ी देर बाद प्रयास करें।</string>
     <string name="mandi_error_forbidden">मंडी API एक्सेस अस्वीकृत (HTTP %1$d)। कृपया data.gov.in कुंजी जांचें।</string>
@@ -155,7 +181,19 @@
     <string name="mandi_modal_badge">₹%1$d/क्विं.</string>
     <string name="error_weather_unavailable">मौसम डेटा नहीं मिला।</string>
 
-    <!-- Court Cases -->
+    <!-- Court Cases (eCourts + UP RCCMS/Vaad) -->
+    <string name="chip_ecourts">eCourts CNR</string>
+    <string name="chip_up_vaad">UP RCCMS / वाद</string>
+    <string name="vaad_mode_case">वाद सं.</string>
+    <string name="vaad_mode_gata">गाटा से</string>
+    <string name="vaad_mode_party">नाम से</string>
+    <string name="vaad_plaintiff">वादी</string>
+    <string name="vaad_defendant">प्रतिवादी</string>
+    <string name="vaad_view_detail">पूरा विवरण</string>
+    <string name="vaad_detail_title">UP RCCMS वाद विवरण</string>
+    <string name="vaad_hint_case">वाद संख्या (जैसे T201902570400123)</string>
+    <string name="vaad_hint_party">वादी/प्रतिवादी नाम (हिंदी में)</string>
+    <string name="vaad_results_count">%1$d RCCMS वाद मिले</string>
     <string name="btn_load_captcha">eCourts कैप्चा लोड करें</string>
     <string name="btn_refresh_captcha">नया कैप्चा</string>
     <string name="btn_up_rccms">UP RCCMS</string>
@@ -171,7 +209,25 @@
     <!-- Govt Schemes -->
     <string name="label_select_scheme">योजना / सेवा चुनें</string>
     <string name="picker_scheme">सेवा चुनें</string>
-    <string name="hint_govt">आवेदन संख्या / SRN / मोबाइल</string>
+    <string name="hint_govt">आवेदन संख्या / SRN / मोबाइल (वैकल्पिक)</string>
+
+    <!-- In-App PDF Viewer & Portal Viewer -->
+    <string name="pdf_page_indicator">पृष्ठ %1$d / %2$d</string>
+    <string name="pdf_loading">PDF खुल रही है…</string>
+    <string name="pdf_downloading_pct">PDF डाउनलोड हो रही… %1$d%%</string>
+    <string name="pdf_open_failed">PDF नहीं खुल सकी।</string>
+    <string name="pdf_saved_downloads">PDF Downloads फ़ोल्डर में सहेजी गई।</string>
+    <string name="pdf_reset_zoom">ज़ूम रीसेट</string>
+    <string name="portal_desktop_view">डेस्कटॉप साइट</string>
+    <string name="portal_mobile_view">मोबाइल साइट</string>
+    <string name="portal_zoom_in">ज़ूम बढ़ाएं</string>
+    <string name="portal_zoom_out">ज़ूम घटाएं</string>
+    <string name="portal_open_in_browser">ब्राउज़र में खोलें</string>
+    <string name="portal_blocked_domain">गैर-आधिकारिक या गैर-HTTPS लिंक रोका गया।</string>
+    <string name="portal_blocked_redirect">बाहरी साइट पर रीडायरेक्ट रोका गया: %1$s</string>
+    <string name="portal_ssl_error">TLS/SSL प्रमाणपत्र त्रुटि — सुरक्षा हेतु कनेक्शन रोका गया।</string>
+    <string name="portal_download_blocked">केवल आधिकारिक PDF डाउनलोड ऐप में खुलते हैं।</string>
+    <string name="portal_secure_badge">HTTPS सत्यापित • इन-ऐप पोर्टल</string>
 
     <!-- Bottom Tools & Dialogs -->
     <string name="tool_land_converter">भूमि कैलकुलेटर</string>
@@ -188,7 +244,7 @@
     <!-- Toasts / Clipboard / Share -->
     <string name="toast_copied">%1$s कॉपी हुआ</string>
     <string name="toast_open_failed">खोला नहीं जा सका: %1$s</string>
-    <string name="toast_invalid_url">गैर-HTTP(S) लिंक रोका गया।</string>
+    <string name="toast_invalid_url">गैर-HTTPS लिंक रोका गया।</string>
     <string name="share_chooser_title">शेयर करें</string>
     <string name="clip_label_query">खोज टेक्स्ट</string>
     <string name="clip_label_location">स्थान</string>

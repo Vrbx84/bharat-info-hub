@@ -1,5 +1,8 @@
 package com.bharatinfohub.app.data
 
+import java.net.URI
+import java.util.Locale
+
 data class StatePortalInfo(
     val stateEn: String,
     val landPortalName: String,
@@ -31,8 +34,8 @@ data class GovtScheme(
 
 /**
  * Audited official portal directory covering ALL 28 States + 8 UTs (2026 domains).
- * Used as in-app Custom Tabs fallback wherever a state does not expose an
- * open unauthenticated public JSON API (CAPTCHA/session-locked portals).
+ * Used via the built-in HTTPS-only In-App Portal Viewer (WebView) whenever a portal
+ * is CAPTCHA/session-locked without a public JSON API.
  */
 object StatePortals {
     val byState: Map<String, StatePortalInfo> = mapOf(
@@ -69,15 +72,15 @@ object StatePortals {
         "Tamil Nadu" to StatePortalInfo("Tamil Nadu", "e-Services (Patta / Chitta)", "https://eservices.tn.gov.in/", edistrictUrl = "https://www.tnesevai.tn.gov.in/", boardName = "TN DGE", boardUrl = "https://dge.tn.gov.in/"),
         "Telangana" to StatePortalInfo("Telangana", "Bhu Bharati (Land Records)", "https://bhubharati.telangana.gov.in/", edistrictUrl = "https://ts.meeseva.telangana.gov.in/", boardName = "TGBIE", boardUrl = "https://tgbie.cgg.gov.in/"),
         "Tripura" to StatePortalInfo("Tripura", "Jami Tripura (Khatian)", "https://jami.tripura.gov.in/", edistrictUrl = "https://edistrict.tripura.gov.in/"),
-        "Uttar Pradesh" to StatePortalInfo("Uttar Pradesh", "UP Bhulekh (Khatauni — Native API)", "https://upbhulekh.gov.in/", mapUrl = "https://upbhunaksha.gov.in/", edistrictUrl = "https://edistrict.up.gov.in/", boardName = "UPMSP", boardUrl = "https://upresults.nic.in/", hasNativeLandApi = true),
+        "Uttar Pradesh" to StatePortalInfo("Uttar Pradesh", "UP Bhulekh (Khatauni — Native API)", "https://upbhulekh.gov.in/", mapUrl = "https://upbhunaksha.gov.in/", edistrictUrl = "https://edistrict.up.gov.in/", boardName = "UPMSP", boardUrl = "https://upmsp.edu.in/", hasNativeLandApi = true),
         "Uttarakhand" to StatePortalInfo("Uttarakhand", "Devbhoomi Bhulekh", "https://bhulekh.uk.gov.in/", mapUrl = "https://bhunaksha.uk.gov.in/", edistrictUrl = "https://eservices.uk.gov.in/", boardName = "UBSE", boardUrl = "https://ubse.uk.gov.in/"),
         "West Bengal" to StatePortalInfo("West Bengal", "BanglarBhumi (Khatian / Plot)", "https://banglarbhumi.gov.in/", edistrictUrl = "https://edistrict.wb.gov.in/", boardName = "WBBSE / WBCHSE", boardUrl = "https://wbbse.wb.gov.in/")
     )
 
     val educationBoards: List<EducationBoard> = listOf(
         EducationBoard("NCERT", "NCERT Textbooks (Class 1–12 PDF)", "NCERT किताबें (कक्षा 1–12 PDF)", "https://ncert.nic.in/textbook.php", "https://ncert.nic.in/textbook.php", isNcert = true),
-        EducationBoard("CBSE", "CBSE Board Results & Admit", "CBSE बोर्ड रिज़ल्ट व एडमिट कार्ड", "https://results.cbse.nic.in/", "https://www.cbse.gov.in/"),
-        EducationBoard("UPMSP", "UP Board (UPMSP)", "UP बोर्ड (हाईस्कूल / इंटर)", "https://upresults.nic.in/", "https://upmsp.edu.in/"),
+        EducationBoard("CBSE", "CBSE Board Results & Admit", "CBSE बोर्ड रिज़ल्ट व एडमिट कार्ड", "https://www.cbse.gov.in/", "https://www.cbse.gov.in/"),
+        EducationBoard("UPMSP", "UP Board (UPMSP)", "UP बोर्ड (हाईस्कूल / इंटर)", "https://upmsp.edu.in/", "https://upmsp.edu.in/"),
         EducationBoard("DIGILOCKER", "DigiLocker Marksheets", "DigiLocker मार्कशीट व सर्टिफिकेट", "https://results.digilocker.gov.in/", "https://www.digilocker.gov.in/"),
         EducationBoard("BSEB", "Bihar Board (BSEB)", "बिहार बोर्ड (BSEB)", "https://biharboardonline.bihar.gov.in/", "https://biharboardonline.bihar.gov.in/"),
         EducationBoard("MPBSE", "MP Board (MPBSE)", "मध्य प्रदेश बोर्ड (MPBSE)", "https://mpbse.nic.in/", "https://mpbse.nic.in/"),
@@ -108,14 +111,100 @@ object StatePortals {
     )
 
     val officialDataSources: List<String> = listOf(
-        "https://api.postalpincode.in/ (India Post PIN Lookup)",
-        "https://ifsc.razorpay.com/ (RBI Bank IFSC Directory)",
-        "https://api.open-meteo.com/ (Open-Meteo Weather)",
+        "India Post All-India Pincode Directory (154,787 POs bundled offline + https://api.postalpincode.in/)",
+        "https://ifsc.razorpay.com/ (RBI Bank IFSC Directory + 40 Major Banks offline)",
+        "https://api.open-meteo.com/ + https://wttr.in/ (Weather primary & fallback)",
         "https://api.data.gov.in/ (AGMARKNET Daily Mandi Rates)",
-        "https://upbhulekh.gov.in/ (UP Land Records)",
-        "https://ncert.nic.in/ (NCERT Textbooks)",
-        "https://services.ecourts.gov.in/ (eCourts District Courts)",
+        "https://upbhulekh.gov.in/PublicBhuApi/api (UP Khatauni RoR — uncertified extract)",
+        "https://upbhunaksha.gov.in/ (UP Bhunaksha plot map)",
+        "https://vaad.up.gov.in/ (UP RCCMS revenue courts)",
+        "https://services.ecourts.gov.in/ (eCourts District Courts CNR)",
+        "https://ncert.nic.in/ (NCERT Textbooks offline catalog + direct PDF)",
         "https://pmkisan.gov.in/ | https://nfsa.gov.in/ | https://voters.eci.gov.in/",
         "https://www.india.gov.in/ | https://boardresults.education.gov.in/"
     )
+
+    private val allowedExactHosts: Set<String> by lazy {
+        val set = HashSet<String>()
+        fun addUrl(u: String?) {
+            if (u.isNullOrBlank()) return
+            runCatching { URI(u.trim()).host?.lowercase(Locale.ROOT) }.getOrNull()?.let { host ->
+                set.add(host)
+                if (host.startsWith("www.")) set.add(host.removePrefix("www.")) else set.add("www.$host")
+            }
+        }
+        byState.values.forEach {
+            addUrl(it.landUrl); addUrl(it.mapUrl); addUrl(it.edistrictUrl); addUrl(it.boardUrl)
+        }
+        educationBoards.forEach { addUrl(it.resultUrl); addUrl(it.portalUrl) }
+        govtSchemes.forEach { addUrl(it.url) }
+        listOf(
+            "https://vaad.up.gov.in/",
+            "https://upbhunaksha.gov.in/",
+            "https://services.ecourts.gov.in/",
+            "https://results.cbse.nic.in/",
+            "https://cbseresults.nic.in/",
+            "https://upresults.nic.in/",
+            "https://rajresults.nic.in/"
+        ).forEach { addUrl(it) }
+        set
+    }
+
+    private val allowedSuffixes = listOf(
+        ".gov.in",
+        ".nic.in",
+        ".ac.in",
+        ".edu.in",
+        ".org.in",
+        ".co.in",
+        ".digilocker.gov.in",
+        ".mpbhulekh.gov.in",
+        ".gbshse.in",
+        ".ibps.in",
+        ".mahahsscboard.in",
+        ".gseb.org",
+        ".hpbose.org",
+        ".bseh.org.in",
+        ".keralapareekshabhavan.in",
+        ".sugam.dddgov.in",
+        ".utkarsh.bank",
+        ".sbi.co.in",
+        ".canarabank.com",
+        ".hdfcbank.com",
+        ".icicibank.com",
+        ".axisbank.com",
+        ".kotak.com",
+        ".yesbank.in",
+        ".indusind.com",
+        ".bandhanbank.com",
+        ".aubank.in",
+        ".idfcfirstbank.com",
+        ".jkbank.com",
+        ".karnatakabank.com",
+        ".cityunionbank.com",
+        ".rblbank.com",
+        ".tmb.in",
+        ".equitasbank.com",
+        ".ujjivansfb.in",
+        ".janabank.com",
+        ".ippbonline.com",
+        ".airtel.in",
+        ".paytmbank.com",
+        ".barodaupbank.in",
+        ".aryavart-rrb.com",
+        ".dbs.com"
+    )
+
+    /** Strict HTTPS allowlist validator used by InAppPortalScreen WebView. */
+    fun isAllowedPortalUrl(rawUrl: String): Boolean {
+        val uri = runCatching { URI(rawUrl.trim()) }.getOrNull() ?: return false
+        if (!"https".equals(uri.scheme, ignoreCase = true)) return false
+        val host = uri.host?.lowercase(Locale.ROOT)?.trimEnd('.') ?: return false
+        if (host.isBlank()) return false
+        if (host in allowedExactHosts) return true
+        return allowedSuffixes.any { sfx ->
+            val bare = sfx.removePrefix(".")
+            host == bare || host.endsWith(sfx)
+        }
+    }
 }

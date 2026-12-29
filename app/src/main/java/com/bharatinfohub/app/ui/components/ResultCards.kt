@@ -9,12 +9,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,19 +37,21 @@ import com.bharatinfohub.app.data.FavoriteEntry
 import com.bharatinfohub.app.data.GeoRepository
 import com.bharatinfohub.app.data.IfscDetails
 import com.bharatinfohub.app.data.MandiRow
+import com.bharatinfohub.app.data.OfflineBankInfo
 import com.bharatinfohub.app.data.PostOfficeItem
 import com.bharatinfohub.app.data.UpRecordRow
 import com.bharatinfohub.app.data.UpRorSummary
 import com.bharatinfohub.app.data.WeatherApi
 import com.bharatinfohub.app.data.WeatherReport
+import com.bharatinfohub.app.ui.CourtSubMode
 import com.bharatinfohub.app.ui.MainUiState
 import com.bharatinfohub.app.ui.MainViewModel
 import com.bharatinfohub.app.ui.PinSubMode
 import com.bharatinfohub.app.ui.SearchCat
 import com.bharatinfohub.app.ui.WeatherSubMode
 import com.bharatinfohub.app.ui.copyText
+import com.bharatinfohub.app.ui.dialPhone
 import com.bharatinfohub.app.ui.extractDecimalNumber
-import com.bharatinfohub.app.ui.openInAppTab
 import com.bharatinfohub.app.ui.shareText
 import com.bharatinfohub.app.ui.theme.GlassBadge
 import com.bharatinfohub.app.ui.theme.GlassShell
@@ -51,7 +61,7 @@ import com.bharatinfohub.app.ui.theme.LocalResContext
 
 /**
  * Strictly scopes every result item to its active category & sub-mode inside LazyColumn.
- * Never shows PIN results in IFSC mode, Weather in Mandi mode, or UP Bhulekh for non-UP states.
+ * Zero external browser redirects: NCERT PDFs open in PdfViewerScreen, portals open in InAppPortalScreen.
  */
 @OptIn(ExperimentalLayoutApi::class)
 fun LazyListScope.scopedResults(
@@ -64,8 +74,8 @@ fun LazyListScope.scopedResults(
                 if (state.pinResults.isNotEmpty()) {
                     item(key = "pin_header") {
                         ResultsHeader(
-                            textKey = state.pinResults.size,
-                            isPin = true,
+                            count = state.pinResults.size,
+                            sourceLabel = state.resultSourceLabel.ifBlank { "Offline DB" },
                             fromCache = state.resultFromCache
                         )
                     }
@@ -101,21 +111,57 @@ fun LazyListScope.scopedResults(
                         )
                     }
                 }
+                if (state.offlineBanks.isNotEmpty()) {
+                    val q = state.query.trim().lowercase()
+                    val filteredBanks = if (q.isEmpty() || state.ifscResult != null) {
+                        state.offlineBanks
+                    } else {
+                        state.offlineBanks.filter { b ->
+                            b.name.lowercase().contains(q) ||
+                                b.prefixes.any { pfx -> pfx.lowercase().startsWith(q.take(4)) }
+                        }.ifEmpty { state.offlineBanks }
+                    }
+                    item(key = "banks_header") {
+                        val p = LocalGlass.current
+                        val res = LocalResContext.current
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = res.getString(R.string.banks_dir_title, filteredBanks.size),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = p.accent
+                            )
+                            GlassBadge(res.getString(R.string.badge_offline_guide), p.success)
+                        }
+                    }
+                    itemsIndexed(
+                        items = filteredBanks,
+                        key = { idx, b -> "bank_${b.name}_$idx" }
+                    ) { _, bank ->
+                        OfflineBankCard(bank, viewModel)
+                    }
+                }
             }
         }
 
         SearchCat.WEATHER -> {
             if (state.weatherSubMode == WeatherSubMode.MANDI) {
+                if (state.mandiAliasUsed != null && state.mandiResults.isNotEmpty()) {
+                    item(key = "mandi_alias_notice") {
+                        val res = LocalResContext.current
+                        NoticeBanner(text = res.getString(R.string.mandi_alias_notice, state.mandiAliasUsed))
+                    }
+                }
                 if (state.mandiDistrictFallback && state.mandiResults.isNotEmpty()) {
                     item(key = "mandi_fallback_notice") {
                         val res = LocalResContext.current
                         val st = state.selectedState?.let { GeoRepository.displayName(it, state.isHindi) }.orEmpty()
                         NoticeBanner(
-                            text = res.getString(
-                                R.string.mandi_district_fallback_notice,
-                                state.selectedDistrict,
-                                st
-                            )
+                            text = res.getString(R.string.mandi_district_fallback_notice, state.selectedDistrict, st)
                         )
                     }
                 }
@@ -142,13 +188,11 @@ fun LazyListScope.scopedResults(
                     itemsIndexed(
                         items = state.mandiResults,
                         key = { idx, m -> "mandi_${m.market}_${m.commodity}_${m.variety}_${m.arrivalDate}_$idx" }
-                    ) { _, m ->
-                        MandiResultCard(m)
-                    }
+                    ) { _, m -> MandiResultCard(m) }
                 }
             } else {
                 state.weatherReport?.let { report ->
-                    item(key = "weather_${report.locationLabel}") {
+                    item(key = "weather_${report.locationLabel}_${report.provider}") {
                         val isFav = state.favorites.any { it.type == "WEATHER" && it.key == report.locationLabel }
                         WeatherResultCard(
                             w = report,
@@ -170,17 +214,12 @@ fun LazyListScope.scopedResults(
             val book = state.ncertBook
             if (state.selectedBoard.isNcert && book != null) {
                 item(key = "ncert_${book.bookCode}") {
-                    val context = LocalContext.current
                     val p = LocalGlass.current
                     val res = LocalResContext.current
                     GlassShell(radius = 18.dp, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(book.title, fontWeight = FontWeight.ExtraBold, color = p.accent, fontSize = 15.sp)
-                            Text(
-                                "${book.classLabel} • ${book.subject} • ${book.bookCode}",
-                                fontSize = 12.sp,
-                                color = p.textSecondary
-                            )
+                            Text("${book.classLabel} • ${book.subject} • ${book.bookCode}", fontSize = 12.sp, color = p.textSecondary)
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -188,14 +227,14 @@ fun LazyListScope.scopedResults(
                                 if (book.hasPrelims) {
                                     FilterChip(
                                         selected = false,
-                                        onClick = { openInAppTab(context, res, book.prelimsPdfUrl) },
+                                        onClick = { viewModel.openPdfInApp(book.prelimsPdfUrl, "${book.title} - Prelims") },
                                         label = { Text(res.getString(R.string.ncert_prelims_pdf), fontSize = 11.5.sp) }
                                     )
                                 }
                                 for (ch in book.chapterRange) {
                                     FilterChip(
                                         selected = false,
-                                        onClick = { openInAppTab(context, res, book.chapterPdfUrl(ch)) },
+                                        onClick = { viewModel.openPdfInApp(book.chapterPdfUrl(ch), "${book.title} - Ch $ch") },
                                         label = { Text(res.getString(R.string.ncert_chapter_chip, ch), fontSize = 11.5.sp) }
                                     )
                                 }
@@ -203,57 +242,113 @@ fun LazyListScope.scopedResults(
                         }
                     }
                 }
+            } else {
+                val guide = state.offlineGuides?.boardsById?.get(state.selectedBoard.id)
+                if (guide != null) {
+                    item(key = "board_guide_${guide.id}") {
+                        val res = LocalResContext.current
+                        OfflineGuideCard(
+                            guide = guide,
+                            isHindi = state.isHindi,
+                            queryNote = state.query.trim(),
+                            onOpenPortalInApp = { url, title, note ->
+                                viewModel.openPortalInApp(url, title, res.getString(R.string.clip_label_query), note)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        SearchCat.GOVT -> {
+            val guide = state.offlineGuides?.schemesById?.get(state.selectedScheme.id)
+            if (guide != null) {
+                item(key = "scheme_guide_${guide.id}") {
+                    val res = LocalResContext.current
+                    OfflineGuideCard(
+                        guide = guide,
+                        isHindi = state.isHindi,
+                        queryNote = state.query.trim(),
+                        onOpenPortalInApp = { url, title, note ->
+                            viewModel.openPortalInApp(url, title, res.getString(R.string.clip_label_app_no), note)
+                        }
+                    )
+                }
             }
         }
 
         SearchCat.COURT -> {
-            state.ecourtsResult?.let { result ->
-                item(key = "ecourts_result") {
-                    val context = LocalContext.current
-                    val p = LocalGlass.current
-                    val res = LocalResContext.current
-                    val shareBody = if (result.pairs.isNotEmpty()) {
-                        result.pairs.joinToString("\n") { (k, v) -> "$k: $v" }
-                    } else {
-                        result.fullText
-                    }
-                    GlassShell(radius = 18.dp, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = res.getString(R.string.ecourts_title),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 15.sp,
-                                    color = p.accent,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ResultActionRow(
-                                    onCopy = {
-                                        copyText(
-                                            context,
-                                            res,
-                                            res.getString(R.string.clip_label_ecourts),
-                                            shareBody,
-                                            isSensitive = true
-                                        )
-                                    },
-                                    onShare = {
-                                        shareText(context, res, res.getString(R.string.ecourts_title), shareBody)
-                                    }
-                                )
-                            }
-                            if (result.pairs.isNotEmpty()) {
-                                result.pairs.forEach { (k, v) ->
-                                    Text("$k: $v", fontSize = 12.5.sp, color = p.textPrimary)
+            if (state.courtSubMode == CourtSubMode.ECOURTS_CNR) {
+                state.ecourtsResult?.let { result ->
+                    item(key = "ecourts_result") {
+                        val context = LocalContext.current
+                        val p = LocalGlass.current
+                        val res = LocalResContext.current
+                        val shareBody = if (result.pairs.isNotEmpty()) {
+                            result.pairs.joinToString("\n") { (k, v) -> "$k: $v" }
+                        } else result.fullText
+                        GlassShell(radius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(res.getString(R.string.ecourts_title), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.accent, modifier = Modifier.weight(1f))
+                                    ResultActionRow(
+                                        onCopy = { copyText(context, res, res.getString(R.string.clip_label_ecourts), shareBody, isSensitive = true) },
+                                        onShare = { shareText(context, res, res.getString(R.string.ecourts_title), shareBody) }
+                                    )
                                 }
-                            } else {
-                                Text(result.fullText, fontSize = 12.5.sp, color = p.textPrimary)
+                                if (result.pairs.isNotEmpty()) {
+                                    result.pairs.forEach { (k, v) -> Text("$k: $v", fontSize = 12.5.sp, color = p.textPrimary) }
+                                } else {
+                                    Text(result.fullText, fontSize = 12.5.sp, color = p.textPrimary)
+                                }
                             }
                         }
+                    }
+                }
+            } else {
+                if (state.vaadLoading) {
+                    item(key = "vaad_loading") { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+                }
+                state.vaadResult?.let { vr ->
+                    if (vr.rows.isNotEmpty()) {
+                        item(key = "vaad_header") {
+                            val p = LocalGlass.current
+                            val res = LocalResContext.current
+                            Text(
+                                text = vr.totalText ?: res.getString(R.string.vaad_results_count, vr.rows.size),
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold, color = p.success
+                            )
+                        }
+                        itemsIndexed(vr.rows.take(80), key = { idx, _ -> "vaad_row_$idx" }) { _, row ->
+                            val p = LocalGlass.current
+                            val res = LocalResContext.current
+                            GlassShell(radius = 16.dp, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    row.cells.forEachIndexed { idx, cell ->
+                                        if (cell.isNotBlank()) {
+                                            val lbl = vr.headers.getOrNull(idx)
+                                            Text(
+                                                text = if (!lbl.isNullOrBlank()) "$lbl: $cell" else cell,
+                                                fontSize = 12.5.sp,
+                                                fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Normal,
+                                                color = p.textPrimary
+                                            )
+                                        }
+                                    }
+                                    row.detailUrl?.let { url ->
+                                        OutlinedButton(onClick = { viewModel.openVaadCaseDetail(url) }) {
+                                            Text(res.getString(R.string.vaad_view_detail), fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else if (!vr.message.isNullOrBlank()) {
+                        item(key = "vaad_empty") { NoticeBanner(vr.message) }
                     }
                 }
             }
@@ -263,9 +358,7 @@ fun LazyListScope.scopedResults(
             val isUp = state.selectedState?.let { GeoRepository.isUttarPradesh(it.nameEn) } == true
             if (isUp) {
                 if (state.rorLoading) {
-                    item(key = "up_ror_loading") {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
+                    item(key = "up_ror_loading") { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
                 }
                 state.upRor?.let { ror ->
                     item(key = "up_ror_${ror.khata}_${ror.uniqueCode}") {
@@ -273,7 +366,8 @@ fun LazyListScope.scopedResults(
                             ror = ror,
                             isHindi = state.isHindi,
                             fromCache = state.resultFromCache,
-                            onConvertArea = { area -> viewModel.openConverter(area) }
+                            onConvertArea = { area -> viewModel.openConverter(area) },
+                            onSavePdf = { viewModel.exportKhatauniPdf(ror) }
                         )
                     }
                 }
@@ -286,36 +380,22 @@ fun LazyListScope.scopedResults(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = res.getString(R.string.results_up_count, state.upRows.size),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = p.success
-                            )
-                            if (state.resultFromCache) {
-                                GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
-                            }
+                            Text(res.getString(R.string.results_up_count, state.upRows.size), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = p.success)
+                            if (state.resultFromCache) GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
                         }
                     }
                     itemsIndexed(
                         items = state.upRows,
                         key = { idx, r -> "up_${r.khata}_${r.uniqueCode}_${r.khasra}_$idx" }
-                    ) { _, r ->
-                        UpRecordRowCard(
-                            r = r,
-                            onClick = { viewModel.openUpKhatauni(r) }
-                        )
-                    }
+                    ) { _, r -> UpRecordRowCard(r = r, onClick = { viewModel.openUpKhatauni(r) }) }
                 }
             }
         }
-
-        SearchCat.GOVT -> Unit
     }
 }
 
 @Composable
-private fun ResultsHeader(textKey: Int, isPin: Boolean, fromCache: Boolean) {
+private fun ResultsHeader(count: Int, sourceLabel: String, fromCache: Boolean) {
     val p = LocalGlass.current
     val res = LocalResContext.current
     Row(
@@ -324,23 +404,53 @@ private fun ResultsHeader(textKey: Int, isPin: Boolean, fromCache: Boolean) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = if (isPin) res.getString(R.string.results_pin_count, textKey) else "",
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = p.success
+            text = res.getString(R.string.results_pin_count, count, sourceLabel),
+            fontSize = 13.sp, fontWeight = FontWeight.Bold, color = p.success,
+            modifier = Modifier.weight(1f)
         )
-        if (fromCache) {
-            GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
+        if (fromCache) GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
+    }
+}
+
+@Composable
+private fun OfflineBankCard(bank: OfflineBankInfo, viewModel: MainViewModel) {
+    val context = LocalContext.current
+    val p = LocalGlass.current
+    val res = LocalResContext.current
+    GlassShell(radius = 16.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(bank.name, fontWeight = FontWeight.Bold, color = p.textPrimary, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
+                GlassBadge(res.getString(R.string.banks_prefix_label, bank.prefixes.joinToString("/")), p.accent)
+            }
+            if (bank.balanceCheck.isNotBlank()) {
+                Text(res.getString(R.string.banks_balance_label, bank.balanceCheck), fontSize = 11.5.sp, color = p.textSecondary)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (bank.helpline.isNotBlank()) {
+                    AssistChip(
+                        onClick = { dialPhone(context, bank.helpline) },
+                        leadingIcon = { Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(14.dp)) },
+                        label = { Text(bank.helpline, fontSize = 11.sp) }
+                    )
+                }
+                if (bank.url.startsWith("https://")) {
+                    AssistChip(
+                        onClick = { viewModel.openPortalInApp(bank.url, bank.name) },
+                        label = { Text(res.getString(R.string.btn_official_site), fontSize = 11.sp) }
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PinResultCard(
-    po: PostOfficeItem,
-    isFavorite: Boolean,
-    onToggleFavorite: () -> Unit
-) {
+private fun PinResultCard(po: PostOfficeItem, isFavorite: Boolean, onToggleFavorite: () -> Unit) {
     val context = LocalContext.current
     val p = LocalGlass.current
     val res = LocalResContext.current
@@ -350,33 +460,14 @@ private fun PinResultCard(
 
     GlassShell(radius = 18.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    po.name,
-                    fontWeight = FontWeight.Bold,
-                    color = p.textPrimary,
-                    fontSize = 15.sp,
-                    modifier = Modifier.weight(1f)
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(po.name, fontWeight = FontWeight.Bold, color = p.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
                 GlassBadge(po.pincode, p.accent)
             }
             Text("${po.branchType} • ${po.deliveryStatus}", fontSize = 12.sp, color = p.textSecondary)
             Text("${po.block}, ${po.district}, ${po.state}", fontSize = 13.sp, color = p.textPrimary)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "${res.getString(R.string.label_division, po.division)} • ${res.getString(R.string.label_region, po.region)}",
-                    fontSize = 11.5.sp,
-                    color = p.textSecondary,
-                    modifier = Modifier.weight(1f)
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("${res.getString(R.string.label_division, po.division)}", fontSize = 11.5.sp, color = p.textSecondary, modifier = Modifier.weight(1f))
                 ResultActionRow(
                     onCopy = { copyText(context, res, res.getString(R.string.clip_label_pin), summary) },
                     onShare = { shareText(context, res, "${po.name} (${po.pincode})", summary) },
@@ -389,12 +480,7 @@ private fun PinResultCard(
 }
 
 @Composable
-private fun IfscResultCard(
-    b: IfscDetails,
-    fromCache: Boolean,
-    isFavorite: Boolean,
-    onToggleFavorite: () -> Unit
-) {
+private fun IfscResultCard(b: IfscDetails, fromCache: Boolean, isFavorite: Boolean, onToggleFavorite: () -> Unit) {
     val context = LocalContext.current
     val p = LocalGlass.current
     val res = LocalResContext.current
@@ -408,29 +494,11 @@ private fun IfscResultCard(
 
     GlassShell(radius = 18.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    b.bank,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = p.accent,
-                    fontSize = 16.sp,
-                    modifier = Modifier.weight(1f)
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(b.bank, fontWeight = FontWeight.ExtraBold, color = p.accent, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 if (fromCache) GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
                 ResultActionRow(
-                    onCopy = {
-                        copyText(
-                            context,
-                            res,
-                            res.getString(R.string.clip_label_ifsc),
-                            summary,
-                            isSensitive = true
-                        )
-                    },
+                    onCopy = { copyText(context, res, res.getString(R.string.clip_label_ifsc), summary, isSensitive = true) },
                     onShare = { shareText(context, res, "${b.bank} (${b.ifsc})", summary) },
                     isFavorite = isFavorite,
                     onToggleFavorite = onToggleFavorite
@@ -439,9 +507,7 @@ private fun IfscResultCard(
             Text("${b.branch} (${b.ifsc})", fontWeight = FontWeight.Bold, color = p.textPrimary, fontSize = 14.sp)
             Text(b.address, fontSize = 12.5.sp, color = p.textSecondary)
             Text("${b.city}, ${b.district}, ${b.state}", fontSize = 12.5.sp, color = p.textPrimary)
-            if (b.micr.isNotBlank()) {
-                Text(res.getString(R.string.label_micr, b.micr), fontSize = 12.sp, color = p.textSecondary)
-            }
+            if (b.micr.isNotBlank()) Text(res.getString(R.string.label_micr, b.micr), fontSize = 12.sp, color = p.textSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (b.upi) GlassBadge("UPI", p.success)
                 if (b.imps) GlassBadge("IMPS", p.success)
@@ -462,33 +528,13 @@ private fun MandiResultCard(m: MandiRow) {
 
     GlassShell(radius = 18.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "${m.commodity} (${m.variety})",
-                    fontWeight = FontWeight.Bold,
-                    color = p.textPrimary,
-                    fontSize = 14.sp,
-                    modifier = Modifier.weight(1f)
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("${m.commodity} (${m.variety})", fontWeight = FontWeight.Bold, color = p.textPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 GlassBadge(res.getString(R.string.mandi_modal_badge, m.modalPrice), p.success)
             }
             Text("${m.market}, ${m.district} • ${m.arrivalDate}", fontSize = 11.5.sp, color = p.textSecondary)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    priceLine,
-                    fontSize = 12.sp,
-                    color = p.accent,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(priceLine, fontSize = 12.sp, color = p.accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 ResultActionRow(
                     onCopy = { copyText(context, res, res.getString(R.string.clip_label_mandi), summary) },
                     onShare = { shareText(context, res, "${m.commodity} — ${m.market}", summary) }
@@ -499,52 +545,32 @@ private fun MandiResultCard(m: MandiRow) {
 }
 
 @Composable
-private fun WeatherResultCard(
-    w: WeatherReport,
-    isHindi: Boolean,
-    fromCache: Boolean,
-    isFavorite: Boolean,
-    onToggleFavorite: () -> Unit
-) {
+private fun WeatherResultCard(w: WeatherReport, isHindi: Boolean, fromCache: Boolean, isFavorite: Boolean, onToggleFavorite: () -> Unit) {
     val context = LocalContext.current
     val p = LocalGlass.current
     val res = LocalResContext.current
     val desc = WeatherApi.weatherDescription(w.currentCode, isHindi)
     val summary = buildString {
-        appendLine("${w.locationLabel}: ${w.currentTemp}°C ($desc)")
+        appendLine("${w.locationLabel}: ${w.currentTemp}°C ($desc) [${w.provider}]")
         appendLine(res.getString(R.string.label_wind, w.windSpeed.toString()))
-        w.daily.forEach { d ->
-            appendLine("${d.date}: ${d.minTemp}° / ${d.maxTemp}° (Rain ${d.rainChance}%)")
-        }
+        w.daily.forEach { d -> appendLine("${d.date}: ${d.minTemp}° / ${d.maxTemp}° (Rain ${d.rainChance}%)") }
     }.trim()
 
     GlassShell(radius = 18.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(w.locationLabel, fontWeight = FontWeight.Bold, color = p.textPrimary, fontSize = 16.sp)
                     Text(desc, fontSize = 12.5.sp, color = p.textSecondary)
-                }
-                if (fromCache) {
-                    GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
-                    Spacer(Modifier.width(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        GlassBadge(res.getString(R.string.label_provider, w.provider), p.accent)
+                        if (fromCache) GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
+                    }
                 }
                 Text("${w.currentTemp}°C", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = p.accent)
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    res.getString(R.string.label_wind, w.windSpeed.toString()),
-                    fontSize = 12.sp,
-                    color = p.textSecondary
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(res.getString(R.string.label_wind, w.windSpeed.toString()), fontSize = 12.sp, color = p.textSecondary)
                 ResultActionRow(
                     onCopy = { copyText(context, res, res.getString(R.string.clip_label_weather), summary) },
                     onShare = { shareText(context, res, w.locationLabel, summary) },
@@ -554,19 +580,11 @@ private fun WeatherResultCard(
             }
             HorizontalDivider(color = p.border)
             w.daily.forEach { d ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(d.date, fontSize = 12.5.sp, color = p.textPrimary, modifier = Modifier.weight(1f))
                     Text("🌧 ${d.rainChance}%", fontSize = 12.sp, color = p.accent)
                     Spacer(Modifier.width(12.dp))
-                    Text(
-                        "${d.minTemp}° / ${d.maxTemp}°",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = p.textPrimary
-                    )
+                    Text("${d.minTemp}° / ${d.maxTemp}°", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = p.textPrimary)
                 }
             }
         }
@@ -579,32 +597,14 @@ private fun UpRecordRowCard(r: UpRecordRow, onClick: () -> Unit) {
     val res = LocalResContext.current
     GlassTile(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = r.name.ifBlank { res.getString(R.string.label_khata_num, r.khata) },
-                    fontWeight = FontWeight.Bold,
-                    color = p.textPrimary,
-                    fontSize = 14.5.sp,
-                    modifier = Modifier.weight(1f)
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(r.name.ifBlank { res.getString(R.string.label_khata_num, r.khata) }, fontWeight = FontWeight.Bold, color = p.textPrimary, fontSize = 14.5.sp, modifier = Modifier.weight(1f))
                 GlassBadge(res.getString(R.string.label_gata_badge, r.khasra), p.accent)
             }
             if (r.father.isNotBlank()) {
-                Text(
-                    "${res.getString(R.string.label_father_spouse)}: ${r.father}",
-                    fontSize = 12.sp,
-                    color = p.textSecondary
-                )
+                Text("${res.getString(R.string.label_father_spouse)}: ${r.father}", fontSize = 12.sp, color = p.textSecondary)
             }
-            Text(
-                "${res.getString(R.string.label_khata)}: ${r.khata} • ${res.getString(R.string.label_area)}: ${r.area} ${res.getString(R.string.unit_ha)}",
-                fontSize = 12.sp,
-                color = p.textPrimary
-            )
+            Text("${res.getString(R.string.label_khata)}: ${r.khata} • ${res.getString(R.string.label_area)}: ${r.area} ${res.getString(R.string.unit_ha)}", fontSize = 12.sp, color = p.textPrimary)
         }
     }
 }
@@ -614,7 +614,8 @@ private fun UpRorCard(
     ror: UpRorSummary,
     isHindi: Boolean,
     fromCache: Boolean,
-    onConvertArea: (String) -> Unit
+    onConvertArea: (String) -> Unit,
+    onSavePdf: () -> Unit
 ) {
     val context = LocalContext.current
     val p = LocalGlass.current
@@ -623,9 +624,8 @@ private fun UpRorCard(
     val title = res.getString(R.string.ror_title, ror.khata)
     val summary = buildString {
         appendLine(title)
-        if (ror.landTypes.isNotEmpty()) {
-            appendLine("${res.getString(R.string.ror_category)}: ${ror.landTypes.joinToString("; ")}")
-        }
+        appendLine(res.getString(R.string.ror_uncertified_notice))
+        if (ror.landTypes.isNotEmpty()) appendLine("${res.getString(R.string.ror_category)}: ${ror.landTypes.joinToString("; ")}")
         appendLine("${res.getString(R.string.ror_unique_code)}: ${ror.uniqueCode} | ${res.getString(R.string.ror_revenue)}: ${ror.revenue.ifBlank { "-" }}")
         if (ror.khasraEntries.isNotEmpty()) {
             appendLine(res.getString(R.string.ror_plots_area))
@@ -647,106 +647,51 @@ private fun UpRorCard(
 
     GlassShell(radius = 20.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 16.sp,
-                    color = p.accent,
-                    modifier = Modifier.weight(1f)
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = p.accent, modifier = Modifier.weight(1f))
                 if (fromCache) GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
                 ResultActionRow(
-                    onCopy = {
-                        copyText(
-                            context,
-                            res,
-                            res.getString(R.string.clip_label_khatauni),
-                            summary,
-                            isSensitive = true
-                        )
-                    },
+                    onCopy = { copyText(context, res, res.getString(R.string.clip_label_khatauni), summary, isSensitive = true) },
                     onShare = { shareText(context, res, title, summary) }
                 )
             }
+            NoticeBanner(text = res.getString(R.string.ror_uncertified_notice))
             if (ror.landTypes.isNotEmpty()) {
-                Text(
-                    "${res.getString(R.string.ror_category)}: ${ror.landTypes.joinToString("; ")}",
-                    fontSize = 12.sp,
-                    color = p.textSecondary
-                )
+                Text("${res.getString(R.string.ror_category)}: ${ror.landTypes.joinToString("; ")}", fontSize = 12.sp, color = p.textSecondary)
             }
-            Text(
-                "${res.getString(R.string.ror_unique_code)}: ${ror.uniqueCode}  •  ${res.getString(R.string.ror_revenue)}: ${ror.revenue.ifBlank { "-" }}",
-                fontSize = 12.sp,
-                color = p.textPrimary
-            )
+            Text("${res.getString(R.string.ror_unique_code)}: ${ror.uniqueCode}  •  ${res.getString(R.string.ror_revenue)}: ${ror.revenue.ifBlank { "-" }}", fontSize = 12.sp, color = p.textPrimary)
+            Button(onClick = onSavePdf, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(res.getString(R.string.btn_save_pdf), fontWeight = FontWeight.Bold)
+            }
             HorizontalDivider(color = p.border)
-            Text(
-                res.getString(R.string.ror_plots_area),
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                color = p.textPrimary
-            )
+            Text(res.getString(R.string.ror_plots_area), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = p.textPrimary)
             ror.khasraEntries.forEach { entry ->
                 val cleanNum = extractDecimalNumber(entry.areaHectare)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "• ${entry.khasraNo}",
-                        fontSize = 12.5.sp,
-                        color = p.textPrimary
-                    )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("• ${entry.khasraNo}", fontSize = 12.5.sp, color = p.textPrimary)
                     Text(
                         text = "${entry.areaHectare} ${res.getString(R.string.unit_ha)}",
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = p.accent,
                         textDecoration = if (cleanNum.isNotEmpty()) TextDecoration.Underline else TextDecoration.None,
-                        modifier = Modifier
-                            .let {
-                                if (cleanNum.isNotEmpty()) {
-                                    it.clickable { onConvertArea(cleanNum) }
-                                } else {
-                                    it
-                                }
-                            }
+                        modifier = Modifier.let { if (cleanNum.isNotEmpty()) it.clickable { onConvertArea(cleanNum) } else it }
                             .padding(vertical = 2.dp, horizontal = 4.dp)
                     )
                 }
             }
             if (ror.ownerEntries.isNotEmpty()) {
-                Text(
-                    res.getString(R.string.ror_owners),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = p.textPrimary
-                )
+                Text(res.getString(R.string.ror_owners), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = p.textPrimary)
                 ror.owners(isHindi).forEach { Text(it, fontSize = 12.sp, color = p.textPrimary) }
             }
             if (ror.orders.isNotEmpty()) {
-                Text(
-                    res.getString(R.string.ror_orders),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = p.textPrimary
-                )
+                Text(res.getString(R.string.ror_orders), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = p.textPrimary)
                 ror.orders.forEach { Text("• $it", fontSize = 12.sp, color = p.textSecondary) }
             }
             if (ror.remarks.isNotEmpty()) {
-                Text(
-                    res.getString(R.string.ror_remarks),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = p.textPrimary
-                )
+                Text(res.getString(R.string.ror_remarks), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = p.textPrimary)
                 ror.remarks.forEach { Text("• $it", fontSize = 12.sp, color = p.textSecondary) }
             }
         }
