@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Bharat Info Hub</string>
-    <string name="app_tagline">Smart Frosted-Glass Search for India</string>
+    <string name="app_tagline">Offline-First Smart Search for India</string>
 
     <!-- Header & Global Controls -->
     <string name="toggle_lang_label">हिंदी</string>
@@ -9,7 +9,8 @@
     <string name="cd_toggle_theme">Cycle theme (System, Light, Dark)</string>
     <string name="cd_refresh">Refresh live data (bypass cache)</string>
     <string name="cd_clear_input">Clear search text</string>
-    <string name="cd_open_portal">Open official portal</string>
+    <string name="cd_open_portal">Open official portal in-app</string>
+    <string name="cd_more_options">More options</string>
     <string name="cd_copy">Copy to clipboard</string>
     <string name="cd_share">Share details</string>
     <string name="cd_favorite_add">Save to favorites</string>
@@ -32,16 +33,19 @@
     <string name="btn_refresh">Refresh</string>
     <string name="btn_copy">Copy</string>
     <string name="btn_share">Share</string>
+    <string name="btn_save_pdf">Save PDF</string>
+    <string name="btn_open_portal_in_app">Open Official Portal In-App</string>
     <string name="label_loading">Loading…</string>
     <string name="label_select">Select</string>
     <string name="label_filter_hint">Filter…</string>
     <string name="label_not_available">Not available</string>
     <string name="label_select_parent_first">Select %1$s first</string>
     <string name="label_no_matches">No matching items found.</string>
-    <string name="label_offline_banner">Offline mode — showing saved/cached results when available.</string>
-    <string name="label_cached_offline">Cached</string>
+    <string name="label_offline_banner">Offline mode — showing saved/cached &amp; bundled data.</string>
+    <string name="label_cached_offline">Cached / Offline</string>
     <string name="label_recent_searches">Recent</string>
     <string name="label_favorites">Favorites</string>
+    <string name="label_extracting_pincode_db">Preparing offline India Post DB (1.55L POs)… %1$d%%</string>
 
     <!-- Categories & Badges -->
     <string name="cat_land">Land Records</string>
@@ -50,11 +54,26 @@
     <string name="cat_weather">Weather &amp; Mandi</string>
     <string name="cat_court">Court Cases</string>
     <string name="cat_govt">Govt Schemes</string>
-    <string name="badge_land">UP Native • 36 States</string>
-    <string name="badge_edu">Native NCERT + 17 Boards</string>
-    <string name="badge_live_api">Live Native API</string>
-    <string name="badge_court">Native eCourts CNR</string>
+    <string name="badge_land">UP Native + Map</string>
+    <string name="badge_edu">Offline NCERT + 17</string>
+    <string name="badge_live_api">Offline + Live</string>
+    <string name="badge_court">eCourts + UP Vaad</string>
     <string name="badge_portals">In-App Portals</string>
+    <string name="badge_offline_guide">Offline Guide</string>
+
+    <!-- Offline Guides (Schemes & Boards) -->
+    <string name="guide_eligibility">Eligibility</string>
+    <string name="guide_documents">Required Documents</string>
+    <string name="guide_fees_timeline">Official Fees &amp; Timeline</string>
+    <string name="guide_steps">Step-by-Step Guide</string>
+    <string name="guide_status_tip">Status Check Tip</string>
+    <string name="guide_helpline">Official Helpline (tap to dial)</string>
+
+    <!-- Offline Bank Directory -->
+    <string name="banks_dir_title">Offline Major Indian Banks (%1$d)</string>
+    <string name="banks_balance_label">Balance check: %1$s</string>
+    <string name="banks_prefix_label">IFSC: %1$s</string>
+    <string name="btn_official_site">Official Site</string>
 
     <!-- Land Records -->
     <string name="label_state_ut_36">State / UT (36)</string>
@@ -74,9 +93,13 @@
     <string name="chip_khata">Khata</string>
     <string name="chip_name">Name</string>
     <string name="btn_land_map">Map</string>
-    <string name="non_up_land_note">Note: This state has no public JSON Land API (CAPTCHA-locked). Block/Area uses India Post (excludes tiny revenue villages). Tapping Search copies details &amp; opens the official portal in-app.</string>
+    <string name="btn_up_bhunaksha">UP Bhunaksha (Native)</string>
+    <string name="naksha_title">UP Bhunaksha (Live Plot Map)</string>
+    <string name="naksha_fetch_btn">Fetch Plot Map &amp; Info</string>
+    <string name="naksha_error">Could not fetch UP Bhunaksha data. Please retry.</string>
+    <string name="non_up_land_note">Note: This state has no public JSON Land API (CAPTCHA-locked). Block/Area loads instantly from the bundled offline India Post DB. Tapping Search copies details &amp; opens the official portal inside the app.</string>
     <string name="non_up_state_fallback_notice">Exact district match not found in India Post; showing broader state-level localities for %1$s.</string>
-    <string name="non_up_no_localities_notice">No India Post localities found for this district. You can still open the official portal below.</string>
+    <string name="non_up_no_localities_notice">No India Post localities found for this district. You can still open the official portal in-app below.</string>
     <string name="error_up_tehsils">Could not load UP tehsils: %1$s</string>
     <string name="error_up_villages">Could not load UP villages: %1$s</string>
     <string name="error_select_tehsil_village">Please select a Tehsil and Village.</string>
@@ -86,7 +109,7 @@
     <string name="hint_gata">Gata number (e.g. 551)</string>
     <string name="hint_khata">Khata number (e.g. 00152)</string>
     <string name="hint_owner_name">Owner name (in Hindi)</string>
-    <string name="hint_non_up_land">Optional plot/name note (opens official portal)</string>
+    <string name="hint_non_up_land">Optional plot/name note (opens portal in-app)</string>
     <string name="results_up_count">%1$d Records Found — Tap to view Khatauni</string>
     <string name="label_khata_num">Khata %1$s</string>
     <string name="label_gata_badge">Gata %1$s</string>
@@ -95,6 +118,7 @@
     <string name="label_area">Area</string>
     <string name="unit_ha">ha</string>
     <string name="ror_title">Khatauni — Khata %1$s</string>
+    <string name="ror_uncertified_notice">Uncertified Extract (अप्रमाणित प्रति): For informational use only. Obtain a certified copy from Tehsil/CSC for court, bank, or govt purposes.</string>
     <string name="ror_category">Category</string>
     <string name="ror_unique_code">Unique Code</string>
     <string name="ror_revenue">Revenue</string>
@@ -112,40 +136,42 @@
     <string name="label_class">Class</string>
     <string name="label_subject">Subject</string>
     <string name="label_book">Book</string>
-    <string name="ncert_loading">Loading live NCERT catalog…</string>
+    <string name="ncert_loading">Refreshing NCERT catalog…</string>
     <string name="ncert_error_empty">Could not load NCERT catalog.</string>
     <string name="ncert_error_fetch">NCERT fetch failed.</string>
     <string name="ncert_prelims_pdf">Prelims PDF</string>
     <string name="ncert_chapter_chip">Ch %1$d</string>
-    <string name="hint_edu">Roll No. / Name (copied on open)</string>
+    <string name="hint_edu">Roll No. / Name (copied for portal)</string>
 
     <!-- PIN / IFSC -->
     <string name="chip_pin_code">PIN Code</string>
     <string name="chip_pin_area">Post Office / City</string>
     <string name="chip_ifsc">Bank IFSC</string>
     <string name="hint_pin_code">6-digit PIN code (e.g. 230135)</string>
-    <string name="hint_pin_area">Post office or city name</string>
+    <string name="hint_pin_area">Post office, district or city name</string>
     <string name="hint_ifsc">IFSC code (e.g. SBIN0001234)</string>
     <string name="error_enter_pin_or_area">Please enter a 6-digit PIN or city/post office name.</string>
     <string name="error_invalid_pin">Enter a valid 6-digit PIN code.</string>
     <string name="error_enter_ifsc">Please enter an 11-character IFSC code.</string>
     <string name="error_no_post_office">No post office found.</string>
     <string name="error_lookup_failed">Lookup failed.</string>
-    <string name="results_pin_count">%1$d Post Offices Found (Live API)</string>
+    <string name="results_pin_count">%1$d Post Offices (%2$s)</string>
     <string name="label_division">Division: %1$s</string>
     <string name="label_region">Region: %1$s</string>
     <string name="label_micr">MICR: %1$s</string>
 
     <!-- Weather & Mandi -->
-    <string name="chip_weather">7-Day Weather (Live)</string>
+    <string name="chip_weather">Weather (Live + Fallback)</string>
     <string name="chip_mandi">Mandi Rates (Live)</string>
     <string name="label_city_district">City / District</string>
     <string name="hint_weather">City or district (e.g. Lucknow)</string>
     <string name="hint_mandi">Commodity filter (optional, e.g. Onion)</string>
     <string name="label_wind">Wind: %1$s km/h</string>
+    <string name="label_provider">Source: %1$s</string>
     <string name="results_mandi_count">%1$d Live Mandi Rates (AGMARKNET)</string>
-    <string name="mandi_sample_key_notice">Using public sample data.gov.in key (max 10 records). Set DATA_GOV_IN_API_KEY in local.properties or CI secrets for higher limits.</string>
+    <string name="mandi_sample_key_notice">Using public sample data.gov.in key (max 10 records). Cached on disk to avoid blank screens on HTTP 429.</string>
     <string name="mandi_district_fallback_notice">No district-level rates for %1$s today; showing state-wide rates for %2$s.</string>
+    <string name="mandi_alias_notice">Matched via legacy district name: %1$s</string>
     <string name="mandi_no_rates">No live mandi rates found for this filter.</string>
     <string name="mandi_error_rate_limit">Mandi API rate limit reached (HTTP 429). Please wait and retry.</string>
     <string name="mandi_error_forbidden">Mandi API access denied (HTTP %1$d). Check your data.gov.in API key.</string>
@@ -155,7 +181,19 @@
     <string name="mandi_modal_badge">₹%1$d/q</string>
     <string name="error_weather_unavailable">Weather data unavailable.</string>
 
-    <!-- Court Cases -->
+    <!-- Court Cases (eCourts + UP RCCMS/Vaad) -->
+    <string name="chip_ecourts">eCourts CNR</string>
+    <string name="chip_up_vaad">UP RCCMS / Vaad</string>
+    <string name="vaad_mode_case">Case No.</string>
+    <string name="vaad_mode_gata">By Gata</string>
+    <string name="vaad_mode_party">By Party</string>
+    <string name="vaad_plaintiff">Plaintiff</string>
+    <string name="vaad_defendant">Defendant</string>
+    <string name="vaad_view_detail">View Details</string>
+    <string name="vaad_detail_title">UP RCCMS Case Details</string>
+    <string name="vaad_hint_case">Case No. (e.g. T201902570400123)</string>
+    <string name="vaad_hint_party">Party name (in Hindi)</string>
+    <string name="vaad_results_count">%1$d RCCMS Cases Found</string>
     <string name="btn_load_captcha">Load eCourts Captcha</string>
     <string name="btn_refresh_captcha">Refresh Captcha</string>
     <string name="btn_up_rccms">UP RCCMS</string>
@@ -171,7 +209,25 @@
     <!-- Govt Schemes -->
     <string name="label_select_scheme">Select Scheme / Service</string>
     <string name="picker_scheme">Select Service</string>
-    <string name="hint_govt">Application No. / SRN / Mobile</string>
+    <string name="hint_govt">Application No. / SRN / Mobile (optional)</string>
+
+    <!-- In-App PDF Viewer & Portal Viewer -->
+    <string name="pdf_page_indicator">Page %1$d / %2$d</string>
+    <string name="pdf_loading">Opening PDF…</string>
+    <string name="pdf_downloading_pct">Downloading PDF… %1$d%%</string>
+    <string name="pdf_open_failed">Could not open PDF.</string>
+    <string name="pdf_saved_downloads">PDF saved to Downloads.</string>
+    <string name="pdf_reset_zoom">Reset Zoom</string>
+    <string name="portal_desktop_view">Desktop site</string>
+    <string name="portal_mobile_view">Mobile site</string>
+    <string name="portal_zoom_in">Zoom in</string>
+    <string name="portal_zoom_out">Zoom out</string>
+    <string name="portal_open_in_browser">Open in Browser</string>
+    <string name="portal_blocked_domain">Blocked non-official domain or non-HTTPS link.</string>
+    <string name="portal_blocked_redirect">Blocked redirect to external host: %1$s</string>
+    <string name="portal_ssl_error">TLS/SSL certificate error — connection blocked for your security.</string>
+    <string name="portal_download_blocked">Only official PDF downloads open in-app.</string>
+    <string name="portal_secure_badge">HTTPS Verified • In-App Portal</string>
 
     <!-- Bottom Tools & Dialogs -->
     <string name="tool_land_converter">Land Converter</string>
@@ -188,7 +244,7 @@
     <!-- Toasts / Clipboard / Share -->
     <string name="toast_copied">%1$s copied</string>
     <string name="toast_open_failed">Could not open: %1$s</string>
-    <string name="toast_invalid_url">Blocked non-HTTP(S) link.</string>
+    <string name="toast_invalid_url">Blocked non-HTTPS link.</string>
     <string name="share_chooser_title">Share via</string>
     <string name="clip_label_query">Query</string>
     <string name="clip_label_location">Location</string>

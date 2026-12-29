@@ -23,15 +23,21 @@ import com.bharatinfohub.app.data.MandiApiException
 import com.bharatinfohub.app.data.MandiNativeApi
 import com.bharatinfohub.app.data.NcertBookItem
 import com.bharatinfohub.app.data.NcertNativeApi
+import com.bharatinfohub.app.data.OfflineDataRepository
+import com.bharatinfohub.app.data.OfflinePincodeDb
 import com.bharatinfohub.app.data.PostOfficeItem
 import com.bharatinfohub.app.data.PostalPinApi
 import com.bharatinfohub.app.data.StateEntry
+import com.bharatinfohub.app.data.StatePortals
 import com.bharatinfohub.app.data.ThemeMode
 import com.bharatinfohub.app.data.UpBhulekhNativeApi
 import com.bharatinfohub.app.data.UpDistrict
 import com.bharatinfohub.app.data.UpRecordRow
+import com.bharatinfohub.app.data.UpRorSummary
 import com.bharatinfohub.app.data.UpTehsil
+import com.bharatinfohub.app.data.UpVaadApi
 import com.bharatinfohub.app.data.UpVillage
+import com.bharatinfohub.app.data.VaadOption
 import com.bharatinfohub.app.data.WeatherApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -44,10 +50,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-sealed interface SearchSideEffect {
-    data class OpenPortal(val url: String, val copyLabelRes: Int? = null, val copyText: String? = null) : SearchSideEffect
-}
-
 class MainViewModel(
     application: Application,
     private val savedStateHandle: SavedStateHandle
@@ -57,6 +59,9 @@ class MainViewModel(
     private val prefsStore = app.preferencesStore
     private val networkMonitor = app.networkMonitor
     private val ecourtsSession = EcourtsNativeApi.Session()
+    private val vaadCaseSession = UpVaadApi.Session()
+    private val vaadGataSession = UpVaadApi.Session()
+    private val vaadPartySession = UpVaadApi.Session()
 
     private var searchJob: Job? = null
     private var rorJob: Job? = null
@@ -65,6 +70,7 @@ class MainViewModel(
     private var nonUpLocalitiesJob: Job? = null
     private var ncertJob: Job? = null
     private var captchaJob: Job? = null
+    private var vaadJob: Job? = null
 
     private val _uiState = MutableStateFlow(
         MainUiState(
@@ -80,9 +86,13 @@ class MainViewModel(
             upSearchMode = savedStateHandle.get<String>(KEY_UP_MODE)
                 ?.let { runCatching { UpSearchMode.valueOf(it) }.getOrNull() }
                 ?: UpSearchMode.GATA,
+            courtSubMode = savedStateHandle.get<String>(KEY_COURT_MODE)
+                ?.let { runCatching { CourtSubMode.valueOf(it) }.getOrNull() }
+                ?: CourtSubMode.ECOURTS_CNR,
             query = savedStateHandle.get<String>(KEY_QUERY).orEmpty(),
             isOnline = networkMonitor.isOnline.value,
-            mandiUsingSampleKey = MandiNativeApi.isUsingSampleKey
+            mandiUsingSampleKey = MandiNativeApi.isUsingSampleKey,
+            pincodeDbReady = OfflinePincodeDb.isReady(app)
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -91,6 +101,44 @@ class MainViewModel(
         viewModelScope.launch {
             networkMonitor.isOnline.collect { online ->
                 _uiState.update { it.copy(isOnline = online) }
+            }
+        }
+        // Extract bundled 154,787-row India Post SQLite DB once on IO with progress reporting
+        viewModelScope.launch {
+            val alreadyReady = OfflinePincodeDb.isReady(app)
+            if (!alreadyReady) {
+                _uiState.update { it.copy(pincodeDbExtracting = true, pincodeDbProgress = 0.02f) }
+            }
+            val ok = OfflinePincodeDb.ensureReady(app) { pct ->
+                _uiState.update { it.copy(pincodeDbExtracting = pct < 1f, pincodeDbProgress = pct) }
+            }
+            _uiState.update {
+                it.copy(
+                    pincodeDbExtracting = false,
+                    pincodeDbProgress = if (ok) 1f else 0f,
+                    pincodeDbReady = ok
+                )
+            }
+            // Refresh non-UP localities once DB finishes extracting if still empty
+            val cur = _uiState.value
+            val st = cur.selectedState
+            if (ok && cur.activeCat == SearchCat.LAND && st != null &&
+                !GeoRepository.isUttarPradesh(st.nameEn) && cur.nonUpLocalities.isEmpty()
+            ) {
+                loadNonUpLocalities()
+            }
+        }
+        // Load bundled offline guides, banks directory, and instant NCERT catalog on IO
+        viewModelScope.launch {
+            val guides = runCatching { OfflineDataRepository.loadSchemesAndBoards(app) }.getOrNull()
+            val banks = runCatching { OfflineDataRepository.loadBanks(app) }.getOrDefault(emptyList())
+            val ncert = runCatching { OfflineDataRepository.loadBundledNcert(app) }.getOrDefault(emptyList())
+            _uiState.update {
+                it.copy(
+                    offlineGuides = guides,
+                    offlineBanks = banks,
+                    ncertCatalog = it.ncertCatalog.ifEmpty { ncert }
+                )
             }
         }
         viewModelScope.launch {
@@ -124,9 +172,12 @@ class MainViewModel(
                 )
             }
             if (_uiState.value.activeCat == SearchCat.LAND) {
-                if (isUp) loadUpTehsils() else loadNonUpLocalities()
-            } else if (_uiState.value.activeCat == SearchCat.EDU && _uiState.value.selectedBoard.isNcert) {
-                loadNcertCatalog()
+                if (isUp) {
+                    UpBhulekhNativeApi.warmUp()
+                    loadUpTehsils()
+                } else {
+                    loadNonUpLocalities()
+                }
             }
         }
         viewModelScope.launch {
@@ -139,6 +190,41 @@ class MainViewModel(
                         favorites = prefs.favorites
                     )
                 }
+            }
+        }
+    }
+
+    // ---- Overlays (eliminates ALL external browser redirects!) ----
+    fun openPortalInApp(url: String, title: String, copyLabel: String? = null, copyValue: String? = null) {
+        _uiState.update { it.copy(activeOverlay = ActiveOverlay.Portal(url, title, copyLabel, copyValue)) }
+    }
+
+    fun openPdfInApp(source: String, title: String) {
+        _uiState.update { it.copy(activeOverlay = ActiveOverlay.PdfViewer(source, title)) }
+    }
+
+    fun openBhunaksha(initialPlot: String = "") {
+        _uiState.update { it.copy(activeOverlay = ActiveOverlay.Bhunaksha(initialPlot)) }
+    }
+
+    fun closeOverlay() {
+        _uiState.update { it.copy(activeOverlay = null) }
+    }
+
+    fun exportKhatauniPdf(ror: UpRorSummary) {
+        val s = _uiState.value
+        val distLabel = s.upDistrict?.let { if (s.isHindi) it.hi else it.en }.orEmpty()
+        val tehLabel = s.upTehsil?.let { if (s.isHindi) it.hi else it.en }.orEmpty()
+        val vilLabel = s.upVillage?.let { if (s.isHindi) it.hi else it.en }.orEmpty()
+        viewModelScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    KhatauniPdfExporter.saveToAppPdfs(app, ror, distLabel, tehLabel, vilLabel, s.isHindi)
+                }
+                val title = if (s.isHindi) "खतौनी_${ror.khata}" else "Khatauni_${ror.khata}"
+                openPdfInApp(file.absolutePath, title)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = UiError.Text(e.message ?: "PDF export failed")) }
             }
         }
     }
@@ -164,9 +250,7 @@ class MainViewModel(
         _uiState.update { it.copy(query = newValue) }
     }
 
-    fun applyRecentSearch(text: String) {
-        updateQuery(text)
-    }
+    fun applyRecentSearch(text: String) = updateQuery(text)
 
     fun clearRecentSearches() {
         viewModelScope.launch { prefsStore.clearRecentSearches() }
@@ -209,15 +293,19 @@ class MainViewModel(
                 loading = false,
                 isRefreshing = false,
                 resultFromCache = false,
+                resultSourceLabel = "",
                 pinResults = emptyList(),
                 ifscResult = null,
                 weatherReport = null,
                 mandiResults = emptyList(),
                 mandiDistrictFallback = false,
+                mandiAliasUsed = null,
                 upRows = emptyList(),
                 upRor = null,
                 ecourtsResult = null,
-                ecourtsCaptchaInput = ""
+                ecourtsCaptchaInput = "",
+                vaadError = null,
+                vaadResult = null
             )
         }
         val cur = _uiState.value
@@ -225,14 +313,20 @@ class MainViewModel(
             SearchCat.LAND -> {
                 val st = cur.selectedState ?: return
                 if (GeoRepository.isUttarPradesh(st.nameEn)) {
+                    UpBhulekhNativeApi.warmUp()
                     if (cur.upTehsils.isEmpty() && !cur.upTehsilsLoading) loadUpTehsils()
-                } else {
-                    if (cur.nonUpLocalities.isEmpty() && !cur.nonUpLocLoading) loadNonUpLocalities()
+                } else if (cur.nonUpLocalities.isEmpty() && !cur.nonUpLocLoading) {
+                    loadNonUpLocalities()
                 }
             }
             SearchCat.EDU -> {
                 if (cur.selectedBoard.isNcert && cur.ncertCatalog.isEmpty() && !cur.ncertLoading) {
-                    loadNcertCatalog()
+                    loadNcertCatalog(forceRefresh = false)
+                }
+            }
+            SearchCat.COURT -> {
+                if (cur.courtSubMode == CourtSubMode.UP_VAAD) {
+                    ensureVaadListsLoaded()
                 }
             }
             else -> Unit
@@ -251,6 +345,7 @@ class MainViewModel(
                 error = null,
                 loading = false,
                 resultFromCache = false,
+                resultSourceLabel = "",
                 pinResults = emptyList(),
                 ifscResult = null
             )
@@ -269,11 +364,31 @@ class MainViewModel(
                 error = null,
                 loading = false,
                 resultFromCache = false,
+                resultSourceLabel = "",
                 weatherReport = null,
                 mandiResults = emptyList(),
-                mandiDistrictFallback = false
+                mandiDistrictFallback = false,
+                mandiAliasUsed = null
             )
         }
+    }
+
+    fun selectCourtSubMode(mode: CourtSubMode) {
+        if (_uiState.value.courtSubMode == mode) return
+        searchJob?.cancel()
+        vaadJob?.cancel()
+        savedStateHandle[KEY_COURT_MODE] = mode.name
+        savedStateHandle[KEY_QUERY] = ""
+        _uiState.update {
+            it.copy(
+                courtSubMode = mode,
+                query = "",
+                error = null,
+                vaadError = null,
+                loading = false
+            )
+        }
+        if (mode == CourtSubMode.UP_VAAD) ensureVaadListsLoaded()
     }
 
     fun selectUpSearchMode(mode: UpSearchMode) {
@@ -330,6 +445,7 @@ class MainViewModel(
                 weatherReport = null,
                 mandiResults = emptyList(),
                 mandiDistrictFallback = false,
+                mandiAliasUsed = null,
                 error = null,
                 resultFromCache = false
             )
@@ -356,6 +472,7 @@ class MainViewModel(
                 weatherReport = null,
                 mandiResults = emptyList(),
                 mandiDistrictFallback = false,
+                mandiAliasUsed = null,
                 error = null,
                 resultFromCache = false
             )
@@ -411,19 +528,11 @@ class MainViewModel(
     fun selectUpVillage(village: UpVillage) {
         searchJob?.cancel()
         rorJob?.cancel()
-        _uiState.update {
-            it.copy(
-                upVillage = village,
-                upRows = emptyList(),
-                upRor = null,
-                error = null
-            )
-        }
+        _uiState.update { it.copy(upVillage = village, upRows = emptyList(), upRor = null, error = null) }
     }
 
     fun selectNonUpBlock(block: String) {
-        val locs = _uiState.value.nonUpLocalities
-        val firstVillage = locs.firstOrNull { PostalPinApi.groupLabel(it) == block }
+        val firstVillage = _uiState.value.nonUpLocalities.firstOrNull { PostalPinApi.groupLabel(it) == block }
         _uiState.update { it.copy(nonUpBlock = block, nonUpVillage = firstVillage) }
     }
 
@@ -432,28 +541,18 @@ class MainViewModel(
     }
 
     fun selectBoard(board: EducationBoard) {
-        _uiState.update {
-            it.copy(
-                selectedBoard = board,
-                error = null,
-                ncertError = null
-            )
-        }
+        _uiState.update { it.copy(selectedBoard = board, error = null, ncertError = null) }
         if (board.isNcert && _uiState.value.ncertCatalog.isEmpty() && !_uiState.value.ncertLoading) {
-            loadNcertCatalog()
+            loadNcertCatalog(forceRefresh = false)
         }
     }
 
     fun selectNcertClass(classValue: Int) {
-        _uiState.update {
-            it.copy(ncertClass = classValue, ncertSubject = null, ncertBook = null)
-        }
+        _uiState.update { it.copy(ncertClass = classValue, ncertSubject = null, ncertBook = null) }
     }
 
     fun selectNcertSubject(subject: String) {
-        _uiState.update {
-            it.copy(ncertSubject = subject, ncertBook = null)
-        }
+        _uiState.update { it.copy(ncertSubject = subject, ncertBook = null) }
     }
 
     fun selectNcertBook(book: NcertBookItem) {
@@ -473,17 +572,11 @@ class MainViewModel(
         _uiState.update { it.copy(showConverter = true, converterInitialValue = clean) }
     }
 
-    fun dismissConverter() {
-        _uiState.update { it.copy(showConverter = false) }
-    }
+    fun dismissConverter() = _uiState.update { it.copy(showConverter = false) }
+    fun openInfo() = _uiState.update { it.copy(showInfo = true) }
+    fun dismissInfo() = _uiState.update { it.copy(showInfo = false) }
 
-    fun openInfo() {
-        _uiState.update { it.copy(showInfo = true) }
-    }
-
-    fun dismissInfo() {
-        _uiState.update { it.copy(showInfo = false) }
-    }
+    // ---- UP Bhulekh (PublicBhuApi encrypted) ----
 
     fun loadUpTehsils(forceRefresh: Boolean = false) {
         val dist = _uiState.value.upDistrict ?: return
@@ -539,12 +632,7 @@ class MainViewModel(
         val teh = _uiState.value.upTehsil ?: return
         upVillagesJob?.cancel()
         _uiState.update {
-            it.copy(
-                upVillagesLoading = true,
-                upVillagesError = null,
-                upVillages = emptyList(),
-                upVillage = null
-            )
+            it.copy(upVillagesLoading = true, upVillagesError = null, upVillages = emptyList(), upVillage = null)
         }
         upVillagesJob = viewModelScope.launch {
             try {
@@ -599,7 +687,7 @@ class MainViewModel(
                     stateNameEn = state.nameEn,
                     districtNameEn = dist,
                     forceRefresh = forceRefresh,
-                    allowStaleOffline = !forceRefresh && !_uiState.value.isOnline
+                    allowStaleOffline = !forceRefresh
                 )
                 val blocks = res.items.map { PostalPinApi.groupLabel(it) }.distinct().sorted()
                 val firstBlock = blocks.firstOrNull()
@@ -614,17 +702,15 @@ class MainViewModel(
                         nonUpMatchScope = res.matchScope,
                         nonUpLocLoading = false,
                         nonUpError = null,
-                        resultFromCache = res.fromCache
+                        resultFromCache = res.fromCache,
+                        resultSourceLabel = res.sourceLabel
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(
-                        nonUpLocLoading = false,
-                        nonUpError = e.message ?: "Failed to load localities"
-                    )
+                    it.copy(nonUpLocLoading = false, nonUpError = e.message ?: "Failed to load localities")
                 }
             }
         }
@@ -636,14 +722,16 @@ class MainViewModel(
         ncertJob = viewModelScope.launch {
             try {
                 val res = NcertNativeApi.fetchCatalogDetailed(
+                    context = app,
                     forceRefresh = forceRefresh,
-                    allowStaleOffline = !forceRefresh && !_uiState.value.isOnline
+                    allowStaleOffline = !forceRefresh
                 )
                 _uiState.update {
                     it.copy(
                         ncertCatalog = res.data,
                         ncertLoading = false,
                         resultFromCache = res.fromCache,
+                        resultSourceLabel = res.sourceLabel,
                         ncertError = if (res.data.isEmpty()) UiError.Res(R.string.ncert_error_empty) else null
                     )
                 }
@@ -653,7 +741,7 @@ class MainViewModel(
                 _uiState.update {
                     it.copy(
                         ncertLoading = false,
-                        ncertError = e.message?.let { msg -> UiError.Text(msg) }
+                        ncertError = e.message?.let { m -> UiError.Text(m) }
                             ?: UiError.Res(R.string.ncert_error_fetch)
                     )
                 }
@@ -664,11 +752,7 @@ class MainViewModel(
     fun loadEcourtsCaptcha() {
         captchaJob?.cancel()
         _uiState.update {
-            it.copy(
-                ecourtsCaptchaBusy = true,
-                ecourtsCaptchaDecodeError = false,
-                error = null
-            )
+            it.copy(ecourtsCaptchaBusy = true, ecourtsCaptchaDecodeError = false, error = null)
         }
         captchaJob = viewModelScope.launch {
             try {
@@ -690,10 +774,152 @@ class MainViewModel(
                     it.copy(
                         ecourtsCaptchaBusy = false,
                         ecourtsCaptchaBitmap = null,
-                        error = e.message?.let { msg -> UiError.Text(msg) }
+                        error = e.message?.let { m -> UiError.Text(m) }
                             ?: UiError.Res(R.string.error_captcha_load)
                     )
                 }
+            }
+        }
+    }
+
+    // ---- Native UP RCCMS / Vaad ----
+
+    fun selectVaadMode(mode: Int) {
+        _uiState.update { it.copy(vaadMode = mode, vaadResult = null, vaadError = null, query = "") }
+        savedStateHandle[KEY_QUERY] = ""
+        ensureVaadListsLoaded()
+    }
+
+    private fun ensureVaadListsLoaded() {
+        val s = _uiState.value
+        when (s.vaadMode) {
+            UpVaadApi.MODE_GATA -> if (s.vaadDistricts.isEmpty() && !s.vaadLoading) loadVaadGataDistricts()
+            UpVaadApi.MODE_PARTY -> if (s.vaadMandals.isEmpty() && !s.vaadLoading) loadVaadPartyMandals()
+        }
+    }
+
+    fun loadVaadGataDistricts() {
+        vaadJob?.cancel()
+        vaadJob = viewModelScope.launch {
+            _uiState.update { it.copy(vaadLoading = true, vaadError = null) }
+            try {
+                val dists = vaadGataSession.startGata()
+                _uiState.update { it.copy(vaadDistricts = dists, vaadLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(vaadLoading = false, vaadError = e.message ?: "UP RCCMS unreachable") }
+            }
+        }
+    }
+
+    fun pickVaadGata(level: Int, opt: VaadOption) {
+        vaadJob?.cancel()
+        vaadJob = viewModelScope.launch {
+            _uiState.update {
+                when (level) {
+                    0 -> it.copy(vaadDistrict = opt, vaadTehsil = null, vaadPargana = null, vaadVillage = null, vaadTehsils = emptyList(), vaadParganas = emptyList(), vaadVillages = emptyList(), vaadLoading = true, vaadError = null)
+                    1 -> it.copy(vaadTehsil = opt, vaadPargana = null, vaadVillage = null, vaadParganas = emptyList(), vaadVillages = emptyList(), vaadLoading = true, vaadError = null)
+                    2 -> it.copy(vaadPargana = opt, vaadVillage = null, vaadVillages = emptyList(), vaadLoading = true, vaadError = null)
+                    else -> {
+                        vaadGataSession.setGataVillage(opt.value)
+                        it.copy(vaadVillage = opt)
+                    }
+                }
+            }
+            if (level >= 3) return@launch
+            try {
+                val next = vaadGataSession.gataCascade(level, opt.value)
+                _uiState.update {
+                    when (level) {
+                        0 -> it.copy(vaadTehsils = next, vaadLoading = false)
+                        1 -> it.copy(vaadParganas = next, vaadLoading = false)
+                        else -> it.copy(vaadVillages = next, vaadLoading = false)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(vaadLoading = false, vaadError = e.message ?: "Failed to load list") }
+            }
+        }
+    }
+
+    fun loadVaadPartyMandals(level: String = _uiState.value.vaadPartyLevel) {
+        vaadJob?.cancel()
+        vaadJob = viewModelScope.launch {
+            _uiState.update { it.copy(vaadLoading = true, vaadError = null, vaadPartyLevel = level) }
+            try {
+                val (mandals, years) = vaadPartySession.startParty(level)
+                _uiState.update {
+                    it.copy(
+                        vaadMandals = mandals,
+                        vaadYears = years.ifEmpty { it.vaadYears },
+                        vaadYear = years.firstOrNull() ?: it.vaadYear,
+                        vaadLoading = false
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(vaadLoading = false, vaadError = e.message ?: "UP RCCMS unreachable") }
+            }
+        }
+    }
+
+    fun pickVaadParty(level: Int, opt: VaadOption) {
+        vaadJob?.cancel()
+        vaadJob = viewModelScope.launch {
+            _uiState.update {
+                when (level) {
+                    0 -> it.copy(vaadMandal = opt, vaadDistrict = null, vaadTehsil = null, vaadCourt = null, vaadDistricts = emptyList(), vaadTehsils = emptyList(), vaadCourts = emptyList(), vaadLoading = true, vaadError = null)
+                    1 -> it.copy(vaadDistrict = opt, vaadTehsil = null, vaadCourt = null, vaadTehsils = emptyList(), vaadCourts = emptyList(), vaadLoading = true, vaadError = null)
+                    2 -> it.copy(vaadTehsil = opt, vaadCourt = null, vaadCourts = emptyList(), vaadLoading = true, vaadError = null)
+                    else -> {
+                        vaadPartySession.setPartyCourt(opt.value)
+                        it.copy(vaadCourt = opt)
+                    }
+                }
+            }
+            if (level >= 3) return@launch
+            try {
+                val next = vaadPartySession.partyCascade(level, opt.value)
+                _uiState.update {
+                    when (level) {
+                        0 -> it.copy(vaadDistricts = next, vaadLoading = false)
+                        1 -> it.copy(vaadTehsils = next, vaadLoading = false)
+                        else -> it.copy(vaadCourts = next, vaadLoading = false)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(vaadLoading = false, vaadError = e.message ?: "Failed to load list") }
+            }
+        }
+    }
+
+    fun setVaadPetType(type: String) = _uiState.update { it.copy(vaadPetType = type) }
+    fun setVaadYear(year: VaadOption) = _uiState.update { it.copy(vaadYear = year) }
+    fun dismissVaadDetail() = _uiState.update { it.copy(vaadDetail = null) }
+
+    fun openVaadCaseDetail(detailUrl: String) {
+        val s = _uiState.value
+        val session = when (s.vaadMode) {
+            UpVaadApi.MODE_CASE -> vaadCaseSession
+            UpVaadApi.MODE_GATA -> vaadGataSession
+            else -> vaadPartySession
+        }
+        vaadJob?.cancel()
+        vaadJob = viewModelScope.launch {
+            _uiState.update { it.copy(vaadLoading = true, vaadError = null) }
+            try {
+                val detail = session.caseDetail(detailUrl)
+                _uiState.update { it.copy(vaadLoading = false, vaadDetail = detail) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(vaadLoading = false, vaadError = e.message ?: "Failed to load case detail") }
             }
         }
     }
@@ -719,7 +945,8 @@ class MainViewModel(
                     it.copy(
                         upRor = res.data,
                         rorLoading = false,
-                        resultFromCache = res.fromCache
+                        resultFromCache = res.fromCache,
+                        resultSourceLabel = res.sourceLabel
                     )
                 }
             } catch (e: CancellationException) {
@@ -728,7 +955,7 @@ class MainViewModel(
                 _uiState.update {
                     it.copy(
                         rorLoading = false,
-                        error = e.message?.let { msg -> UiError.Text(msg) }
+                        error = e.message?.let { m -> UiError.Text(m) }
                             ?: UiError.Res(R.string.error_up_server)
                     )
                 }
@@ -736,92 +963,82 @@ class MainViewModel(
         }
     }
 
-    /** Refreshes the currently active tab bypassing TTL and HTTP caches. */
-    fun refreshActive(onSideEffect: (SearchSideEffect) -> Unit = {}) {
+    fun refreshActive() {
         val s = _uiState.value
         _uiState.update { it.copy(isRefreshing = true) }
         when (s.activeCat) {
             SearchCat.LAND -> {
                 val st = s.selectedState
                 if (st != null && GeoRepository.isUttarPradesh(st.nameEn)) {
-                    if (s.query.isNotBlank() && s.upVillage != null) {
-                        executeSearch(forceRefresh = true, onSideEffect = onSideEffect)
-                    } else {
-                        loadUpTehsils(forceRefresh = true)
-                    }
+                    if (s.query.isNotBlank() && s.upVillage != null) executeSearch(forceRefresh = true)
+                    else loadUpTehsils(forceRefresh = true)
                 } else {
                     loadNonUpLocalities(forceRefresh = true)
                 }
             }
-            SearchCat.EDU -> {
-                if (s.selectedBoard.isNcert) loadNcertCatalog(forceRefresh = true)
+            SearchCat.EDU -> if (s.selectedBoard.isNcert) loadNcertCatalog(forceRefresh = true)
+            SearchCat.WEATHER -> executeSearch(forceRefresh = true)
+            SearchCat.PIN_IFSC -> if (s.query.isNotBlank()) executeSearch(forceRefresh = true)
+            SearchCat.COURT -> {
+                if (s.courtSubMode == CourtSubMode.ECOURTS_CNR) loadEcourtsCaptcha()
+                else ensureVaadListsLoaded()
             }
-            SearchCat.WEATHER -> executeSearch(forceRefresh = true, onSideEffect = onSideEffect)
-            SearchCat.PIN_IFSC -> {
-                if (s.query.isNotBlank()) executeSearch(forceRefresh = true, onSideEffect = onSideEffect)
-            }
-            SearchCat.COURT -> loadEcourtsCaptcha()
             SearchCat.GOVT -> Unit
         }
         _uiState.update { it.copy(isRefreshing = false) }
     }
 
-    fun executeSearch(
-        forceRefresh: Boolean = false,
-        onSideEffect: (SearchSideEffect) -> Unit
-    ) {
+    fun executeSearch(forceRefresh: Boolean = false) {
         val s = _uiState.value
         val q = s.query.trim()
         searchJob?.cancel()
         rorJob?.cancel()
-        _uiState.update { it.copy(error = null, resultFromCache = false) }
-
+        _uiState.update { it.copy(error = null, resultFromCache = false, resultSourceLabel = "") }
         val allowStale = !forceRefresh && !s.isOnline
 
         when (s.activeCat) {
-            SearchCat.PIN_IFSC -> {
-                when (s.pinSubMode) {
-                    PinSubMode.PIN_CODE -> {
-                        if (!q.matches(Regex("^\\d{6}$"))) {
-                            _uiState.update { it.copy(error = UiError.Res(R.string.error_invalid_pin)) }
-                            return
-                        }
-                        runPinLookup(q, forceRefresh, allowStale)
+            SearchCat.PIN_IFSC -> when (s.pinSubMode) {
+                PinSubMode.PIN_CODE -> {
+                    if (!q.matches(Regex("^\\d{6}$"))) {
+                        _uiState.update { it.copy(error = UiError.Res(R.string.error_invalid_pin)) }
+                        return
                     }
-                    PinSubMode.AREA_NAME -> {
-                        if (q.isEmpty()) {
-                            _uiState.update { it.copy(error = UiError.Res(R.string.error_enter_pin_or_area)) }
-                            return
-                        }
-                        runPinLookup(q, forceRefresh, allowStale)
+                    runPinLookup(q, forceRefresh, allowStale)
+                }
+                PinSubMode.AREA_NAME -> {
+                    if (q.isEmpty()) {
+                        _uiState.update { it.copy(error = UiError.Res(R.string.error_enter_pin_or_area)) }
+                        return
                     }
-                    PinSubMode.IFSC -> {
-                        if (q.length != 11) {
-                            _uiState.update { it.copy(error = UiError.Res(R.string.error_enter_ifsc)) }
-                            return
-                        }
-                        _uiState.update { it.copy(loading = true, pinResults = emptyList(), ifscResult = null) }
-                        searchJob = viewModelScope.launch {
-                            try {
-                                val res = IfscApi.lookupDetailed(q, forceRefresh, allowStale)
-                                prefsStore.addRecentSearch(q.uppercase())
-                                _uiState.update {
-                                    it.copy(
-                                        ifscResult = res.data,
-                                        loading = false,
-                                        resultFromCache = res.fromCache
-                                    )
-                                }
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                _uiState.update {
-                                    it.copy(
-                                        loading = false,
-                                        error = e.message?.let { m -> UiError.Text(m) }
-                                            ?: UiError.Res(R.string.error_lookup_failed)
-                                    )
-                                }
+                    runPinLookup(q, forceRefresh, allowStale)
+                }
+                PinSubMode.IFSC -> {
+                    if (q.length != 11) {
+                        _uiState.update { it.copy(error = UiError.Res(R.string.error_enter_ifsc)) }
+                        return
+                    }
+                    _uiState.update { it.copy(loading = true, pinResults = emptyList(), ifscResult = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val res = IfscApi.lookupDetailed(q, forceRefresh, allowStale)
+                            prefsStore.addRecentSearch(q.uppercase())
+                            _uiState.update {
+                                it.copy(
+                                    ifscResult = res.data,
+                                    loading = false,
+                                    resultFromCache = res.fromCache,
+                                    resultSourceLabel = res.sourceLabel
+                                )
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                        ?: UiError.Res(R.string.error_lookup_failed)
+                                )
                             }
                         }
                     }
@@ -832,12 +1049,7 @@ class MainViewModel(
                 val stateName = s.selectedState?.nameEn.orEmpty()
                 if (s.weatherSubMode == WeatherSubMode.MANDI) {
                     _uiState.update {
-                        it.copy(
-                            loading = true,
-                            weatherReport = null,
-                            mandiResults = emptyList(),
-                            mandiDistrictFallback = false
-                        )
+                        it.copy(loading = true, weatherReport = null, mandiResults = emptyList(), mandiDistrictFallback = false, mandiAliasUsed = null)
                     }
                     searchJob = viewModelScope.launch {
                         try {
@@ -855,6 +1067,7 @@ class MainViewModel(
                                     mandiResults = res.rows,
                                     mandiUsingSampleKey = res.usingSampleKey,
                                     mandiDistrictFallback = res.districtFallbackUsed,
+                                    mandiAliasUsed = res.aliasUsed,
                                     resultFromCache = res.fromCache,
                                     error = if (res.rows.isEmpty()) UiError.Res(R.string.mandi_no_rates) else null
                                 )
@@ -862,9 +1075,7 @@ class MainViewModel(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: MandiApiException) {
-                            _uiState.update {
-                                it.copy(loading = false, error = UiError.Mandi(e.kind, e.httpCode))
-                            }
+                            _uiState.update { it.copy(loading = false, error = UiError.Mandi(e.kind, e.httpCode)) }
                         } catch (e: Exception) {
                             _uiState.update {
                                 it.copy(
@@ -891,7 +1102,8 @@ class MainViewModel(
                                 it.copy(
                                     loading = false,
                                     weatherReport = res.data,
-                                    resultFromCache = res.fromCache
+                                    resultFromCache = res.fromCache,
+                                    resultSourceLabel = res.sourceLabel
                                 )
                             }
                         } catch (e: CancellationException) {
@@ -939,6 +1151,7 @@ class MainViewModel(
                                     loading = false,
                                     upRows = res.data,
                                     resultFromCache = res.fromCache,
+                                    resultSourceLabel = res.sourceLabel,
                                     error = if (res.data.isEmpty()) UiError.Res(R.string.error_no_record_found) else null
                                 )
                             }
@@ -955,7 +1168,7 @@ class MainViewModel(
                         }
                     }
                 } else {
-                    val portal = com.bharatinfohub.app.data.StatePortals.byState[st.nameEn] ?: return
+                    val portal = StatePortals.byState[st.nameEn] ?: return
                     val clip = listOfNotNull(
                         q.takeIf { it.isNotEmpty() },
                         s.nonUpVillage?.name,
@@ -963,12 +1176,11 @@ class MainViewModel(
                         s.selectedDistrict.takeIf { it.isNotBlank() },
                         st.nameEn
                     ).joinToString(", ")
-                    onSideEffect(
-                        SearchSideEffect.OpenPortal(
-                            url = portal.landUrl,
-                            copyLabelRes = R.string.clip_label_location_query,
-                            copyText = clip.takeIf { it.isNotBlank() }
-                        )
+                    openPortalInApp(
+                        url = portal.landUrl,
+                        title = portal.landPortalName,
+                        copyLabel = if (clip.isNotBlank()) app.getString(R.string.clip_label_location_query) else null,
+                        copyValue = clip.takeIf { it.isNotBlank() }
                     )
                 }
             }
@@ -976,18 +1188,35 @@ class MainViewModel(
             SearchCat.EDU -> {
                 if (s.selectedBoard.isNcert) {
                     loadNcertCatalog(forceRefresh = forceRefresh)
-                } else {
-                    onSideEffect(
-                        SearchSideEffect.OpenPortal(
-                            url = s.selectedBoard.resultUrl,
-                            copyLabelRes = R.string.clip_label_query,
-                            copyText = q.takeIf { it.isNotEmpty() }
-                        )
-                    )
                 }
+                // Non-NCERT boards display their rich native OfflineGuideCard right below!
+                // Never redirect blindly on Search.
             }
 
             SearchCat.COURT -> {
+                if (s.courtSubMode == CourtSubMode.UP_VAAD) {
+                    if (q.isEmpty()) {
+                        _uiState.update { it.copy(vaadError = "Enter Case No., Gata No., or Party name.") }
+                        return
+                    }
+                    vaadJob?.cancel()
+                    vaadJob = viewModelScope.launch {
+                        _uiState.update { it.copy(vaadLoading = true, vaadError = null, vaadResult = null) }
+                        try {
+                            val res = when (s.vaadMode) {
+                                UpVaadApi.MODE_CASE -> vaadCaseSession.searchByCaseNo(q)
+                                UpVaadApi.MODE_GATA -> vaadGataSession.searchByGata(q)
+                                else -> vaadPartySession.searchByParty(s.vaadPetType, s.vaadYear.value, q)
+                            }
+                            _uiState.update { it.copy(vaadLoading = false, vaadResult = res) }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            _uiState.update { it.copy(vaadLoading = false, vaadError = e.message ?: "UP RCCMS lookup failed") }
+                        }
+                    }
+                    return
+                }
                 if (s.ecourtsCaptchaBitmap == null) {
                     loadEcourtsCaptcha()
                     return
@@ -1044,13 +1273,8 @@ class MainViewModel(
             }
 
             SearchCat.GOVT -> {
-                onSideEffect(
-                    SearchSideEffect.OpenPortal(
-                        url = s.selectedScheme.url,
-                        copyLabelRes = R.string.clip_label_app_no,
-                        copyText = q.takeIf { it.isNotEmpty() }
-                    )
-                )
+                // Rich native OfflineGuideCard renders immediately in-app; portal opens only on button tap!
+                Unit
             }
         }
     }
@@ -1066,6 +1290,7 @@ class MainViewModel(
                         loading = false,
                         pinResults = res.data,
                         resultFromCache = res.fromCache,
+                        resultSourceLabel = res.sourceLabel,
                         error = if (res.data.isEmpty()) UiError.Res(R.string.error_no_post_office) else null
                     )
                 }
@@ -1086,6 +1311,7 @@ class MainViewModel(
     private fun cancelSearchAndResults() {
         searchJob?.cancel()
         rorJob?.cancel()
+        vaadJob?.cancel()
     }
 
     private suspend fun decodeBitmapOnIo(bytes: ByteArray): Bitmap? = withContext(Dispatchers.IO) {
@@ -1098,6 +1324,7 @@ class MainViewModel(
         private const val KEY_PIN_MODE = "pin_sub_mode"
         private const val KEY_WEATHER_MODE = "weather_sub_mode"
         private const val KEY_UP_MODE = "up_search_mode"
+        private const val KEY_COURT_MODE = "court_sub_mode"
         private const val KEY_QUERY = "query"
 
         val Factory: ViewModelProvider.Factory = object : ViewModelProvider.Factory {

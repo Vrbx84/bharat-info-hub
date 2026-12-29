@@ -1,5 +1,6 @@
 package com.bharatinfohub.app.data
 
+import android.content.Context
 import com.bharatinfohub.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,7 +17,7 @@ import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-// ---------------- 5. All-India Live Daily Mandi Rates (data.gov.in AGMARKNET) ----------------
+// ---------------- 5. All-India Live Daily Mandi Rates (data.gov.in AGMARKNET + Alias Fallback + Disk Cache) ----------------
 
 data class MandiRow(
     val state: String,
@@ -47,6 +48,7 @@ data class MandiFetchResult(
     val rows: List<MandiRow>,
     val usingSampleKey: Boolean,
     val districtFallbackUsed: Boolean = false,
+    val aliasUsed: String? = null,
     val fromCache: Boolean = false
 )
 
@@ -56,7 +58,9 @@ object MandiNativeApi {
     private const val PUBLIC_SAMPLE_KEY =
         "579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b"
 
-    private val cache = TtlCache<List<MandiRow>>(30 * 60 * 1000L, maxEntries = 96)
+    private const val TTL_MS = 30 * 60 * 1000L
+    private const val STALE_MS = 7 * 24 * 60 * 60 * 1000L
+    private val cache = TtlCache<List<MandiRow>>(TTL_MS, maxEntries = 96)
 
     val configuredApiKey: String
         get() = BuildConfig.DATA_GOV_IN_API_KEY.trim()
@@ -124,6 +128,45 @@ object MandiNativeApi {
         return out
     }
 
+    fun mergeAndDeduplicate(groups: List<List<MandiRow>>): List<MandiRow> {
+        val seen = LinkedHashSet<String>()
+        val out = ArrayList<MandiRow>()
+        for (g in groups) {
+            for (r in g) {
+                val key = "${r.state.lowercase()}|${r.district.lowercase()}|${r.market.lowercase()}|${r.commodity.lowercase()}|${r.variety.lowercase()}|${r.arrivalDate}"
+                if (seen.add(key)) out.add(r)
+            }
+        }
+        return out
+    }
+
+    /** Testable bidirectional district alias fallback runner for AGMARKNET Mandi queries. */
+    suspend fun fetchWithDistrictAliases(
+        primaryDistrict: String,
+        aliases: List<String>,
+        fetcher: suspend (String) -> List<MandiRow>
+    ): Pair<List<MandiRow>, String?> {
+        val seenTerms = LinkedHashSet<String>()
+        val terms = (listOf(primaryDistrict) + aliases)
+            .map { normalizeGeoName(it) }
+            .filter { it.isNotEmpty() && seenTerms.add(it.lowercase()) }
+        if (terms.isEmpty()) return emptyList<MandiRow>() to null
+
+        val primaryRows = fetcher(terms.first())
+        if (primaryRows.isNotEmpty()) return mergeAndDeduplicate(listOf(primaryRows)) to null
+
+        val merged = ArrayList<List<MandiRow>>()
+        var matchedAlias: String? = null
+        for (alt in terms.drop(1)) {
+            val rows = runCatching { fetcher(alt) }.getOrDefault(emptyList())
+            if (rows.isNotEmpty()) {
+                if (matchedAlias == null) matchedAlias = alt
+                merged.add(rows)
+            }
+        }
+        return mergeAndDeduplicate(merged) to matchedAlias
+    }
+
     private suspend fun fetchSingle(
         mappedState: String,
         district: String,
@@ -134,11 +177,21 @@ object MandiNativeApi {
         val cleanDist = normalizeGeoName(district)
         val cleanComm = commodity.trim()
         val key = "${mappedState.lowercase()}|${cleanDist.lowercase()}|${cleanComm.lowercase()}"
+        val diskKey = "mandi:$key"
+
         if (!forceRefresh) {
             cache.getWithMeta(key, allowStale = allowStaleOffline)?.let {
                 return@withContext ApiResult(it.value, fromCache = it.isStale)
             }
+            DiskJsonCache.getInstance()?.get(diskKey, TTL_MS, allowStale = allowStaleOffline)?.let { hit ->
+                val parsed = runCatching { parseResponse(hit.payload) }.getOrDefault(emptyList())
+                if (parsed.isNotEmpty()) {
+                    cache.put(key, parsed)
+                    return@withContext ApiResult(parsed, fromCache = hit.isStale)
+                }
+            }
         }
+
         val limit = if (isUsingSampleKey) 10 else 50
         val sb = StringBuilder(RESOURCE_URL)
             .append("?api-key=").append(URLEncoder.encode(effectiveApiKey, "UTF-8"))
@@ -155,7 +208,7 @@ object MandiNativeApi {
         val reqBuilder = Request.Builder()
             .url(sb.toString())
             .header("Accept", "application/json")
-            .header("User-Agent", "BharatInfoHub/1.0")
+            .header("User-Agent", "BharatInfoHub/2.0")
         val req = HttpPool.applyCachePolicy(reqBuilder, forceRefresh, preferCache = allowStaleOffline).build()
         val body = try {
             HttpPool.client.newCall(req).execute().use { resp ->
@@ -163,13 +216,20 @@ object MandiNativeApi {
                 resp.body?.string().orEmpty()
             }
         } catch (e: Exception) {
+            DiskJsonCache.getInstance()?.get(diskKey, STALE_MS, allowStale = true)?.let { hit ->
+                val parsed = runCatching { parseResponse(hit.payload) }.getOrDefault(emptyList())
+                if (parsed.isNotEmpty()) return@withContext ApiResult(parsed, fromCache = true)
+            }
             cache.getWithMeta(key, allowStale = true)?.let {
                 return@withContext ApiResult(it.value, fromCache = true)
             }
             throw e
         }
         val parsed = parseResponse(body)
-        if (parsed.isNotEmpty()) cache.put(key, parsed)
+        if (parsed.isNotEmpty()) {
+            cache.put(key, parsed)
+            DiskJsonCache.getInstance()?.put(diskKey, body)
+        }
         ApiResult(parsed, fromCache = allowStaleOffline && parsed.isNotEmpty())
     }
 
@@ -182,15 +242,48 @@ object MandiNativeApi {
     ): MandiFetchResult {
         val cleanState = normalizeGeoName(stateEn)
         val mappedState = if (cleanState.equals("Delhi", ignoreCase = true)) "NCT of Delhi" else cleanState
-        val primary = fetchSingle(mappedState, district, commodity, forceRefresh, allowStaleOffline)
-        if (primary.data.isNotEmpty() || district.isBlank()) {
+
+        if (district.isBlank()) {
+            val res = fetchSingle(mappedState, "", commodity, forceRefresh, allowStaleOffline)
+            return MandiFetchResult(res.data, isUsingSampleKey, false, null, res.fromCache)
+        }
+
+        val stateEntry = GeoRepository.findState(cleanState)
+        val aliases = stateEntry?.let { GeoRepository.aliasCandidates(it, district) }?.drop(1).orEmpty()
+
+        var lastFromCache = false
+        val (distRows, aliasHit) = try {
+            fetchWithDistrictAliases(district, aliases) { distCandidate ->
+                val r = fetchSingle(mappedState, distCandidate, commodity, forceRefresh, allowStaleOffline)
+                if (r.fromCache) lastFromCache = true
+                r.data
+            }
+        } catch (e: Exception) {
+            // Try state-wide disk cache before failing (prevents blank screen on HTTP 429!)
+            val stateWide = runCatching {
+                fetchSingle(mappedState, "", commodity, forceRefresh = false, allowStaleOffline = true)
+            }.getOrNull()
+            if (stateWide != null && stateWide.data.isNotEmpty()) {
+                return MandiFetchResult(
+                    rows = stateWide.data,
+                    usingSampleKey = isUsingSampleKey,
+                    districtFallbackUsed = true,
+                    fromCache = true
+                )
+            }
+            throw e
+        }
+
+        if (distRows.isNotEmpty()) {
             return MandiFetchResult(
-                rows = primary.data,
+                rows = distRows,
                 usingSampleKey = isUsingSampleKey,
                 districtFallbackUsed = false,
-                fromCache = primary.fromCache
+                aliasUsed = aliasHit,
+                fromCache = lastFromCache
             )
         }
+
         val wide = fetchSingle(mappedState, "", commodity, forceRefresh, allowStaleOffline)
         return MandiFetchResult(
             rows = wide.data,
@@ -208,7 +301,7 @@ object MandiNativeApi {
     ): List<MandiRow> = fetchRatesDetailed(stateEn, district, commodity, forceRefresh).rows
 }
 
-// ---------------- 6. All-India Native NCERT Textbooks Catalog ----------------
+// ---------------- 6. All-India Native NCERT Textbooks Catalog (OFFLINE BUNDLE + Live Refresh) ----------------
 
 data class NcertBookItem(
     val classValue: Int,
@@ -234,6 +327,8 @@ data class NcertBookItem(
 
 object NcertNativeApi {
     private const val PORTAL_URL = "https://ncert.nic.in/textbook.php"
+    private const val DISK_KEY = "ncert_live_catalog_json"
+    private const val TTL_MS = 7 * 24 * 60 * 60 * 1000L
     private const val UA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
     private val cache = TtlCache<List<NcertBookItem>>(24 * 60 * 60 * 1000L, maxEntries = 8)
@@ -247,10 +342,21 @@ object NcertNativeApi {
 
     fun classLabelFor(classValue: Int): String = classLabels[classValue] ?: "Class $classValue"
 
-    /**
-     * State-machine JS comment stripper that preserves single/double-quoted string literals
-     * (including URLs with double slashes or comment-like tokens inside quotes).
-     */
+    private fun serializeBooks(books: List<NcertBookItem>): String = JSONObject().apply {
+        put("books", JSONArray().apply {
+            books.forEach { b ->
+                put(JSONObject().apply {
+                    put("c", b.classValue)
+                    put("s", b.subject)
+                    put("t", b.title)
+                    put("k", b.bookCode)
+                    put("a", b.startChapter)
+                    put("b", b.endChapter)
+                })
+            }
+        })
+    }.toString()
+
     fun stripJsComments(js: String): String {
         val out = StringBuilder(js.length)
         var i = 0
@@ -265,11 +371,9 @@ object NcertNativeApi {
             val c = js[i]
             val next = if (i + 1 < n) js[i + 1] else '\u0000'
             when {
-                inLineComment -> {
-                    if (c == '\n') {
-                        inLineComment = false
-                        out.append(c)
-                    }
+                inLineComment -> if (c == '\n') {
+                    inLineComment = false
+                    out.append(c)
                 }
                 inBlockComment -> {
                     if (c == '*' && next == '/') {
@@ -281,23 +385,15 @@ object NcertNativeApi {
                 }
                 inSingle -> {
                     out.append(c)
-                    if (escaped) {
-                        escaped = false
-                    } else if (c == '\\') {
-                        escaped = true
-                    } else if (c == '\'') {
-                        inSingle = false
-                    }
+                    if (escaped) escaped = false
+                    else if (c == '\\') escaped = true
+                    else if (c == '\'') inSingle = false
                 }
                 inDouble -> {
                     out.append(c)
-                    if (escaped) {
-                        escaped = false
-                    } else if (c == '\\') {
-                        escaped = true
-                    } else if (c == '"') {
-                        inDouble = false
-                    }
+                    if (escaped) escaped = false
+                    else if (c == '\\') escaped = true
+                    else if (c == '"') inDouble = false
                 }
                 c == '/' && next == '/' -> {
                     inLineComment = true
@@ -376,15 +472,37 @@ object NcertNativeApi {
         return books.distinctBy { "${it.classValue}|${it.subject}|${it.bookCode}" }
     }
 
+    /**
+     * Loads NCERT catalog instantaneously from disk cache or bundled `assets/ncert_catalog.json`
+     * (zero network/SSL dependency!), and supports live refresh from `ncert.nic.in/textbook.php`.
+     */
     suspend fun fetchCatalogDetailed(
+        context: Context? = null,
         forceRefresh: Boolean = false,
         allowStaleOffline: Boolean = false
     ): ApiResult<List<NcertBookItem>> = withContext(Dispatchers.IO) {
         if (!forceRefresh) {
-            cache.getWithMeta("all", allowStale = allowStaleOffline)?.let {
-                return@withContext ApiResult(it.value, fromCache = it.isStale)
+            cache.getWithMeta("all", allowStale = true)?.let {
+                if (!it.isStale || allowStaleOffline) {
+                    return@withContext ApiResult(it.value, fromCache = it.isStale, sourceLabel = "Cache")
+                }
+            }
+            DiskJsonCache.getInstance()?.get(DISK_KEY, TTL_MS, allowStale = allowStaleOffline)?.let { hit ->
+                val list = runCatching { OfflineDataRepository.parseNcertCatalogJson(hit.payload) }.getOrDefault(emptyList())
+                if (list.isNotEmpty()) {
+                    cache.put("all", list)
+                    return@withContext ApiResult(list, fromCache = hit.isStale, sourceLabel = "Cached NCERT")
+                }
+            }
+            if (context != null) {
+                val bundled = runCatching { OfflineDataRepository.loadBundledNcert(context) }.getOrDefault(emptyList())
+                if (bundled.isNotEmpty()) {
+                    cache.put("all", bundled)
+                    return@withContext ApiResult(bundled, fromCache = true, sourceLabel = "Offline Catalog")
+                }
             }
         }
+
         val reqBuilder = Request.Builder()
             .url(PORTAL_URL)
             .header("User-Agent", UA)
@@ -396,21 +514,34 @@ object NcertNativeApi {
                 resp.body?.string().orEmpty()
             }
         } catch (e: Exception) {
-            cache.getWithMeta("all", allowStale = true)?.let {
-                return@withContext ApiResult(it.value, fromCache = true)
+            DiskJsonCache.getInstance()?.get(DISK_KEY, TTL_MS, allowStale = true)?.let { hit ->
+                val list = runCatching { OfflineDataRepository.parseNcertCatalogJson(hit.payload) }.getOrDefault(emptyList())
+                if (list.isNotEmpty()) return@withContext ApiResult(list, fromCache = true, sourceLabel = "Cache")
+            }
+            if (context != null) {
+                val bundled = runCatching { OfflineDataRepository.loadBundledNcert(context) }.getOrDefault(emptyList())
+                if (bundled.isNotEmpty()) return@withContext ApiResult(bundled, fromCache = true, sourceLabel = "Offline Catalog")
             }
             throw e
         }
         val parsed = parseCatalog(html)
-        if (parsed.isNotEmpty()) cache.put("all", parsed)
-        ApiResult(parsed, fromCache = allowStaleOffline && parsed.isNotEmpty())
+        if (parsed.isNotEmpty()) {
+            cache.put("all", parsed)
+            DiskJsonCache.getInstance()?.put(DISK_KEY, serializeBooks(parsed))
+            ApiResult(parsed, fromCache = false, sourceLabel = "NCERT Live")
+        } else if (context != null) {
+            val bundled = runCatching { OfflineDataRepository.loadBundledNcert(context) }.getOrDefault(emptyList())
+            ApiResult(bundled, fromCache = true, sourceLabel = "Offline Catalog")
+        } else {
+            ApiResult(emptyList(), fromCache = false, sourceLabel = "NCERT Live")
+        }
     }
 
     suspend fun fetchCatalog(forceRefresh: Boolean = false): List<NcertBookItem> =
-        fetchCatalogDetailed(forceRefresh).data
+        fetchCatalogDetailed(forceRefresh = forceRefresh).data
 }
 
-// ---------------- 7. All-India Native eCourts CNR Lookup ----------------
+// ---------------- 7. All-India Native eCourts CNR Lookup (Exact Headers + Auto-Reset Retry) ----------------
 
 data class EcourtsResult(
     val pairs: List<Pair<String, String>>,
@@ -421,7 +552,8 @@ data class EcourtsResult(
 data class EcourtsSearchOutcome(
     val result: EcourtsResult? = null,
     val errorMessage: String? = null,
-    val nextCaptcha: ByteArray? = null
+    val nextCaptcha: ByteArray? = null,
+    val sessionWasReset: Boolean = false
 )
 
 object EcourtsNativeApi {
@@ -429,7 +561,7 @@ object EcourtsNativeApi {
     private const val ORIGIN = "https://services.ecourts.gov.in"
     private const val DELIMETER = "hd4rfsf4"
     private const val UA =
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
     private val numericEntityRe = Regex("&#(\\d+);")
     private val hexEntityRe = Regex("&#[xX]([0-9a-fA-F]+);")
@@ -446,6 +578,12 @@ object EcourtsNativeApi {
             "Enter a valid 16-character CNR number"
         }
         return cnr
+    }
+
+    fun isInvalidRequestMessage(msg: String?): Boolean {
+        if (msg.isNullOrBlank()) return false
+        return msg.contains("invalid request", ignoreCase = true) ||
+            msg.contains("session expired", ignoreCase = true)
     }
 
     fun decodeEntities(s: String): String {
@@ -479,11 +617,19 @@ object EcourtsNativeApi {
         return String(Character.toChars(cp))
     }
 
-    private fun stripHtml(raw: String): String =
+    internal fun stripHtml(raw: String): String =
         decodeEntities(
             raw.replace(Regex("(?is)<(script|style)\\b.*?</\\1>"), " ")
                 .replace(Regex("<[^>]+>"), " ")
         ).replace(Regex("\\s+"), " ").trim()
+
+    internal fun extractAppToken(html: String): String =
+        Regex("""id\s*=\s*['"]app_token['"][^>]*value\s*=\s*['"]([^'"]*)['"]""", RegexOption.IGNORE_CASE)
+            .find(html)?.groupValues?.get(1)?.trim().orEmpty()
+
+    internal fun extractCaptchaPath(fragment: String): String? =
+        Regex("""securimage_show\.php\?[A-Za-z0-9_=-]+""")
+            .find(fragment)?.value
 
     fun parseCaseHtml(html: String): EcourtsResult {
         if (html.isBlank()) return EcourtsResult(emptyList(), "No case details found.", true)
@@ -540,53 +686,61 @@ object EcourtsNativeApi {
         return EcourtsSearchOutcome(result = parseCaseHtml(html)) to divCaptcha
     }
 
-    class Session {
+    /** Minimal transport seam so JUnit tests verify Invalid Request auto-reset & token rotation. */
+    internal interface Transport {
+        fun getHomeHtml(): String
+        fun postAjax(path: String, fields: Map<String, String>, appToken: String): String
+        fun downloadCaptcha(pathOrFragment: String): ByteArray
+        fun clearCookies()
+    }
+
+    internal class OkHttpTransport : Transport {
         private val cookies = ConcurrentHashMap<String, Cookie>()
 
-        @Volatile
-        private var appToken: String = ""
-
-        // Derive from shared HttpPool so connection pool & dispatcher are reused
         private val client = HttpPool.client.newBuilder()
             .cache(null)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
             .cookieJar(object : CookieJar {
                 override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
                     val now = System.currentTimeMillis()
                     for (c in cookies) {
                         val key = "${c.domain}|${c.path}|${c.name}"
-                        if (c.expiresAt < now) {
-                            this@Session.cookies.remove(key)
-                        } else {
-                            this@Session.cookies[key] = c
-                        }
+                        if (c.expiresAt < now) this@OkHttpTransport.cookies.remove(key)
+                        else this@OkHttpTransport.cookies[key] = c
                     }
                 }
 
                 override fun loadForRequest(url: HttpUrl): List<Cookie> {
                     val now = System.currentTimeMillis()
                     val result = ArrayList<Cookie>()
-                    val it = this@Session.cookies.entries.iterator()
+                    val it = this@OkHttpTransport.cookies.entries.iterator()
                     while (it.hasNext()) {
                         val c = it.next().value
-                        if (c.expiresAt < now) {
-                            it.remove()
-                        } else if (c.matches(url)) {
-                            result.add(c)
-                        }
+                        if (c.expiresAt < now) it.remove()
+                        else if (c.matches(url)) result.add(c)
                     }
                     return result
                 }
             })
             .build()
 
-        private fun rotateToken(json: JSONObject) {
-            val next = json.optString("app_token").trim()
-            if (next.isNotEmpty()) appToken = next
+        override fun getHomeHtml(): String {
+            val req = Request.Builder()
+                .url("$BASE_URL?p=home/index")
+                .cacheControl(CacheControl.FORCE_NETWORK)
+                .header("User-Agent", UA)
+                .header("Accept", "text/html,application/xhtml+xml")
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw IllegalStateException("eCourts HTTP ${resp.code}")
+                return resp.body?.string().orEmpty()
+            }
         }
 
-        private fun postAjax(path: String, fields: Map<String, String>): String {
+        override fun postAjax(path: String, fields: Map<String, String>, appToken: String): String {
             val body = FormBody.Builder().apply {
                 fields.forEach { (k, v) -> add(k, v) }
                 add("ajax_req", "true")
@@ -598,6 +752,7 @@ object EcourtsNativeApi {
                 .post(body)
                 .header("User-Agent", UA)
                 .header("Accept", "application/json, text/javascript, */*; q=0.01")
+                .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
                 .header("X-Requested-With", "XMLHttpRequest")
                 .header("Origin", ORIGIN)
                 .header("Referer", BASE_URL)
@@ -607,54 +762,98 @@ object EcourtsNativeApi {
             client.newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) throw IllegalStateException("eCourts HTTP ${resp.code}")
-                runCatching { rotateToken(JSONObject(raw)) }
                 return raw
             }
         }
 
-        private fun downloadCaptcha(divCaptcha: String): ByteArray {
-            val path = Regex("""securimage_show\.php\?[A-Za-z0-9_=-]+""").find(divCaptcha)?.value
+        override fun downloadCaptcha(pathOrFragment: String): ByteArray {
+            val match = extractCaptchaPath(pathOrFragment)
                 ?: "securimage_show.php?${System.currentTimeMillis()}"
             val req = Request.Builder()
-                .url("${BASE_URL}vendor/securimage/$path")
+                .url("${BASE_URL}vendor/securimage/$match")
                 .cacheControl(CacheControl.FORCE_NETWORK)
                 .header("User-Agent", UA)
+                .header("Accept", "image/png,image/webp,image/*,*/*;q=0.8")
                 .header("Referer", BASE_URL)
                 .build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) throw IllegalStateException("Captcha HTTP ${resp.code}")
-                return resp.body?.bytes() ?: ByteArray(0)
+                val bytes = resp.body?.bytes() ?: ByteArray(0)
+                if (bytes.size < 16) throw IllegalStateException("Empty captcha image received")
+                return bytes
             }
         }
 
-        fun reset() {
+        override fun clearCookies() {
             cookies.clear()
+        }
+    }
+
+    class Session internal constructor(private val transport: Transport = OkHttpTransport()) {
+        constructor() : this(OkHttpTransport())
+
+        @Volatile
+        var appToken: String = ""
+            internal set
+
+        private fun rotateTokenFromRaw(raw: String) {
+            runCatching {
+                val next = JSONObject(raw.trim()).optString("app_token").trim()
+                if (next.isNotEmpty()) appToken = next
+            }
+        }
+
+        private fun seedAndFetchCaptcha(): ByteArray {
+            transport.clearCookies()
+            appToken = ""
+            val html = transport.getHomeHtml()
+            appToken = extractAppToken(html)
+            if (appToken.isEmpty()) {
+                throw IllegalStateException("Could not get eCourts session token")
+            }
+            // Prefer AJAX getCaptcha for fresh token rotation; if it fails with "Invalid Request",
+            // fall back to the captcha URL already embedded on home/index!
+            val embeddedCap = extractCaptchaPath(html)
+            val raw = runCatching {
+                transport.postAjax("casestatus/getCaptcha", emptyMap(), appToken)
+            }.getOrNull()
+            if (raw != null) {
+                rotateTokenFromRaw(raw)
+                val json = runCatching { JSONObject(raw.trim()) }.getOrNull()
+                val err = json?.optString("errormsg").orEmpty().trim()
+                val div = json?.optString("div_captcha").orEmpty()
+                if (err.isEmpty() && div.isNotBlank()) {
+                    return transport.downloadCaptcha(div)
+                }
+                if (err.isNotEmpty() && !isInvalidRequestMessage(err)) {
+                    throw IllegalStateException(stripHtml(err))
+                }
+            }
+            if (!embeddedCap.isNullOrBlank()) {
+                return transport.downloadCaptcha(embeddedCap)
+            }
+            val errMsg = raw?.let { runCatching { stripHtml(JSONObject(it).optString("errormsg")) }.getOrNull() }
+                ?.takeIf { it.isNotBlank() }
+                ?: "eCourts captcha unavailable"
+            throw IllegalStateException(errMsg)
+        }
+
+        fun reset() {
+            transport.clearCookies()
             appToken = ""
         }
 
         suspend fun loadCaptcha(): ByteArray = withContext(Dispatchers.IO) {
-            reset()
-            val req = Request.Builder()
-                .url("$BASE_URL?p=home/index")
-                .cacheControl(CacheControl.FORCE_NETWORK)
-                .header("User-Agent", UA)
-                .build()
-            val html = client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) throw IllegalStateException("eCourts HTTP ${resp.code}")
-                resp.body?.string().orEmpty()
+            try {
+                seedAndFetchCaptcha()
+            } catch (e: Exception) {
+                if (isInvalidRequestMessage(e.message)) {
+                    // Auto-reset session once and re-seed home/index + getCaptcha
+                    seedAndFetchCaptcha()
+                } else {
+                    throw e
+                }
             }
-            appToken = Regex(
-                """id\s*=\s*['"]app_token['"][^>]*value\s*=\s*['"]([^'"]*)['"]""",
-                RegexOption.IGNORE_CASE
-            ).find(html)?.groupValues?.get(1)?.trim().orEmpty()
-            if (appToken.isEmpty()) throw IllegalStateException("Could not get eCourts session token")
-            val raw = postAjax("casestatus/getCaptcha", emptyMap())
-            val json = try {
-                JSONObject(raw.trim())
-            } catch (_: JSONException) {
-                throw IllegalStateException("Malformed eCourts captcha response")
-            }
-            downloadCaptcha(json.optString("div_captcha"))
         }
 
         suspend fun searchByCnr(rawCnr: String, captcha: String): EcourtsSearchOutcome =
@@ -662,15 +861,32 @@ object EcourtsNativeApi {
                 val cnr = validateCnr(rawCnr)
                 val cleanCaptcha = captcha.trim()
                 require(cleanCaptcha.isNotEmpty()) { "Enter captcha code" }
-                val raw = postAjax(
+
+                val raw = transport.postAjax(
                     "cnr_status/searchByCNR/",
-                    mapOf("cino" to cnr, "fcaptcha_code" to cleanCaptcha)
+                    mapOf("cino" to cnr, "fcaptcha_code" to cleanCaptcha),
+                    appToken
                 )
+                rotateTokenFromRaw(raw)
                 val (outcome, divCaptcha) = parseSearchJsonOutcome(raw)
+
+                // If eCourts replies "Invalid Request", auto-reset session ONCE and re-seed fresh captcha
+                if (isInvalidRequestMessage(outcome.errorMessage)) {
+                    val freshCaptcha = runCatching { seedAndFetchCaptcha() }.getOrNull()
+                    return@withContext EcourtsSearchOutcome(
+                        result = null,
+                        errorMessage = "Session expired (Invalid Request). Session reset — enter the new captcha and retry.",
+                        nextCaptcha = freshCaptcha,
+                        sessionWasReset = true
+                    )
+                }
+
                 val nextCap = if (!divCaptcha.isNullOrBlank()) {
-                    runCatching { downloadCaptcha(divCaptcha) }.getOrNull()
-                } else {
-                    null
+                    runCatching { transport.downloadCaptcha(divCaptcha) }.getOrNull()
+                } else null
+
+                if (outcome.result != null && !outcome.result.notFound && outcome.result.fullText.isNotBlank()) {
+                    DiskJsonCache.getInstance()?.put("ecourts_cnr:$cnr", raw)
                 }
                 outcome.copy(nextCaptcha = nextCap)
             }
