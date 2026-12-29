@@ -1,16 +1,19 @@
 package com.bharatinfohub.app.data
 
+import com.bharatinfohub.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.CacheControl
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.FormBody
 import okhttp3.HttpUrl
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 // ---------------- 5. All-India Live Daily Mandi Rates (data.gov.in AGMARKNET) ----------------
@@ -27,34 +30,91 @@ data class MandiRow(
     val modalPrice: Int
 )
 
+enum class MandiErrorKind {
+    RATE_LIMITED,
+    FORBIDDEN,
+    SERVER_ERROR,
+    HTTP_ERROR
+}
+
+class MandiApiException(
+    val kind: MandiErrorKind,
+    val httpCode: Int,
+    message: String
+) : IllegalStateException(message)
+
+data class MandiFetchResult(
+    val rows: List<MandiRow>,
+    val usingSampleKey: Boolean,
+    val districtFallbackUsed: Boolean = false,
+    val fromCache: Boolean = false
+)
+
 object MandiNativeApi {
     private const val RESOURCE_URL =
         "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
     private const val PUBLIC_SAMPLE_KEY =
         "579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b"
 
-    private val cache = TtlCache<List<MandiRow>>(30 * 60 * 1000L)
+    private val cache = TtlCache<List<MandiRow>>(30 * 60 * 1000L, maxEntries = 96)
+
+    val configuredApiKey: String
+        get() = BuildConfig.DATA_GOV_IN_API_KEY.trim()
+
+    val isUsingSampleKey: Boolean
+        get() = configuredApiKey.isEmpty()
+
+    private val effectiveApiKey: String
+        get() = configuredApiKey.ifEmpty { PUBLIC_SAMPLE_KEY }
+
+    fun mapHttpError(code: Int): MandiApiException = when {
+        code == 429 -> MandiApiException(
+            kind = MandiErrorKind.RATE_LIMITED,
+            httpCode = code,
+            message = "Mandi API rate limit reached (HTTP 429). Please wait and retry."
+        )
+        code == 403 || code == 401 -> MandiApiException(
+            kind = MandiErrorKind.FORBIDDEN,
+            httpCode = code,
+            message = "Mandi API access denied (HTTP $code). Check your data.gov.in API key."
+        )
+        code in 500..599 -> MandiApiException(
+            kind = MandiErrorKind.SERVER_ERROR,
+            httpCode = code,
+            message = "Mandi server temporarily unavailable (HTTP $code). Please retry shortly."
+        )
+        else -> MandiApiException(
+            kind = MandiErrorKind.HTTP_ERROR,
+            httpCode = code,
+            message = "Mandi HTTP $code"
+        )
+    }
 
     fun parsePrice(value: Any?): Int = when (value) {
         is Number -> value.toInt()
-        is String -> value.trim().toDoubleOrNull()?.toInt() ?: 0
+        is String -> value.trim().replace(",", "").toDoubleOrNull()?.toInt() ?: 0
         else -> 0
     }
 
     fun parseResponse(jsonText: String): List<MandiRow> {
-        val json = JSONObject(jsonText)
+        if (jsonText.isBlank()) return emptyList()
+        val json = try {
+            JSONObject(jsonText.trim())
+        } catch (_: JSONException) {
+            throw IllegalStateException("Malformed response from Mandi API")
+        }
         val arr = json.optJSONArray("records") ?: JSONArray()
         val out = ArrayList<MandiRow>(arr.length())
         for (i in 0 until arr.length()) {
-            val r = arr.getJSONObject(i)
+            val r = arr.optJSONObject(i) ?: continue
             out.add(
                 MandiRow(
-                    state = r.optString("state"),
-                    district = r.optString("district"),
-                    market = r.optString("market"),
-                    commodity = r.optString("commodity"),
-                    variety = r.optString("variety"),
-                    arrivalDate = r.optString("arrival_date"),
+                    state = r.optString("state").trim(),
+                    district = r.optString("district").trim(),
+                    market = r.optString("market").trim(),
+                    commodity = r.optString("commodity").trim(),
+                    variety = r.optString("variety").trim(),
+                    arrivalDate = r.optString("arrival_date").trim(),
                     minPrice = parsePrice(r.opt("min_price")),
                     maxPrice = parsePrice(r.opt("max_price")),
                     modalPrice = parsePrice(r.opt("modal_price"))
@@ -64,39 +124,88 @@ object MandiNativeApi {
         return out
     }
 
-    suspend fun fetchRates(
-        stateEn: String,
-        district: String = "",
-        commodity: String = ""
-    ): List<MandiRow> = withContext(Dispatchers.IO) {
-        val cleanState = stateEn.replace(Regex("\\s*\\(.*?\\)\\s*"), "").trim()
-        val mappedState = if (cleanState.equals("Delhi", ignoreCase = true)) "NCT of Delhi" else cleanState
-        val key = "${mappedState.lowercase()}|${district.trim().lowercase()}|${commodity.trim().lowercase()}"
-        cache.get(key)?.let { return@withContext it }
-
+    private suspend fun fetchSingle(
+        mappedState: String,
+        district: String,
+        commodity: String,
+        forceRefresh: Boolean,
+        allowStaleOffline: Boolean
+    ): ApiResult<List<MandiRow>> = withContext(Dispatchers.IO) {
+        val cleanDist = normalizeGeoName(district)
+        val cleanComm = commodity.trim()
+        val key = "${mappedState.lowercase()}|${cleanDist.lowercase()}|${cleanComm.lowercase()}"
+        if (!forceRefresh) {
+            cache.getWithMeta(key, allowStale = allowStaleOffline)?.let {
+                return@withContext ApiResult(it.value, fromCache = it.isStale)
+            }
+        }
+        val limit = if (isUsingSampleKey) 10 else 50
         val sb = StringBuilder(RESOURCE_URL)
-            .append("?api-key=").append(URLEncoder.encode(PUBLIC_SAMPLE_KEY, "UTF-8"))
-            .append("&format=json&limit=10")
+            .append("?api-key=").append(URLEncoder.encode(effectiveApiKey, "UTF-8"))
+            .append("&format=json&limit=").append(limit)
         if (mappedState.isNotBlank()) {
             sb.append("&filters%5Bstate.keyword%5D=").append(URLEncoder.encode(mappedState, "UTF-8"))
         }
-        if (district.isNotBlank()) {
-            sb.append("&filters%5Bdistrict%5D=").append(URLEncoder.encode(district.trim(), "UTF-8"))
+        if (cleanDist.isNotBlank()) {
+            sb.append("&filters%5Bdistrict%5D=").append(URLEncoder.encode(cleanDist, "UTF-8"))
         }
-        if (commodity.isNotBlank()) {
-            sb.append("&filters%5Bcommodity%5D=").append(URLEncoder.encode(commodity.trim(), "UTF-8"))
+        if (cleanComm.isNotBlank()) {
+            sb.append("&filters%5Bcommodity%5D=").append(URLEncoder.encode(cleanComm, "UTF-8"))
         }
-        val req = Request.Builder()
+        val reqBuilder = Request.Builder()
             .url(sb.toString())
             .header("Accept", "application/json")
             .header("User-Agent", "BharatInfoHub/1.0")
-            .build()
-        val body = HttpPool.client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw IllegalStateException("Mandi HTTP ${resp.code}")
-            resp.body?.string().orEmpty()
+        val req = HttpPool.applyCachePolicy(reqBuilder, forceRefresh, preferCache = allowStaleOffline).build()
+        val body = try {
+            HttpPool.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw mapHttpError(resp.code)
+                resp.body?.string().orEmpty()
+            }
+        } catch (e: Exception) {
+            cache.getWithMeta(key, allowStale = true)?.let {
+                return@withContext ApiResult(it.value, fromCache = true)
+            }
+            throw e
         }
-        parseResponse(body).also { if (it.isNotEmpty()) cache.put(key, it) }
+        val parsed = parseResponse(body)
+        if (parsed.isNotEmpty()) cache.put(key, parsed)
+        ApiResult(parsed, fromCache = allowStaleOffline && parsed.isNotEmpty())
     }
+
+    suspend fun fetchRatesDetailed(
+        stateEn: String,
+        district: String = "",
+        commodity: String = "",
+        forceRefresh: Boolean = false,
+        allowStaleOffline: Boolean = false
+    ): MandiFetchResult {
+        val cleanState = normalizeGeoName(stateEn)
+        val mappedState = if (cleanState.equals("Delhi", ignoreCase = true)) "NCT of Delhi" else cleanState
+        val primary = fetchSingle(mappedState, district, commodity, forceRefresh, allowStaleOffline)
+        if (primary.data.isNotEmpty() || district.isBlank()) {
+            return MandiFetchResult(
+                rows = primary.data,
+                usingSampleKey = isUsingSampleKey,
+                districtFallbackUsed = false,
+                fromCache = primary.fromCache
+            )
+        }
+        val wide = fetchSingle(mappedState, "", commodity, forceRefresh, allowStaleOffline)
+        return MandiFetchResult(
+            rows = wide.data,
+            usingSampleKey = isUsingSampleKey,
+            districtFallbackUsed = wide.data.isNotEmpty(),
+            fromCache = wide.fromCache
+        )
+    }
+
+    suspend fun fetchRates(
+        stateEn: String,
+        district: String = "",
+        commodity: String = "",
+        forceRefresh: Boolean = false
+    ): List<MandiRow> = fetchRatesDetailed(stateEn, district, commodity, forceRefresh).rows
 }
 
 // ---------------- 6. All-India Native NCERT Textbooks Catalog ----------------
@@ -110,6 +219,14 @@ data class NcertBookItem(
     val startChapter: Int,
     val endChapter: Int
 ) {
+    val hasPrelims: Boolean get() = startChapter == 0
+    val chapterRange: IntRange
+        get() = if (endChapter <= 0 || endChapter < maxOf(1, startChapter)) {
+            IntRange.EMPTY
+        } else {
+            maxOf(1, startChapter)..endChapter
+        }
+
     val prelimsPdfUrl: String get() = "https://ncert.nic.in/textbook/pdf/${bookCode}ps.pdf"
     fun chapterPdfUrl(chapter: Int): String =
         "https://ncert.nic.in/textbook/pdf/${bookCode}${chapter.toString().padStart(2, '0')}.pdf"
@@ -119,7 +236,7 @@ object NcertNativeApi {
     private const val PORTAL_URL = "https://ncert.nic.in/textbook.php"
     private const val UA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
-    private val cache = TtlCache<List<NcertBookItem>>(24 * 60 * 60 * 1000L)
+    private val cache = TtlCache<List<NcertBookItem>>(24 * 60 * 60 * 1000L, maxEntries = 8)
 
     private val classLabels = mapOf(
         1 to "Class 1", 2 to "Class 2", 3 to "Class 3", 4 to "Class 4",
@@ -128,12 +245,81 @@ object NcertNativeApi {
         13 to "Class 11 & 12", 14 to "Vocational"
     )
 
-    private fun stripJsComments(js: String): String {
-        val noBlock = Regex("""/\*[\s\S]*?\*/""").replace(js, "")
-        return noBlock.lines().joinToString("\n") { line ->
-            val idx = line.indexOf("//")
-            if (idx >= 0 && !line.contains("://")) line.substring(0, idx) else line
+    fun classLabelFor(classValue: Int): String = classLabels[classValue] ?: "Class $classValue"
+
+    /**
+     * State-machine JS comment stripper that preserves single/double-quoted string literals
+     * (including URLs like "https://..." or strings containing "//" or "/*").
+     */
+    fun stripJsComments(js: String): String {
+        val out = StringBuilder(js.length)
+        var i = 0
+        val n = js.length
+        var inSingle = false
+        var inDouble = false
+        var inLineComment = false
+        var inBlockComment = false
+        var escaped = false
+
+        while (i < n) {
+            val c = js[i]
+            val next = if (i + 1 < n) js[i + 1] else '\u0000'
+            when {
+                inLineComment -> {
+                    if (c == '\n') {
+                        inLineComment = false
+                        out.append(c)
+                    }
+                }
+                inBlockComment -> {
+                    if (c == '*' && next == '/') {
+                        inBlockComment = false
+                        i++
+                    } else if (c == '\n') {
+                        out.append(c)
+                    }
+                }
+                inSingle -> {
+                    out.append(c)
+                    if (escaped) {
+                        escaped = false
+                    } else if (c == '\\') {
+                        escaped = true
+                    } else if (c == '\'') {
+                        inSingle = false
+                    }
+                }
+                inDouble -> {
+                    out.append(c)
+                    if (escaped) {
+                        escaped = false
+                    } else if (c == '\\') {
+                        escaped = true
+                    } else if (c == '"') {
+                        inDouble = false
+                    }
+                }
+                c == '/' && next == '/' -> {
+                    inLineComment = true
+                    i++
+                }
+                c == '/' && next == '*' -> {
+                    inBlockComment = true
+                    i++
+                }
+                c == '\'' -> {
+                    inSingle = true
+                    out.append(c)
+                }
+                c == '"' -> {
+                    inDouble = true
+                    out.append(c)
+                }
+                else -> out.append(c)
+            }
+            i++
         }
+        return out.toString()
     }
 
     fun parseCatalog(html: String): List<NcertBookItem> {
@@ -146,7 +332,9 @@ object NcertNativeApi {
             """if\s*\(\s*\(document\.test\.tclass\.value\s*==\s*(\d+)\)\s*&&\s*\(document\.test\.tsubject\.options\[sind\]\.text\s*==\s*"([^"]+)"\)\s*\)"""
         )
         val textRe = Regex("""document\.test\.tbook\.options\[(\d+)\]\.text\s*=\s*"([^"]*)"""")
-        val valueRe = Regex("""document\.test\.tbook\.options\[(\d+)\]\.value\s*=\s*"textbook\.php\?([a-zA-Z0-9]+)=(\d+)-(\d+)"""")
+        val valueRe = Regex(
+            """document\.test\.tbook\.options\[(\d+)\]\.value\s*=\s*"textbook\.php\?([a-zA-Z0-9]+)=(\d+)-(\d+)""""
+        )
 
         val matches = condRe.findAll(cleanJs).toList()
         val books = mutableListOf<NcertBookItem>()
@@ -175,7 +363,7 @@ object NcertNativeApi {
                 books.add(
                     NcertBookItem(
                         classValue = classVal,
-                        classLabel = classLabels[classVal] ?: "Class $classVal",
+                        classLabel = classLabelFor(classVal),
                         subject = subject,
                         title = title,
                         bookCode = code,
@@ -188,19 +376,38 @@ object NcertNativeApi {
         return books.distinctBy { "${it.classValue}|${it.subject}|${it.bookCode}" }
     }
 
-    suspend fun fetchCatalog(): List<NcertBookItem> = withContext(Dispatchers.IO) {
-        cache.get("all")?.let { return@withContext it }
-        val req = Request.Builder()
+    suspend fun fetchCatalogDetailed(
+        forceRefresh: Boolean = false,
+        allowStaleOffline: Boolean = false
+    ): ApiResult<List<NcertBookItem>> = withContext(Dispatchers.IO) {
+        if (!forceRefresh) {
+            cache.getWithMeta("all", allowStale = allowStaleOffline)?.let {
+                return@withContext ApiResult(it.value, fromCache = it.isStale)
+            }
+        }
+        val reqBuilder = Request.Builder()
             .url(PORTAL_URL)
             .header("User-Agent", UA)
             .header("Accept", "text/html,application/xhtml+xml")
-            .build()
-        val html = HttpPool.client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw IllegalStateException("NCERT HTTP ${resp.code}")
-            resp.body?.string().orEmpty()
+        val req = HttpPool.applyCachePolicy(reqBuilder, forceRefresh, preferCache = allowStaleOffline).build()
+        val html = try {
+            HttpPool.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw IllegalStateException("NCERT HTTP ${resp.code}")
+                resp.body?.string().orEmpty()
+            }
+        } catch (e: Exception) {
+            cache.getWithMeta("all", allowStale = true)?.let {
+                return@withContext ApiResult(it.value, fromCache = true)
+            }
+            throw e
         }
-        parseCatalog(html).also { if (it.isNotEmpty()) cache.put("all", it) }
+        val parsed = parseCatalog(html)
+        if (parsed.isNotEmpty()) cache.put("all", parsed)
+        ApiResult(parsed, fromCache = allowStaleOffline && parsed.isNotEmpty())
     }
+
+    suspend fun fetchCatalog(forceRefresh: Boolean = false): List<NcertBookItem> =
+        fetchCatalogDetailed(forceRefresh).data
 }
 
 // ---------------- 7. All-India Native eCourts CNR Lookup ----------------
@@ -211,6 +418,12 @@ data class EcourtsResult(
     val notFound: Boolean = false
 )
 
+data class EcourtsSearchOutcome(
+    val result: EcourtsResult? = null,
+    val errorMessage: String? = null,
+    val nextCaptcha: ByteArray? = null
+)
+
 object EcourtsNativeApi {
     private const val BASE_URL = "https://services.ecourts.gov.in/ecourtindia_v6/"
     private const val ORIGIN = "https://services.ecourts.gov.in"
@@ -218,16 +431,53 @@ object EcourtsNativeApi {
     private const val UA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
 
+    private val numericEntityRe = Regex("&#(\\d+);")
+    private val hexEntityRe = Regex("&#[xX]([0-9a-fA-F]+);")
+
     fun normalizeCnr(input: String): String =
         input.uppercase().replace(Regex("[^A-Z0-9]"), "")
 
-    private fun decodeEntities(s: String): String = s
-        .replace("&nbsp;", " ")
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
+    fun isValidCnr(input: String): Boolean =
+        normalizeCnr(input).matches(Regex("^[A-Z0-9]{16}$"))
+
+    fun validateCnr(rawCnr: String): String {
+        val cnr = normalizeCnr(rawCnr)
+        require(cnr.length == 16 && cnr.matches(Regex("^[A-Z0-9]{16}$"))) {
+            "Enter a valid 16-character CNR number"
+        }
+        return cnr
+    }
+
+    fun decodeEntities(s: String): String {
+        val named = s
+            .replace("&nbsp;", " ")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&apos;", "'")
+            .replace("&#39;", "'")
+            .replace("&ndash;", "–")
+            .replace("&mdash;", "—")
+            .replace("&lsquo;", "‘")
+            .replace("&rsquo;", "’")
+            .replace("&ldquo;", "“")
+            .replace("&rdquo;", "”")
+        val afterHex = hexEntityRe.replace(named) { m ->
+            val cp = m.groupValues[1].toIntOrNull(16)
+            codePointToString(cp) ?: m.value
+        }
+        val afterDec = numericEntityRe.replace(afterHex) { m ->
+            val cp = m.groupValues[1].toIntOrNull(10)
+            codePointToString(cp) ?: m.value
+        }
+        return afterDec.replace("&amp;", "&")
+    }
+
+    private fun codePointToString(cp: Int?): String? {
+        if (cp == null || cp < 0 || cp > Character.MAX_CODE_POINT) return null
+        if (cp in 0xD800..0xDFFF) return null
+        return String(Character.toChars(cp))
+    }
 
     private fun stripHtml(raw: String): String =
         decodeEntities(
@@ -274,22 +524,60 @@ object EcourtsNativeApi {
         return EcourtsResult(pairs, lines, false)
     }
 
+    /** Parses an eCourts AJAX search JSON payload, preserving fresh captcha even on errors. */
+    fun parseSearchJsonOutcome(rawJson: String): Pair<EcourtsSearchOutcome, String?> {
+        val json = try {
+            JSONObject(rawJson.trim())
+        } catch (_: JSONException) {
+            return EcourtsSearchOutcome(errorMessage = "Malformed response from eCourts") to null
+        }
+        val divCaptcha = json.optString("div_captcha").trim().takeIf { it.isNotEmpty() }
+        val err = json.optString("errormsg").trim()
+        if (err.isNotEmpty()) {
+            return EcourtsSearchOutcome(errorMessage = stripHtml(err)) to divCaptcha
+        }
+        val html = json.optString("casetype_list").ifBlank { json.optString("historytable") }
+        return EcourtsSearchOutcome(result = parseCaseHtml(html)) to divCaptcha
+    }
+
     class Session {
-        private val cookies = mutableListOf<Cookie>()
+        private val cookies = ConcurrentHashMap<String, Cookie>()
+
+        @Volatile
         private var appToken: String = ""
 
-        private val client = OkHttpClient.Builder()
+        // Derive from shared HttpPool so connection pool & dispatcher are reused
+        private val client = HttpPool.client.newBuilder()
+            .cache(null)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
             .cookieJar(object : CookieJar {
                 override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+                    val now = System.currentTimeMillis()
                     for (c in cookies) {
-                        this@Session.cookies.removeAll { it.name == c.name && it.domain == c.domain }
-                        this@Session.cookies.add(c)
+                        val key = "${c.domain}|${c.path}|${c.name}"
+                        if (c.expiresAt < now) {
+                            this@Session.cookies.remove(key)
+                        } else {
+                            this@Session.cookies[key] = c
+                        }
                     }
                 }
-                override fun loadForRequest(url: HttpUrl): List<Cookie> =
-                    this@Session.cookies.filter { it.matches(url) }
+
+                override fun loadForRequest(url: HttpUrl): List<Cookie> {
+                    val now = System.currentTimeMillis()
+                    val result = ArrayList<Cookie>()
+                    val it = this@Session.cookies.entries.iterator()
+                    while (it.hasNext()) {
+                        val c = it.next().value
+                        if (c.expiresAt < now) {
+                            it.remove()
+                        } else if (c.matches(url)) {
+                            result.add(c)
+                        }
+                    }
+                    return result
+                }
             })
             .build()
 
@@ -298,7 +586,7 @@ object EcourtsNativeApi {
             if (next.isNotEmpty()) appToken = next
         }
 
-        private fun postAjax(path: String, fields: Map<String, String>): JSONObject {
+        private fun postAjax(path: String, fields: Map<String, String>): String {
             val body = FormBody.Builder().apply {
                 fields.forEach { (k, v) -> add(k, v) }
                 add("ajax_req", "true")
@@ -306,6 +594,7 @@ object EcourtsNativeApi {
             }.build()
             val req = Request.Builder()
                 .url("$BASE_URL?p=$path")
+                .cacheControl(CacheControl.FORCE_NETWORK)
                 .post(body)
                 .header("User-Agent", UA)
                 .header("Accept", "application/json, text/javascript, */*; q=0.01")
@@ -318,7 +607,8 @@ object EcourtsNativeApi {
             client.newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) throw IllegalStateException("eCourts HTTP ${resp.code}")
-                return JSONObject(raw).also { rotateToken(it) }
+                runCatching { rotateToken(JSONObject(raw)) }
+                return raw
             }
         }
 
@@ -327,6 +617,7 @@ object EcourtsNativeApi {
                 ?: "securimage_show.php?${System.currentTimeMillis()}"
             val req = Request.Builder()
                 .url("${BASE_URL}vendor/securimage/$path")
+                .cacheControl(CacheControl.FORCE_NETWORK)
                 .header("User-Agent", UA)
                 .header("Referer", BASE_URL)
                 .build()
@@ -336,11 +627,16 @@ object EcourtsNativeApi {
             }
         }
 
-        suspend fun loadCaptcha(): ByteArray = withContext(Dispatchers.IO) {
+        fun reset() {
             cookies.clear()
             appToken = ""
+        }
+
+        suspend fun loadCaptcha(): ByteArray = withContext(Dispatchers.IO) {
+            reset()
             val req = Request.Builder()
                 .url("$BASE_URL?p=home/index")
+                .cacheControl(CacheControl.FORCE_NETWORK)
                 .header("User-Agent", UA)
                 .build()
             val html = client.newCall(req).execute().use { resp ->
@@ -352,27 +648,31 @@ object EcourtsNativeApi {
                 RegexOption.IGNORE_CASE
             ).find(html)?.groupValues?.get(1)?.trim().orEmpty()
             if (appToken.isEmpty()) throw IllegalStateException("Could not get eCourts session token")
-            val json = postAjax("casestatus/getCaptcha", emptyMap())
+            val raw = postAjax("casestatus/getCaptcha", emptyMap())
+            val json = try {
+                JSONObject(raw.trim())
+            } catch (_: JSONException) {
+                throw IllegalStateException("Malformed eCourts captcha response")
+            }
             downloadCaptcha(json.optString("div_captcha"))
         }
 
-        suspend fun searchByCnr(rawCnr: String, captcha: String): Pair<EcourtsResult, ByteArray?> =
+        suspend fun searchByCnr(rawCnr: String, captcha: String): EcourtsSearchOutcome =
             withContext(Dispatchers.IO) {
-                val cnr = normalizeCnr(rawCnr)
-                require(cnr.length == 16) { "Enter a valid 16-character CNR number" }
-                require(captcha.trim().isNotEmpty()) { "Enter captcha code" }
-                val json = postAjax(
+                val cnr = validateCnr(rawCnr)
+                val cleanCaptcha = captcha.trim()
+                require(cleanCaptcha.isNotEmpty()) { "Enter captcha code" }
+                val raw = postAjax(
                     "cnr_status/searchByCNR/",
-                    mapOf("cino" to cnr, "fcaptcha_code" to captcha.trim())
+                    mapOf("cino" to cnr, "fcaptcha_code" to cleanCaptcha)
                 )
-                val nextCap = runCatching {
-                    val div = json.optString("div_captcha")
-                    if (div.isNotBlank()) downloadCaptcha(div) else null
-                }.getOrNull()
-                val err = json.optString("errormsg").trim()
-                if (err.isNotEmpty()) throw IllegalStateException(stripHtml(err))
-                val html = json.optString("casetype_list").ifBlank { json.optString("historytable") }
-                parseCaseHtml(html) to nextCap
+                val (outcome, divCaptcha) = parseSearchJsonOutcome(raw)
+                val nextCap = if (!divCaptcha.isNullOrBlank()) {
+                    runCatching { downloadCaptcha(divCaptcha) }.getOrNull()
+                } else {
+                    null
+                }
+                outcome.copy(nextCaptcha = nextCap)
             }
     }
 }
