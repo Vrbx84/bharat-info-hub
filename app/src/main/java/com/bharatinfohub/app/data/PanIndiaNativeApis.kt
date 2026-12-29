@@ -249,7 +249,7 @@ object NcertNativeApi {
 
     /**
      * State-machine JS comment stripper that preserves single/double-quoted string literals
-     * (including URLs like "https://..." or strings containing "//" or "/*").
+     * (including URLs with double slashes or comment-like tokens inside quotes).
      */
     fun stripJsComments(js: String): String {
         val out = StringBuilder(js.length)
