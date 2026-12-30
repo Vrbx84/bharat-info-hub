@@ -14,6 +14,7 @@ import com.bharatinfohub.app.BharatInfoHubApp
 import com.bharatinfohub.app.R
 import com.bharatinfohub.app.data.EcourtsNativeApi
 import com.bharatinfohub.app.data.EducationBoard
+import com.bharatinfohub.app.data.EducationSearch
 import com.bharatinfohub.app.data.FavoriteEntry
 import com.bharatinfohub.app.data.GeoRepository
 import com.bharatinfohub.app.data.GovtScheme
@@ -26,6 +27,7 @@ import com.bharatinfohub.app.data.NcertBookItem
 import com.bharatinfohub.app.data.NcertNativeApi
 import com.bharatinfohub.app.data.OfflineDataRepository
 import com.bharatinfohub.app.data.OfflinePincodeDb
+import com.bharatinfohub.app.data.OfflineGuideItem
 import com.bharatinfohub.app.data.PostOfficeItem
 import com.bharatinfohub.app.data.PostalPinApi
 import com.bharatinfohub.app.data.SchemeSearch
@@ -400,6 +402,21 @@ class MainViewModel(
                 query = "",
                 error = null,
                 vaadError = null,
+                vaadLoading = false,
+                vaadDistricts = emptyList(),
+                vaadTehsils = emptyList(),
+                vaadParganas = emptyList(),
+                vaadVillages = emptyList(),
+                vaadMandals = emptyList(),
+                vaadCourts = emptyList(),
+                vaadYears = emptyList(),
+                vaadDistrict = null,
+                vaadTehsil = null,
+                vaadPargana = null,
+                vaadVillage = null,
+                vaadMandal = null,
+                vaadCourt = null,
+                vaadYear = VaadOption("0", "All Years"),
                 loading = false
             )
         }
@@ -618,6 +635,8 @@ class MainViewModel(
             it.copy(
                 upTehsilsLoading = true,
                 upTehsilsError = null,
+                upTehsilsAttempt = 1,
+                upTehsilsMaxAttempts = 4,
                 upTehsils = if (forceRefresh) emptyList() else it.upTehsils,
                 upTehsil = null,
                 upVillages = emptyList(),
@@ -630,7 +649,10 @@ class MainViewModel(
                 val list = UpBhulekhNativeApi.tehsils(
                     districtCode = dist.code,
                     forceRefresh = forceRefresh,
-                    allowStaleOffline = !forceRefresh && !_uiState.value.isOnline
+                    allowStaleOffline = !forceRefresh && !_uiState.value.isOnline,
+                    onAttempt = { attempt, total ->
+                        _uiState.update { it.copy(upTehsilsAttempt = attempt, upTehsilsMaxAttempts = total) }
+                    }
                 )
                 val first = list.firstOrNull()
                 _uiState.update {
@@ -638,7 +660,8 @@ class MainViewModel(
                         upTehsils = list,
                         upTehsil = first,
                         upTehsilsLoading = false,
-                        upTehsilsError = null
+                        upTehsilsError = null,
+                        upTehsilsAttempt = 0
                     )
                 }
                 if (first != null) loadUpVillages(forceRefresh = forceRefresh)
@@ -652,7 +675,8 @@ class MainViewModel(
                         upVillages = emptyList(),
                         upVillage = null,
                         upTehsilsLoading = false,
-                        upTehsilsError = e.message ?: "Request failed"
+                        upTehsilsError = e.message ?: "Request failed",
+                        upTehsilsAttempt = 0
                     )
                 }
             }
@@ -664,7 +688,14 @@ class MainViewModel(
         val teh = _uiState.value.upTehsil ?: return
         upVillagesJob?.cancel()
         _uiState.update {
-            it.copy(upVillagesLoading = true, upVillagesError = null, upVillages = emptyList(), upVillage = null)
+            it.copy(
+                upVillagesLoading = true,
+                upVillagesError = null,
+                upVillagesAttempt = 1,
+                upVillagesMaxAttempts = 4,
+                upVillages = emptyList(),
+                upVillage = null
+            )
         }
         upVillagesJob = viewModelScope.launch {
             try {
@@ -672,14 +703,18 @@ class MainViewModel(
                     districtCode = dist.code,
                     tehsilCode = teh.code,
                     forceRefresh = forceRefresh,
-                    allowStaleOffline = !forceRefresh && !_uiState.value.isOnline
+                    allowStaleOffline = !forceRefresh && !_uiState.value.isOnline,
+                    onAttempt = { attempt, total ->
+                        _uiState.update { it.copy(upVillagesAttempt = attempt, upVillagesMaxAttempts = total) }
+                    }
                 )
                 _uiState.update {
                     it.copy(
                         upVillages = list,
                         upVillage = list.firstOrNull(),
                         upVillagesLoading = false,
-                        upVillagesError = null
+                        upVillagesError = null,
+                        upVillagesAttempt = 0
                     )
                 }
             } catch (e: CancellationException) {
@@ -690,7 +725,8 @@ class MainViewModel(
                         upVillages = emptyList(),
                         upVillage = null,
                         upVillagesLoading = false,
-                        upVillagesError = e.message ?: "Request failed"
+                        upVillagesError = e.message ?: "Request failed",
+                        upVillagesAttempt = 0
                     )
                 }
             }
@@ -710,9 +746,11 @@ class MainViewModel(
                 nonUpBlocks = emptyList(),
                 nonUpBlock = null,
                 nonUpVillage = null,
-                nonUpMatchScope = LocalityMatchScope.NONE
+                nonUpMatchScope = LocalityMatchScope.NONE,
+                nonUpLocGeneration = _uiState.value.nonUpLocGeneration + 1
             )
         }
+        val currentGen = _uiState.value.nonUpLocGeneration
         nonUpLocalitiesJob = viewModelScope.launch {
             try {
                 val res = PostalPinApi.localitiesForDistrictDetailed(
@@ -721,6 +759,7 @@ class MainViewModel(
                     forceRefresh = forceRefresh,
                     allowStaleOffline = !forceRefresh
                 )
+                if (currentGen != _uiState.value.nonUpLocGeneration) return@launch
                 val blocks = res.items.map { PostalPinApi.groupLabel(it) }.distinct().sorted()
                 val firstBlock = blocks.firstOrNull()
                 val firstVillage = res.items.firstOrNull { PostalPinApi.groupLabel(it) == firstBlock }
@@ -741,6 +780,7 @@ class MainViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (currentGen != _uiState.value.nonUpLocGeneration) return@launch
                 _uiState.update {
                     it.copy(nonUpLocLoading = false, nonUpError = e.message ?: "Failed to load localities")
                 }
@@ -825,8 +865,17 @@ class MainViewModel(
     private fun ensureVaadListsLoaded() {
         val s = _uiState.value
         when (s.vaadMode) {
-            UpVaadApi.MODE_GATA -> if (s.vaadDistricts.isEmpty() && !s.vaadLoading) loadVaadGataDistricts()
-            UpVaadApi.MODE_PARTY -> if (s.vaadMandals.isEmpty() && !s.vaadLoading) loadVaadPartyMandals()
+            UpVaadApi.MODE_GATA -> {
+                _uiState.update { it.copy(vaadLoading = true, vaadError = null) }
+                loadVaadGataDistricts()
+            }
+            UpVaadApi.MODE_PARTY -> {
+                _uiState.update { it.copy(vaadLoading = true, vaadError = null) }
+                loadVaadPartyMandals()
+            }
+            else -> {
+                _uiState.update { it.copy(vaadLoading = false, vaadError = null) }
+            }
         }
     }
 
@@ -1350,11 +1399,90 @@ class MainViewModel(
             }
 
             SearchCat.EDU -> {
-                if (s.selectedBoard.isNcert) {
-                    loadNcertCatalog(forceRefresh = forceRefresh)
+                val s = _uiState.value
+                val q = s.query.trim()
+                _uiState.update { it.copy(error = null, loading = true) }
+                searchJob = viewModelScope.launch {
+                    try {
+                        if (s.selectedBoard.isNcert) {
+                            // NCERT book search
+                            val ncertRes = EducationSearch.searchNcert(s.ncertCatalog, q, s.isHindi)
+                            if (ncertRes.books.isEmpty()) {
+                                _uiState.update {
+                                    it.copy(
+                                        loading = false,
+                                        error = UiError.Text(app.getString(R.string.edu_no_matching_book, q))
+                                    )
+                                }
+                            } else {
+                                _uiState.update {
+                                    it.copy(
+                                        loading = false,
+                                        ncertCatalog = ncertRes.books,
+                                        error = null
+                                    )
+                                }
+                            }
+                        } else {
+                            // Board/Exam search or Roll Number validation
+                            val guides = s.offlineGuides?.schemesById.orEmpty()
+                            val boardRes = EducationSearch.searchBoards(q, StatePortals.educationBoards, guides, s.isHindi)
+                            
+                            if (boardRes.boards.isNotEmpty()) {
+                                // Found matching board(s) - switch to top match
+                                val topMatch = boardRes.boards.first()
+                                _uiState.update {
+                                    it.copy(
+                                        loading = false,
+                                        selectedBoard = topMatch.board,
+                                        error = null
+                                    )
+                                }
+                            } else if (EducationSearch.looksLikeRollNumber(q)) {
+                                // Validate roll number format
+                                val detectedBoard = EducationSearch.detectBoardFromQuery(q) ?: "ncert"
+                                val validation = EducationSearch.validateRollNumber(detectedBoard, q)
+                                _uiState.update {
+                                    it.copy(
+                                        loading = false,
+                                        error = if (validation.isValid) {
+                                            UiError.Text(app.getString(R.string.edu_valid_roll_format, validation.boardId ?: detectedBoard, validation.message))
+                                        } else {
+                                            UiError.Text(validation.message)
+                                        }
+                                    )
+                                }
+                                if (validation.isValid) {
+                                    viewModelScope.launch { prefsStore.addRecentSearch(q) }
+                                }
+                            } else if (q.isEmpty()) {
+                                _uiState.update {
+                                    it.copy(
+                                        loading = false,
+                                        error = UiError.Text(app.getString(R.string.edu_enter_book_board_roll))
+                                    )
+                                }
+                            } else {
+                                _uiState.update {
+                                    it.copy(
+                                        loading = false,
+                                        error = UiError.Text(app.getString(R.string.edu_no_roll_or_board))
+                                    )
+                                }
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        _uiState.update {
+                            it.copy(
+                                loading = false,
+                                error = e.message?.let { m -> UiError.Text(m) }
+                                    ?: UiError.Res(R.string.error_lookup_failed)
+                            )
+                        }
+                    }
                 }
-                // Non-NCERT boards display their rich native OfflineGuideCard right below!
-                // Never redirect blindly on Search.
             }
 
             SearchCat.COURT -> {

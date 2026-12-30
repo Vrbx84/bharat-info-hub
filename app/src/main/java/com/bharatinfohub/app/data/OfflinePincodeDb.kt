@@ -197,11 +197,28 @@ object OfflinePincodeDb {
         if (!ensureReady()) return@withContext LocalityFilterResult(emptyList(), LocalityMatchScope.NONE)
         val db = dbRef ?: return@withContext LocalityFilterResult(emptyList(), LocalityMatchScope.NONE)
 
-        // Find exact state row id
-        val stateId = db.rawQuery(
+        // Find state row id: exact match first, then normAlnum fallback so
+        // "Dadra and Nagar Haveli and Daman and Diu (UT)" matches DB "Dadra & Nagar Haveli",
+        // "Lahaul and Spiti" matches "Lahaul & Spiti", "(UT)/(NCT)" suffixes ignored.
+        val stateId: Int? = db.rawQuery(
             "SELECT id FROM states WHERE name = ? COLLATE NOCASE LIMIT 1",
             arrayOf(stateEntry.nameEn)
         ).use { c -> if (c.moveToFirst()) c.getInt(0) else null }
+            ?: run {
+                val targetNorm = GeoRepository.normAlnum(stateEntry.nameEn)
+                if (targetNorm.isBlank()) null
+                else db.rawQuery(
+                    "SELECT id, name FROM states",
+                    emptyArray()
+                ).use { c ->
+                    var found: Int? = null
+                    while (c.moveToNext() && found == null) {
+                        val sName = c.getString(1).orEmpty()
+                        if (GeoRepository.normAlnum(sName) == targetNorm) found = c.getInt(0)
+                    }
+                    found
+                }
+            }
             ?: return@withContext LocalityFilterResult(emptyList(), LocalityMatchScope.NONE)
 
         val candidates = GeoRepository.aliasCandidates(stateEntry, districtNameEn)
@@ -243,8 +260,11 @@ object OfflinePincodeDb {
             }
         }
 
-        // Newly carved 2020-2026 districts (e.g., Tirupati, Kakinada, Eluru, Nandyal, Majuli):
+        // Newly carved 2020-2026 districts (e.g., Tirupati, Kakinada, Eluru, Nandyal, Majuli, Bajali):
         // match by post office name / block / division within the same state!
+        // When clean matches are found here, return STRICT_DISTRICT (NOT a scary yellow warning!)
+        // and prefer rows where block matches the district name first so "Bajali" shows
+        // "Bajali"/"Pathsala" instead of postal division "Nalbari".
         val matched = ArrayList<PostOfficeItem>()
         val seen = LinkedHashSet<String>()
         for (term in candidates) {
@@ -259,7 +279,16 @@ object OfflinePincodeDb {
                 if (seen.add(key)) matched.add(r)
             }
             if (matched.isNotEmpty()) {
-                return@withContext LocalityFilterResult(matched, LocalityMatchScope.STRICT_DISTRICT, fromCache = true)
+                // Prefer block names that match the requested district, then division, then PO name.
+                val targetNorm = GeoRepository.normAlnum(districtNameEn)
+                val sorted = matched.sortedWith(
+                    compareByDescending<PostOfficeItem> {
+                        val b = GeoRepository.normAlnum(it.block)
+                        b.isNotBlank() && targetNorm.isNotBlank() &&
+                            (b == targetNorm || b.contains(targetNorm) || targetNorm.contains(b))
+                    }.thenBy { PostalPinApi.groupLabel(it) }.thenBy { it.name }
+                )
+                return@withContext LocalityFilterResult(sorted, LocalityMatchScope.STRICT_DISTRICT, fromCache = true)
             }
         }
 

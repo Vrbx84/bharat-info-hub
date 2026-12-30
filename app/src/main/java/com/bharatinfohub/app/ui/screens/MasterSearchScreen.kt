@@ -211,7 +211,20 @@ fun MasterSearchScreen(
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text(res.getString(R.string.step_1_category), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p.textSecondary)
-                                    GlassBadge(res.getString(state.activeCat.badgeRes), if (state.activeCat.isNative) p.success else p.warning)
+                                    // Land Records badge must reflect the ACTUAL selected state:
+                                    // "UP Native + Map" (green) only for Uttar Pradesh;
+                                    // "In-App Portal" (neutral) for all other 35 States/UTs so users
+                                    // are never misled into thinking a non-UP state is UP-native.
+                                    val isUpLandBadge = state.activeCat == SearchCat.LAND &&
+                                        state.selectedState?.let { GeoRepository.isUttarPradesh(it.nameEn) } == true
+                                    if (state.activeCat == SearchCat.LAND) {
+                                        GlassBadge(
+                                            res.getString(if (isUpLandBadge) R.string.badge_land else R.string.badge_portals),
+                                            if (isUpLandBadge) p.success else p.warning
+                                        )
+                                    } else {
+                                        GlassBadge(res.getString(state.activeCat.badgeRes), if (state.activeCat.isNative) p.success else p.warning)
+                                    }
                                 }
 
                                 val rows = SearchCat.entries.chunked(2)
@@ -309,6 +322,9 @@ fun MasterSearchScreen(
                                     shape = RoundedCornerShape(16.dp)
                                 )
 
+                                // For non-UP Land Records, make the Search button label explicit
+                                // so users know it opens the official in-app portal (not a duplicate CTA).
+                                val isNonUpLand = state.activeCat == SearchCat.LAND && !isUpLand
                                 Button(
                                     onClick = {
                                         focusManager.clearFocus()
@@ -324,7 +340,13 @@ fun MasterSearchScreen(
                                     } else {
                                         Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp))
                                         Spacer(Modifier.width(8.dp))
-                                        Text(res.getString(R.string.btn_search), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                        Text(
+                                            res.getString(if (isNonUpLand) R.string.btn_open_portal_in_app else R.string.btn_search),
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
 

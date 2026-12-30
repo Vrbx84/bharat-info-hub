@@ -109,7 +109,7 @@
     <string name="hint_gata">गाटा संख्या (जैसे 551)</string>
     <string name="hint_khata">खाता संख्या (जैसे 00152)</string>
     <string name="hint_owner_name">खातेदार का नाम (अंग्रेज़ी या हिंदी, जैसे Ram / राम)</string>
-    <string name="hint_non_up_land">वैकल्पिक प्लॉट/नाम नोट (ऐप में पोर्टल खुलेगा)</string>
+    <string name="hint_non_up_land">प्लॉट / नाम नोट (वैकल्पिक)</string>
     <string name="results_up_count">%1$d रिकॉर्ड मिले — खतौनी देखने के लिए टैप करें</string>
     <string name="results_up_owners_count">%1$d मिलते-जुलते खातेदार — गाटा देखने के लिए टैप करें</string>
     <string name="results_up_owner_selected">चुने गए खातेदार: %1$s</string>
@@ -184,6 +184,90 @@
     <string name="mandi_modal_badge">₹%1$d/क्विं.</string>
     <string name="error_weather_unavailable">मौसम डेटा नहीं मिला।</string>
 
+    <!-- Education Search (Bug 2) -->
+    <string name="hint_edu_search">NCERT किताब, बोर्ड/परीक्षा, या रोल नंबर खोजें</string>
+    <string name="edu_search_ncert_books">NCERT किताबें</string>
+    <string name="edu_search_boards">बोर्ड / परीक्षाएं</string>
+    <string name="edu_search_roll">रोल नंबर</string>
+    <string name="edu_valid_roll_format">मान्य %1$s रोल नं. फॉर्मेट (%2$s)</string>
+    <string name="edu_invalid_roll_format">अमान्य रोल नं. — %1$s को %2$s चाहिए</string>
+    <string name="edu_no_matching_book">"%1$s" के लिए कोई NCERT किताब नहीं मिली</string>
+    <string name="edu_no_matching_board">"%1$s" के लिए कोई बोर्ड/परीक्षा नहीं मिली</string>
+    <string name="edu_no_roll_or_board">कोई मिलती-जुलती किताब, बोर्ड, या मान्य रोल नंबर नहीं</string>
+    <string name="edu_enter_book_board_roll">किताब का नाम, बोर्ड का नाम, या रोल नंबर लिखें</string>
+    <string name="edu_check_result_portal">आधिकारिक पोर्टल पर रिजल्ट देखें</string>
+    <string name="edu_roll_copied">रोल नंबर कॉपी हुआ — आधिकारिक पोर्टल खोलकर रिजल्ट देखें</string>
+    <string name="edu_ncert_class">कक्षा %1$d</string>
+    <string name="edu_ncert_subject">%1$s</string>
+    <string name="edu_book_chapter">अध्याय %1$d</string>
+    <string name="edu_book_prelims">प्रारंभिक PDF</string>
+
+    <!-- Land Records Bug 1 -->
+    <string name="land_tehsils_loading">UP भूलेख से कनेक्ट हो रहा… (%1$d/%2$d)</string>
+    <string name="land_villages_loading">ग्राम लोड हो रहे… (%1$d/%2$d)</string>
+    <string name="land_cached_badge">कैश्ड</string>
+    <string name="land_district_fallback">%1$s (फॉलबैक)</string>
+    <string name="land_pincode_extracting">ऑफलाइन DB निकाल रहे… %1$d%%</string>
+    <string name="land_pincode_extract_failed">DB निकालना विफल: %1$s</string>
+    <string name="land_retry_tehsils">तहसील पुनः प्रयास</string>
+    <string name="land_retry_villages">ग्राम पुनः प्रयास</string>
+    <string name="land_retry_blocks">ब्लॉक पुनः प्रयास</string>
+    <string name="label_cancel">रद्द करें</string>
+    <string name="label_retry">पुनः प्रयास</string>
+
+    <!-- Court Cases Bug 3 -->
+    <string name="vaad_mode_case_title">वाद संख्या से खोजें</string>
+    <string name="vaad_mode_gata_title">गाटा से खोजें</string>
+    <string name="vaad_mode_party_title">नाम से खोजें</string>
+    <string name="vaad_server_offline">UP RCCMS सर्वर (vaad.up.gov.in) वर्तमान में ऑफलाइन या स्थानांतरित।
+आधिकारिक पोर्टल: rccms.up.gov.in</string>
+    <string name="vaad_open_rccms">आधिकारिक RCCMS पोर्टल खोलें</string>
+    <string name="vaad_switch_ecourts">eCourts CNR पर जाएं</string>
+    <string name="vaad_loading_districts">ज़िले लोड हो रहे…</string>
+    <string name="vaad_loading_mandals">मंडल/डिवीजन लोड हो रहे…</string>
+    <string name="vaad_loading_years">वर्ष लोड हो रहे…</string>
+    <string name="label_pargana">परगना</string>
+    <string name="picker_pargana">परगना चुनें</string>
+    <string name="label_vaad_division">डिवीजन</string>
+    <string name="picker_division">डिवीजन चुनें</string>
+    <string name="label_court">न्यायालय</string>
+    <string name="picker_court">न्यायालय चुनें</string>
+    <string name="vaad_year_label">वर्ष</string>
+    <string name="picker_year">वर्ष चुनें</string>
+    <string name="vaad_party_level_label">पार्टी स्तर</string>
+    <string name="picker_party_level">पार्टी स्तर चुनें</string>
+    <string name="vaad_case_hint">वाद संख्या (जैसे T201902570400123)</string>
+    <string name="vaad_gata_hint">गाटा संख्या</string>
+    <string name="vaad_party_hint">वादी/प्रतिवादी नाम (हिंदी में)</string>
+    <string name="vaad_results_count">%1$d वाद मिले</string>
+
+    <!-- Govt Schemes Bug 4 -->
+    <string name="govt_native_toolkit_title">%1$s — नेटिव टूलकिट</string>
+    <string name="govt_eligibility_checker">पात्रता जांच</string>
+    <string name="govt_likely_eligible">संभावित पात्र ✓</string>
+    <string name="govt_check_condition">शर्त जांचें</string>
+    <string name="govt_doc_checklist">दस्तावेज चेकलिस्ट</string>
+    <string name="govt_docs_ready">%1$d / %2$d दस्तावेज तैयार</string>
+    <string name="govt_ref_tracker">मेरे रेफरेंस और ID</string>
+    <string name="govt_add_ref">रेफरेंस / आवेदन ID जोड़ें</string>
+    <string name="govt_ref_label">लेबल</string>
+    <string name="govt_ref_value">रेफरेंस / आवेदन / UAN / राशन / EPIC</string>
+    <string name="govt_ref_saved">रेफरेंस स्थानीय रूप से सहेजा गया</string>
+    <string name="govt_sms_epfo_missed">मिस्ड कॉल: 9966044425</string>
+    <string name="govt_sms_epfo_sms_eng">SMS EPFOHO UAN ENG → 7738299899</string>
+    <string name="govt_sms_epfo_sms_hin">SMS EPFOHO UAN HIN → 7738299899</string>
+    <string name="govt_call_helpline">कॉल करें: %1$s</string>
+    <string name="govt_open_portal_explicit">लाइव स्टेटस देखें (आधिकारिक पोर्टल)</string>
+    <string name="govt_portal_note">लाइव व्यक्तिगत स्टेटस के लिए आधिकारिक OTP/कैप्चा जरूरी</string>
+    <string name="govt_status_unknown">स्टेटस आधिकारिक पोर्टल पर OTP से मिलेगा</string>
+    <string name="govt_offline_toolkit_badge">ऑफलाइन टूलकिट</string>
+    <string name="govt_saved_refs_title">सहेजे गए रेफरेंस</string>
+    <string name="govt_no_saved_refs">अभी कोई सहेजा गया रेफरेंस नहीं</string>
+    <string name="govt_delete_ref">हटाएं</string>
+    <string name="govt_copy_ref">कॉपी</string>
+
+    <!-- PIN / IFSC additional -->
+
     <!-- Court Cases (eCourts + UP RCCMS/Vaad) -->
     <string name="chip_ecourts">eCourts CNR</string>
     <string name="chip_up_vaad">UP RCCMS / वाद</string>
@@ -196,7 +280,6 @@
     <string name="vaad_detail_title">UP RCCMS वाद विवरण</string>
     <string name="vaad_hint_case">वाद संख्या (जैसे T201902570400123)</string>
     <string name="vaad_hint_party">वादी/प्रतिवादी नाम (हिंदी में)</string>
-    <string name="vaad_results_count">%1$d RCCMS वाद मिले</string>
     <string name="btn_load_captcha">eCourts कैप्चा लोड करें</string>
     <string name="btn_refresh_captcha">नया कैप्चा</string>
     <string name="btn_up_rccms">UP RCCMS</string>

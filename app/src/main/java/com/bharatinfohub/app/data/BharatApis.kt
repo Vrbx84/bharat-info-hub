@@ -94,7 +94,7 @@ object HttpPool {
 }
 
 internal fun normalizeGeoName(raw: String): String =
-    raw.replace(Regex("\\s*\\(.*?\\)\\s*"), " ")
+    raw.replace(Regex("\\s*\\([^)]*\\)\\s*"), " ")
         .replace(Regex("\\s+"), " ")
         .trim()
 
@@ -199,11 +199,17 @@ object PostalPinApi {
             .toSet()
 
         if (candidateNorms.isNotEmpty()) {
+            fun matchesNorm(candidate: String): Boolean =
+                candidate.length >= 4 && candidateNorms.any { cn ->
+                    cn.length >= 4 && (candidate.contains(cn) || cn.contains(candidate))
+                }
             val strict = stateMatched.filter { po ->
                 val poNorm = GeoRepository.normAlnum(po.district)
-                poNorm.isNotBlank() && (poNorm in candidateNorms || candidateNorms.any { cn ->
-                    cn.length >= 4 && poNorm.length >= 4 && (poNorm.contains(cn) || cn.contains(poNorm))
-                })
+                val poBlockNorm = GeoRepository.normAlnum(po.block)
+                val poNameNorm = GeoRepository.normAlnum(po.name)
+                (poNorm.isNotBlank() && (poNorm in candidateNorms || matchesNorm(poNorm))) ||
+                    (poBlockNorm.isNotBlank() && (poBlockNorm in candidateNorms || matchesNorm(poBlockNorm))) ||
+                    (poNameNorm.isNotBlank() && (poNameNorm in candidateNorms || matchesNorm(poNameNorm)))
             }
             if (strict.isNotEmpty()) {
                 return LocalityFilterResult(strict, LocalityMatchScope.STRICT_DISTRICT)
@@ -368,8 +374,12 @@ object PostalPinApi {
             }
             // Instant Offline SQLite directory FIRST!
             if (stateEntry != null) {
+                // Pass canonical stateEntry.nameEn (with (UT)/(NCT) intact) so the DB state
+                // lookup can normalize properly; never pass the stripped cleanState.
                 val local = runCatching { OfflinePincodeDb.localitiesForDistrict(stateEntry, cleanDist) }.getOrNull()
-                if (local != null && local.items.isNotEmpty()) {
+                if (local != null && local.items.isNotEmpty() &&
+                    local.matchScope != LocalityMatchScope.NONE
+                ) {
                     val sorted = local.copy(
                         items = local.items.sortedWith(compareBy({ groupLabel(it) }, { it.name })),
                         sourceLabel = "Offline DB"
@@ -943,6 +953,18 @@ object UpBhulekhNativeApi {
     private val searchCache = TtlCache<List<UpRecordRow>>(2 * HOUR, maxEntries = 64)
     private val rorCache = TtlCache<UpRorSummary>(2 * HOUR, maxEntries = 64)
 
+    // Dedicated shorter-timeout client for fast picker loads (tehsils/villages)
+    private var fastClient: OkHttpClient? = null
+    private fun getFastClient(): OkHttpClient = fastClient ?: synchronized(this) {
+        fastClient ?: OkHttpClient.Builder()
+            .cache(Cache(File(appContext?.cacheDir ?: File("/tmp"), "bharat_fast_cache"), 2L * 1024L * 1024L))
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .writeTimeout(10, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build().also { fastClient = it }
+    }
+
     fun init(context: Context) {
         val app = context.applicationContext
         appContext = app
@@ -1101,13 +1123,15 @@ object UpBhulekhNativeApi {
     private suspend fun callEncrypted(
         path: String,
         fields: Map<String, String>,
-        maxAttempts: Int = 10
+        maxAttempts: Int = 10,
+        onAttempt: ((Int, Int) -> Unit)? = null
     ): String =
         deduped(requestKey(path, fields)) {
             withContext(Dispatchers.IO) {
                 var lastError: Exception? = null
                 var relogins = 0
                 repeat(maxAttempts) { attempt ->
+                    onAttempt?.invoke(attempt + 1, maxAttempts)
                     try {
                         ensureLogin()
                         val token = jwt
@@ -1281,7 +1305,8 @@ object UpBhulekhNativeApi {
     suspend fun tehsils(
         districtCode: String,
         forceRefresh: Boolean = false,
-        allowStaleOffline: Boolean = false
+        allowStaleOffline: Boolean = false,
+        onAttempt: ((Int, Int) -> Unit)? = null
     ): List<UpTehsil> = withContext(Dispatchers.IO) {
         val diskKey = "up_tehsils:$districtCode"
         if (!forceRefresh) {
@@ -1295,7 +1320,12 @@ object UpBhulekhNativeApi {
             }
         }
         val raw = try {
-            callEncrypted("/tehsils", mapOf("districtCode" to districtCode))
+            callEncrypted(
+                path = "/tehsils",
+                fields = mapOf("districtCode" to districtCode),
+                maxAttempts = 4,
+                onAttempt = onAttempt
+            )
         } catch (e: Exception) {
             DiskJsonCache.getInstance()?.get(diskKey, 90 * DAY, allowStale = true)?.let { hit ->
                 val list = runCatching { parseTehsils(hit.payload) }.getOrDefault(emptyList())
@@ -1316,7 +1346,8 @@ object UpBhulekhNativeApi {
         districtCode: String,
         tehsilCode: String,
         forceRefresh: Boolean = false,
-        allowStaleOffline: Boolean = false
+        allowStaleOffline: Boolean = false,
+        onAttempt: ((Int, Int) -> Unit)? = null
     ): List<UpVillage> = withContext(Dispatchers.IO) {
         val key = "$districtCode|$tehsilCode"
         val diskKey = "up_villages:$key"
@@ -1331,7 +1362,12 @@ object UpBhulekhNativeApi {
             }
         }
         val raw = try {
-            callEncrypted("/villagesRtk", mapOf("districtCode" to districtCode, "tehsilCode" to tehsilCode))
+            callEncrypted(
+                path = "/villagesRtk",
+                fields = mapOf("districtCode" to districtCode, "tehsilCode" to tehsilCode),
+                maxAttempts = 4,
+                onAttempt = onAttempt
+            )
         } catch (e: Exception) {
             DiskJsonCache.getInstance()?.get(diskKey, 90 * DAY, allowStale = true)?.let { hit ->
                 val list = runCatching { parseVillages(hit.payload) }.getOrDefault(emptyList())

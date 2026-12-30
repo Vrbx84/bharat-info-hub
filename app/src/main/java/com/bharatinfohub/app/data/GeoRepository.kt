@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.text.Normalizer
 
 data class StateEntry(
     val nameEn: String,
@@ -57,9 +58,18 @@ object GeoRepository {
     @Volatile
     private var cached: List<StateEntry>? = null
 
-    /** Collapses spaces/punctuation/case so "Ahmednagar" == "Ahmed Nagar" and "Rae Bareli" == "Raebareli". */
-    fun normAlnum(raw: String): String =
-        normalizeGeoName(raw).lowercase().filter { it.isLetterOrDigit() }
+    /** Collapses spaces/punctuation/case so "Ahmednagar" == "Ahmed Nagar" and "Rae Bareli" == "Raebareli".
+     * Also normalizes "&" <-> whole-word "and" and strips Unicode diacritics (NFKD) so
+     * "Dadra and Nagar Haveli" == "Dadra & Nagar Haveli" and "Chümoukedima" == "Chumoukedima". */
+    fun normAlnum(raw: String): String {
+        val nfd = Normalizer.normalize(raw, Normalizer.Form.NFKD)
+        val stripped = nfd.replace(Regex("\\p{M}+"), "")
+        return stripped.lowercase()
+            .replace("&", " and ")
+            .replace(Regex("\\s+"), " ")
+            .replace(Regex("\\band\\b"), "")
+            .filter { it.isLetterOrDigit() }
+    }
 
     fun parseStatesJson(jsonText: String): List<StateEntry> {
         val clean = jsonText.trimStart('\uFEFF')
@@ -125,10 +135,14 @@ object GeoRepository {
     fun findState(stateNameEn: String, states: List<StateEntry> = cachedStates()): StateEntry? {
         val target = normalizeGeoName(stateNameEn).lowercase()
         if (target.isBlank()) return null
-        return states.firstOrNull { normalizeGeoName(it.nameEn).lowercase() == target }
-            ?: if (target == "nct of delhi" || target == "delhi") {
-                states.firstOrNull { it.nameEn.equals("Delhi (NCT)", ignoreCase = true) }
-            } else null
+        // Exact normalized match first, then normAlnum match (handles &/and + diacritics),
+        // so "Dadra and Nagar Haveli and Daman and Diu (UT)" finds "Dadra & Nagar Haveli and Daman and Diu".
+        states.firstOrNull { normalizeGeoName(it.nameEn).lowercase() == target }?.let { return it }
+        val targetNorm = normAlnum(stateNameEn)
+        states.firstOrNull { normAlnum(it.nameEn) == targetNorm }?.let { return it }
+        return if (target == "nct of delhi" || target == "delhi") {
+            states.firstOrNull { it.nameEn.equals("Delhi (NCT)", ignoreCase = true) }
+        } else null
     }
 
     /**
