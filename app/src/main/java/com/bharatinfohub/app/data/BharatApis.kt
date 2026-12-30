@@ -199,17 +199,17 @@ object PostalPinApi {
             .toSet()
 
         if (candidateNorms.isNotEmpty()) {
+            fun matchesNorm(candidate: String): Boolean =
+                candidate.length >= 4 && candidateNorms.any { cn ->
+                    cn.length >= 4 && (candidate.contains(cn) || cn.contains(candidate))
+                }
             val strict = stateMatched.filter { po ->
                 val poNorm = GeoRepository.normAlnum(po.district)
                 val poBlockNorm = GeoRepository.normAlnum(po.block)
                 val poNameNorm = GeoRepository.normAlnum(po.name)
-                fun matches(candidate: String): Boolean =
-                    candidate.length >= 4 && candidateNorms.any { cn ->
-                        cn.length >= 4 && (candidate.contains(cn) || cn.contains(candidate))
-                    }
-                (poNorm.isNotBlank() && (poNorm in candidateNorms || matches(poNorm))) ||
-                    (poBlockNorm.isNotBlank() && (poBlockNorm in candidateNorms || matches(poBlockNorm))) ||
-                    (poNameNorm.isNotBlank() && (poNameNorm in candidateNorms || matches(poNameNorm)))
+                (poNorm.isNotBlank() && (poNorm in candidateNorms || matchesNorm(poNorm))) ||
+                    (poBlockNorm.isNotBlank() && (poBlockNorm in candidateNorms || matchesNorm(poBlockNorm))) ||
+                    (poNameNorm.isNotBlank() && (poNameNorm in candidateNorms || matchesNorm(poNameNorm)))
             }
             if (strict.isNotEmpty()) {
                 return LocalityFilterResult(strict, LocalityMatchScope.STRICT_DISTRICT)

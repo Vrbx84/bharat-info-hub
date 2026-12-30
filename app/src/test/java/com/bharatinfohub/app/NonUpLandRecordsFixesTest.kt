@@ -46,6 +46,7 @@ class NonUpLandRecordsFixesTest {
 
     @Test
     fun normAlnumStripsDiacritics() {
+        // Actual Nagaland districts with Unicode diacritics (verified in states_districts.json)
         assertEquals(
             GeoRepository.normAlnum("Chümoukedima"),
             GeoRepository.normAlnum("Chumoukedima")
@@ -58,10 +59,9 @@ class NonUpLandRecordsFixesTest {
             GeoRepository.normAlnum("Zünheboto"),
             GeoRepository.normAlnum("Zunheboto")
         )
-        assertEquals(
-            GeoRepository.normAlnum("Chikkamagaluru"),
-            GeoRepository.normAlnum("Chikmagalur").let { GeoRepository.normAlnum("Chikkamagaluru") }
-        )
+        // Newly carved district spellings normalize consistently
+        assertEquals("chikkamagaluru", GeoRepository.normAlnum("Chikkamagaluru"))
+        assertEquals("chikmagalur", GeoRepository.normAlnum("Chikmagalur"))
     }
 
     // ---------- filterLocalitiesWithScope: Bajali / newly carved districts ----------

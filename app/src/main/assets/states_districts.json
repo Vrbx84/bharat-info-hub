@@ -720,16 +720,6 @@
         ],
         "Kasaragod": [
           "Kasargod"
-        ],
-        "Chümoukedima": [
-          "Chumoukedima",
-          "Dimapur"
-        ],
-        "Tseminyü": [
-          "Tseminyu"
-        ],
-        "Zünheboto": [
-          "Zunheboto"
         ]
       }
     },
@@ -971,11 +961,11 @@
         "Chümoukedima": [
           "Chumoukedima"
         ],
-        "Tseminyü": [
-          "Tseminyu"
-        ],
         "Zünheboto": [
           "Zunheboto"
+        ],
+        "Tseminyü": [
+          "Tseminyu"
         ]
       }
     },

@@ -64,11 +64,11 @@ object GeoRepository {
      * "Dadra and Nagar Haveli" == "Dadra & Nagar Haveli" and "Chümoukedima" == "Chumoukedima". */
     fun normAlnum(raw: String): String {
         val nfd = Normalizer.normalize(raw, Normalizer.Form.NFKD)
-        val stripped = nfd.replace(Pattern.compile("\p{M}+"), "")
+        val stripped = nfd.replace(Pattern.compile("\\p{M}+"), "")
         return stripped.lowercase()
             .replace("&", " and ")
-            .replace(Regex("\s+"), " ")
-            .replace(Regex("\band\b"), "")
+            .replace(Regex("\\s+"), " ")
+            .replace(Regex("\\band\\b"), "")
             .filter { it.isLetterOrDigit() }
     }
 
