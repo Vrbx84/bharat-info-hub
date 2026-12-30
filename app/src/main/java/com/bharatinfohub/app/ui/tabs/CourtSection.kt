@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -28,6 +29,7 @@ import com.bharatinfohub.app.ui.MainViewModel
 import com.bharatinfohub.app.ui.components.ErrorBanner
 import com.bharatinfohub.app.ui.components.PickerBox
 import com.bharatinfohub.app.ui.dialogs.PickerRequest
+import com.bharatinfohub.app.ui.theme.LocalGlass
 import com.bharatinfohub.app.ui.theme.LocalResContext
 
 @OptIn(ExperimentalLayoutApi::class)

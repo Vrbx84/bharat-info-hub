@@ -7,7 +7,9 @@ import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.FormBody
 import okhttp3.HttpUrl
+import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.TimeUnit
 import java.util.concurrent.ConcurrentHashMap
 
 data class VaadOption(val value: String, val label: String, val selected: Boolean = false)
@@ -128,6 +130,8 @@ object UpVaadApi {
                     .writeTimeout(10, TimeUnit.SECONDS)
                     .build()
 
+                var responseText = ""
+                var shouldBreak = false
                 repeat(2) { attempt ->
                     try {
                         val builder = Request.Builder()
@@ -151,7 +155,8 @@ object UpVaadApi {
                                 !text.contains("Something Bad Happened")
                             ) {
                                 page = text
-                                return@withContext text
+                                responseText = text
+                                shouldBreak = true
                             }
                         }
                     } catch (e: IllegalStateException) {
@@ -159,9 +164,11 @@ object UpVaadApi {
                     } catch (e: Exception) {
                         lastError = e
                     }
+                    if (shouldBreak) break
                     if (attempt < 1) delay(500)
                 }
-                throw lastError ?: IllegalStateException("UP RCCMS server (vaad.up.gov.in) is currently offline or migrated to rccms.up.gov.in/dashboard/login")
+                if (responseText.isNotEmpty()) responseText
+                else throw lastError ?: IllegalStateException("UP RCCMS server (vaad.up.gov.in) is currently offline or migrated to rccms.up.gov.in/dashboard/login")
             }
 
         private fun formFields(overrides: Map<String, String>): Map<String, String> {

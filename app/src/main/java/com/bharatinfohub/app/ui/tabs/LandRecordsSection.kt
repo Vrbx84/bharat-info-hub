@@ -128,39 +128,31 @@ fun LandRecordsSection(
                             onSelect = { idx -> viewModel.selectUpTehsil(state.upTehsils[idx]) }
                         )
                     )
-                },
-                endIcon = if (state.upTehsilsLoading) {
-                    @Composable { 
-                        androidx.compose.foundation.layout.Row(
-                            modifier = androidx.compose.ui.Modifier.padding(end = 8.dp)
-                        ) {
-                            androidx.compose.foundation.layout.Box(
-                                modifier = androidx.compose.ui.Modifier.size(16.dp),
-                                contentAlignment = androidx.compose.ui.Alignment.Center
-                            ) {
-                                androidx.compose.material3.CircularProgressIndicator(
-                                    modifier = androidx.compose.ui.Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = p.accent
-                                )
-                            }
-                        }
-                    }
-                } else null,
-                trailingContent = if (state.upTehsilsError != null) {
-                    @Composable {
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { viewModel.loadUpTehsils(forceRefresh = true) },
-                            modifier = androidx.compose.ui.Modifier.padding(start = 8.dp),
-                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                                containerColor = androidx.compose.ui.graphics.Color.Transparent
-                            )
-                        ) {
-                            Text(res.getString(R.string.label_retry), fontSize = 11.sp)
-                        }
-                    }
-                } else null
+                }
             )
+            if (state.upTehsilsLoading) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier.size(16.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = androidx.compose.ui.Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = p.accent
+                    )
+                }
+            }
+            if (state.upTehsilsError != null) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { viewModel.loadUpTehsils(forceRefresh = true) },
+                    modifier = androidx.compose.ui.Modifier.padding(start = 8.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent
+                    )
+                ) {
+                    Text(res.getString(R.string.label_retry), fontSize = 11.sp)
+                }
+            }
             PickerBox(
                 modifier = Modifier.weight(1f),
                 label = res.getString(R.string.label_village),
@@ -179,39 +171,31 @@ fun LandRecordsSection(
                             onSelect = { idx -> viewModel.selectUpVillage(state.upVillages[idx]) }
                         )
                     )
-                },
-                endIcon = if (state.upVillagesLoading) {
-                    @Composable {
-                        androidx.compose.foundation.layout.Row(
-                            modifier = androidx.compose.ui.Modifier.padding(end = 8.dp)
-                        ) {
-                            androidx.compose.foundation.layout.Box(
-                                modifier = androidx.compose.ui.Modifier.size(16.dp),
-                                contentAlignment = androidx.compose.ui.Alignment.Center
-                            ) {
-                                androidx.compose.material3.CircularProgressIndicator(
-                                    modifier = androidx.compose.ui.Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = p.accent
-                                )
-                            }
-                        }
-                    }
-                } else null,
-                trailingContent = if (state.upVillagesError != null) {
-                    @Composable {
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { viewModel.loadUpVillages(forceRefresh = true) },
-                            modifier = androidx.compose.ui.Modifier.padding(start = 8.dp),
-                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                                containerColor = androidx.compose.ui.graphics.Color.Transparent
-                            )
-                        ) {
-                            Text(res.getString(R.string.label_retry), fontSize = 11.sp)
-                        }
-                    }
-                } else null
+                }
             )
+            if (state.upVillagesLoading) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier.size(16.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = androidx.compose.ui.Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = p.accent
+                    )
+                }
+            }
+            if (state.upVillagesError != null) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { viewModel.loadUpVillages(forceRefresh = true) },
+                    modifier = androidx.compose.ui.Modifier.padding(start = 8.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent
+                    )
+                ) {
+                    Text(res.getString(R.string.label_retry), fontSize = 11.sp)
+                }
+            }
         }
         state.upTehsilsError?.let { err ->
             ErrorBanner(
@@ -272,39 +256,31 @@ fun LandRecordsSection(
                             onSelect = { idx -> viewModel.selectNonUpBlock(state.nonUpBlocks[idx]) }
                         )
                     )
-                },
-                endIcon = if (state.nonUpLocLoading) {
-                    @Composable {
-                        androidx.compose.foundation.layout.Row(
-                            modifier = androidx.compose.ui.Modifier.padding(end = 8.dp)
-                        ) {
-                            androidx.compose.foundation.layout.Box(
-                                modifier = androidx.compose.ui.Modifier.size(16.dp),
-                                contentAlignment = androidx.compose.ui.Alignment.Center
-                            ) {
-                                androidx.compose.material3.CircularProgressIndicator(
-                                    modifier = androidx.compose.ui.Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = p.accent
-                                )
-                            }
-                        }
-                    }
-                } else null,
-                trailingContent = if (state.nonUpError != null) {
-                    @Composable {
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { viewModel.loadNonUpLocalities(forceRefresh = true) },
-                            modifier = androidx.compose.ui.Modifier.padding(start = 8.dp),
-                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                                containerColor = androidx.compose.ui.graphics.Color.Transparent
-                            )
-                        ) {
-                            Text(res.getString(R.string.label_retry), fontSize = 11.sp)
-                        }
-                    }
-                } else null
+                }
             )
+            if (state.nonUpLocLoading) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier.size(16.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = androidx.compose.ui.Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = p.accent
+                    )
+                }
+            }
+            if (state.nonUpError != null) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { viewModel.loadNonUpLocalities(forceRefresh = true) },
+                    modifier = androidx.compose.ui.Modifier.padding(start = 8.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent
+                    )
+                ) {
+                    Text(res.getString(R.string.label_retry), fontSize = 11.sp)
+                }
+            }
             PickerBox(
                 modifier = Modifier.weight(1f),
                 label = res.getString(R.string.label_village_area_pin),

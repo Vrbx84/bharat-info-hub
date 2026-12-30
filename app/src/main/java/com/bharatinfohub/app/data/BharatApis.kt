@@ -1295,7 +1295,8 @@ object UpBhulekhNativeApi {
     suspend fun tehsils(
         districtCode: String,
         forceRefresh: Boolean = false,
-        allowStaleOffline: Boolean = false
+        allowStaleOffline: Boolean = false,
+        onAttempt: ((Int, Int) -> Unit)? = null
     ): List<UpTehsil> = withContext(Dispatchers.IO) {
         val diskKey = "up_tehsils:$districtCode"
         if (!forceRefresh) {
@@ -1313,7 +1314,7 @@ object UpBhulekhNativeApi {
                 path = "/tehsils",
                 fields = mapOf("districtCode" to districtCode),
                 maxAttempts = 4,
-                onAttempt = { attempt, total -> }
+                onAttempt = onAttempt
             )
         } catch (e: Exception) {
             DiskJsonCache.getInstance()?.get(diskKey, 90 * DAY, allowStale = true)?.let { hit ->
@@ -1335,7 +1336,8 @@ object UpBhulekhNativeApi {
         districtCode: String,
         tehsilCode: String,
         forceRefresh: Boolean = false,
-        allowStaleOffline: Boolean = false
+        allowStaleOffline: Boolean = false,
+        onAttempt: ((Int, Int) -> Unit)? = null
     ): List<UpVillage> = withContext(Dispatchers.IO) {
         val key = "$districtCode|$tehsilCode"
         val diskKey = "up_villages:$key"
@@ -1354,7 +1356,7 @@ object UpBhulekhNativeApi {
                 path = "/villagesRtk",
                 fields = mapOf("districtCode" to districtCode, "tehsilCode" to tehsilCode),
                 maxAttempts = 4,
-                onAttempt = { attempt, total -> }
+                onAttempt = onAttempt
             )
         } catch (e: Exception) {
             DiskJsonCache.getInstance()?.get(diskKey, 90 * DAY, allowStale = true)?.let { hit ->

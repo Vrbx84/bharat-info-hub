@@ -645,7 +645,6 @@ class MainViewModel(
             )
         }
         upTehsilsJob = viewModelScope.launch {
-            var attemptCount = 0
             try {
                 val list = UpBhulekhNativeApi.tehsils(
                     districtCode = dist.code,
@@ -1412,7 +1411,7 @@ class MainViewModel(
                                 _uiState.update {
                                     it.copy(
                                         loading = false,
-                                        error = UiError.Text(res.getString(R.string.edu_no_matching_book, q))
+                                        error = UiError.Text(app.getString(R.string.edu_no_matching_book, q))
                                     )
                                 }
                             } else {
@@ -1447,7 +1446,7 @@ class MainViewModel(
                                     it.copy(
                                         loading = false,
                                         error = if (validation.isValid) {
-                                            UiError.Text(res.getString(R.string.edu_valid_roll_format, validation.boardId ?: detectedBoard, validation.message))
+                                            UiError.Text(app.getString(R.string.edu_valid_roll_format, validation.boardId ?: detectedBoard, validation.message))
                                         } else {
                                             UiError.Text(validation.message)
                                         }
@@ -1460,14 +1459,14 @@ class MainViewModel(
                                 _uiState.update {
                                     it.copy(
                                         loading = false,
-                                        error = UiError.Text(res.getString(R.string.edu_enter_book_board_roll))
+                                        error = UiError.Text(app.getString(R.string.edu_enter_book_board_roll))
                                     )
                                 }
                             } else {
                                 _uiState.update {
                                     it.copy(
                                         loading = false,
-                                        error = UiError.Text(res.getString(R.string.edu_no_roll_or_board))
+                                        error = UiError.Text(app.getString(R.string.edu_no_roll_or_board))
                                     )
                                 }
                             }

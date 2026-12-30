@@ -114,74 +114,74 @@ object EducationSearch {
         query: String,
         isHindi: Boolean
     ): NcertSearchResult = withContext(Dispatchers.IO) {
-        if (query.isBlank()) return NcertSearchResult(catalog, "", MatchType.EXACT_TITLE)
+        if (query.isBlank()) NcertSearchResult(catalog, "", MatchType.EXACT_TITLE) else {
+            val q = query.trim().lowercase()
+            val results = mutableListOf<Pair<NcertBookItem, Int>>()
 
-        val q = query.trim().lowercase()
-        val results = mutableListOf<Pair<NcertBookItem, Int>>()
+            for (book in catalog) {
+                var score = 0
+                var matchType = MatchType.EXACT_TITLE
 
-        for (book in catalog) {
-            var score = 0
-            var matchType = MatchType.EXACT_TITLE
-
-            // Exact title match
-            if (book.title.lowercase().contains(q)) {
-                score += 100
-                matchType = MatchType.EXACT_TITLE
-            }
-
-            // Subject match
-            if (book.subject.lowercase().contains(q)) {
-                score += 50
-                if (score < 50) matchType = MatchType.SUBJECT_CLASS
-            }
-
-            // Class label match (e.g., "10", "class 10", "कक्षा 10")
-            val classLabel = NcertNativeApi.classLabelFor(book.classValue).lowercase()
-            if (classLabel.contains(q) || q.contains(classLabel)) {
-                score += 60
-                if (score < 60) matchType = MatchType.SUBJECT_CLASS
-            }
-
-            // Book code match
-            if (book.bookCode.lowercase().contains(q)) {
-                score += 80
-                if (score < 80) matchType = MatchType.BOOK_CODE
-            }
-
-            // Phonetic Hindi matching via HindiMatcher
-            if (HindiMatcher.containsDevanagari(q) || isHindi) {
-                val titleMatch = HindiMatcher.matchScore(q, book.title)
-                if (titleMatch > 0) {
-                    score += titleMatch * 2
-                    matchType = MatchType.PHONETIC_HINDI
+                // Exact title match
+                if (book.title.lowercase().contains(q)) {
+                    score += 100
+                    matchType = MatchType.EXACT_TITLE
                 }
-                val subjectMatch = HindiMatcher.matchScore(q, book.subject)
-                if (subjectMatch > 0) {
-                    score += subjectMatch
-                }
-            }
 
-            // Subject keyword matching (e.g., "math" → "mathematics", "ganit")
-            for ((subject, keywords) in SUBJECT_KEYWORDS) {
-                if (keywords.any { it.lowercase() == q || q.contains(it.lowercase()) }) {
-                    if (book.subject.lowercase().contains(subject)) {
-                        score += 40
-                        matchType = MatchType.SUBJECT_CLASS
+                // Subject match
+                if (book.subject.lowercase().contains(q)) {
+                    score += 50
+                    if (score < 50) matchType = MatchType.SUBJECT_CLASS
+                }
+
+                // Class label match (e.g., "10", "class 10", "कक्षा 10")
+                val classLabel = NcertNativeApi.classLabelFor(book.classValue).lowercase()
+                if (classLabel.contains(q) || q.contains(classLabel)) {
+                    score += 60
+                    if (score < 60) matchType = MatchType.SUBJECT_CLASS
+                }
+
+                // Book code match
+                if (book.bookCode.lowercase().contains(q)) {
+                    score += 80
+                    if (score < 80) matchType = MatchType.BOOK_CODE
+                }
+
+                // Phonetic Hindi matching via HindiMatcher
+                if (HindiMatcher.containsDevanagari(q) || isHindi) {
+                    val titleMatch = HindiMatcher.matchScore(q, book.title)
+                    if (titleMatch > 0) {
+                        score += titleMatch * 2
+                        matchType = MatchType.PHONETIC_HINDI
+                    }
+                    val subjectMatch = HindiMatcher.matchScore(q, book.subject)
+                    if (subjectMatch > 0) {
+                        score += subjectMatch
                     }
                 }
+
+                // Subject keyword matching (e.g., "math" → "mathematics", "ganit")
+                for ((subject, keywords) in SUBJECT_KEYWORDS) {
+                    if (keywords.any { it.lowercase() == q || q.contains(it.lowercase()) }) {
+                        if (book.subject.lowercase().contains(subject)) {
+                            score += 40
+                            matchType = MatchType.SUBJECT_CLASS
+                        }
+                    }
+                }
+
+                if (score > 0) {
+                    results.add(book to score)
+                }
             }
 
-            if (score > 0) {
-                results.add(book to score)
-            }
+            val sorted = results
+                .sortedByDescending { it.second }
+                .map { it.first }
+                .distinct()
+
+            NcertSearchResult(sorted, q, sorted.firstOrNull()?.let { MatchType.EXACT_TITLE } ?: MatchType.EXACT_TITLE)
         }
-
-        val sorted = results
-            .sortedByDescending { it.second }
-            .map { it.first }
-            .distinct()
-
-        NcertSearchResult(sorted, q, sorted.firstOrNull()?.let { MatchType.EXACT_TITLE } ?: MatchType.EXACT_TITLE)
     }
 
     /**
@@ -193,77 +193,77 @@ object EducationSearch {
         guides: Map<String, OfflineGuideItem>,
         isHindi: Boolean
     ): BoardSearchResult = withContext(Dispatchers.IO) {
-        if (query.isBlank()) return BoardSearchResult(emptyList(), "")
+        if (query.isBlank()) BoardSearchResult(emptyList(), "") else {
+            val q = query.trim().lowercase()
+            val results = mutableListOf<EducationBoardMatch>()
 
-        val q = query.trim().lowercase()
-        val results = mutableListOf<EducationBoardMatch>()
+            for (board in boards) {
+                var score = 0
+                val reasons = mutableListOf<String>()
 
-        for (board in boards) {
-            var score = 0
-            val reasons = mutableListOf<String>()
+                // Board ID match
+                if (board.id.lowercase().contains(q)) {
+                    score += 100
+                    reasons.add("Board ID")
+                }
 
-            // Board ID match
-            if (board.id.lowercase().contains(q)) {
-                score += 100
-                reasons.add("Board ID")
-            }
+                // English name match
+                if (board.nameEn.lowercase().contains(q)) {
+                    score += 90
+                    reasons.add("English name")
+                }
 
-            // English name match
-            if (board.nameEn.lowercase().contains(q)) {
-                score += 90
-                reasons.add("English name")
-            }
+                // Hindi name match
+                if (board.nameHi.lowercase().contains(q)) {
+                    score += 90
+                    reasons.add("Hindi name")
+                }
 
-            // Hindi name match
-            if (board.nameHi.lowercase().contains(q)) {
-                score += 90
-                reasons.add("Hindi name")
-            }
+                // Alias match
+                BOARD_ALIASES[board.id]?.forEach { alias ->
+                    if (alias.lowercase().contains(q) || q.contains(alias.lowercase())) {
+                        score += 80
+                        reasons.add("Alias: $alias")
+                    }
+                }
 
-            // Alias match
-            BOARD_ALIASES[board.id]?.forEach { alias ->
-                if (alias.lowercase().contains(q) || q.contains(alias.lowercase())) {
-                    score += 80
-                    reasons.add("Alias: $alias")
+                // Guide content match
+                guides[board.id]?.let { guide ->
+                    val text = if (isHindi) {
+                        "${guide.titleHi} ${guide.summaryHi} ${guide.eligibilityHi.joinToString(" ")} ${guide.documentsHi.joinToString(" ")}"
+                    } else {
+                        "${guide.titleEn} ${guide.summaryEn} ${guide.eligibilityEn.joinToString(" ")} ${guide.documentsEn.joinToString(" ")}"
+                    }
+                    if (text.lowercase().contains(q)) {
+                        score += 60
+                        reasons.add("Guide content")
+                    }
+                }
+
+                // Phonetic Hindi matching
+                if (HindiMatcher.containsDevanagari(q) || isHindi) {
+                    val nameMatch = HindiMatcher.matchScore(q, board.nameEn)
+                    if (nameMatch > 0) {
+                        score += nameMatch
+                        reasons.add("Hindi phonetic")
+                    }
+                    val nameMatchHi = HindiMatcher.matchScore(q, board.nameHi)
+                    if (nameMatchHi > 0) {
+                        score += nameMatchHi
+                        reasons.add("Devanagari")
+                    }
+                }
+
+                if (score > 0) {
+                    results.add(EducationBoardMatch(board, score, reasons.distinct()))
                 }
             }
 
-            // Guide content match
-            guides[board.id]?.let { guide ->
-                val text = if (isHindi) {
-                    "${guide.titleHi} ${guide.summaryHi} ${guide.eligibilityHi.joinToString(" ")} ${guide.documentsHi.joinToString(" ")}"
-                } else {
-                    "${guide.titleEn} ${guide.summaryEn} ${guide.eligibilityEn.joinToString(" ")} ${guide.documentsEn.joinToString(" ")}"
-                }
-                if (text.lowercase().contains(q)) {
-                    score += 60
-                    reasons.add("Guide content")
-                }
-            }
-
-            // Phonetic Hindi matching
-            if (HindiMatcher.containsDevanagari(q) || isHindi) {
-                val nameMatch = HindiMatcher.matchScore(q, board.nameEn)
-                if (nameMatch > 0) {
-                    score += nameMatch
-                    reasons.add("Hindi phonetic")
-                }
-                val nameMatchHi = HindiMatcher.matchScore(q, board.nameHi)
-                if (nameMatchHi > 0) {
-                    score += nameMatchHi
-                    reasons.add("Devanagari")
-                }
-            }
-
-            if (score > 0) {
-                results.add(EducationBoardMatch(board, score, reasons.distinct()))
-            }
+            BoardSearchResult(
+                results.sortedByDescending { it.score },
+                q
+            )
         }
-
-        BoardSearchResult(
-            results.sortedByDescending { it.score },
-            q
-        )
     }
 
     /**
