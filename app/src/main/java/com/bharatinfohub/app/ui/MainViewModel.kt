@@ -12,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.bharatinfohub.app.BharatInfoHubApp
 import com.bharatinfohub.app.R
+import com.bharatinfohub.app.data.EciVoterNativeApi
+import com.bharatinfohub.app.data.EciVoterState
 import com.bharatinfohub.app.data.EcourtsNativeApi
 import com.bharatinfohub.app.data.EducationBoard
 import com.bharatinfohub.app.data.EducationSearch
@@ -75,6 +77,8 @@ class MainViewModel(
     private var nonUpLocalitiesJob: Job? = null
     private var ncertJob: Job? = null
     private var captchaJob: Job? = null
+    private var voterStatesJob: Job? = null
+    private var voterCaptchaJob: Job? = null
     private var vaadJob: Job? = null
 
     private val _uiState = MutableStateFlow(
@@ -321,6 +325,10 @@ class MainViewModel(
                 upRor = null,
                 ecourtsResult = null,
                 ecourtsCaptchaInput = "",
+                voterResults = emptyList(),
+                voterSearched = false,
+                voterCaptchaInput = "",
+                voterCaptchaError = null,
                 vaadError = null,
                 vaadResult = null
             )
@@ -344,6 +352,11 @@ class MainViewModel(
             SearchCat.COURT -> {
                 if (cur.courtSubMode == CourtSubMode.UP_VAAD) {
                     ensureVaadListsLoaded()
+                }
+            }
+            SearchCat.GOVT -> {
+                if (cur.selectedScheme.id == "voter") {
+                    ensureVoterReady()
                 }
             }
             else -> Unit
@@ -609,7 +622,187 @@ class MainViewModel(
     }
 
     fun selectScheme(scheme: GovtScheme) {
-        _uiState.update { it.copy(selectedScheme = scheme, error = null) }
+        _uiState.update {
+            it.copy(
+                selectedScheme = scheme,
+                error = null,
+                voterResults = if (scheme.id == "voter") it.voterResults else emptyList(),
+                voterSearched = if (scheme.id == "voter") it.voterSearched else false,
+                voterCaptchaError = if (scheme.id == "voter") it.voterCaptchaError else null
+            )
+        }
+        if (scheme.id == "voter") {
+            ensureVoterReady()
+        }
+    }
+
+    // ---- Native ECI Voter / EPIC Electoral Roll Search ----
+
+    fun ensureVoterReady() {
+        val s = _uiState.value
+        if (s.voterStates.isEmpty() && !s.voterStatesLoading) {
+            loadVoterStates(forceRefresh = false)
+        }
+        if (s.voterCaptchaBitmap == null && !s.voterCaptchaBusy) {
+            refreshVoterCaptcha()
+        }
+    }
+
+    fun selectVoterState(voterState: EciVoterState?) {
+        _uiState.update {
+            it.copy(
+                voterState = voterState,
+                voterResults = emptyList(),
+                voterSearched = false,
+                error = null
+            )
+        }
+    }
+
+    fun updateVoterCaptchaInput(value: String) {
+        _uiState.update { it.copy(voterCaptchaInput = value) }
+    }
+
+    fun loadVoterStates(forceRefresh: Boolean = false) {
+        voterStatesJob?.cancel()
+        _uiState.update { it.copy(voterStatesLoading = true) }
+        voterStatesJob = viewModelScope.launch {
+            try {
+                val list = EciVoterNativeApi.fetchStates(
+                    forceRefresh = forceRefresh,
+                    allowStaleOffline = !forceRefresh && !_uiState.value.isOnline
+                )
+                _uiState.update { it.copy(voterStates = list, voterStatesLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep "All India" usable even if states endpoint temporarily fails.
+                _uiState.update { it.copy(voterStatesLoading = false) }
+            }
+        }
+    }
+
+    fun refreshVoterCaptcha() {
+        voterCaptchaJob?.cancel()
+        _uiState.update {
+            it.copy(
+                voterCaptchaBusy = true,
+                voterCaptchaError = null,
+                voterCaptchaInput = "",
+                voterCaptchaId = ""
+            )
+        }
+        voterCaptchaJob = viewModelScope.launch {
+            try {
+                val captcha = EciVoterNativeApi.fetchCaptcha()
+                val bmp = decodeBitmapOnIo(captcha.imageBytes)
+                if (bmp == null) {
+                    _uiState.update {
+                        it.copy(
+                            voterCaptchaBusy = false,
+                            voterCaptchaBitmap = null,
+                            voterCaptchaId = "",
+                            voterCaptchaError = app.getString(R.string.error_captcha_decode)
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            voterCaptchaBusy = false,
+                            voterCaptchaBitmap = bmp,
+                            voterCaptchaId = captcha.id,
+                            voterCaptchaInput = "",
+                            voterCaptchaError = null
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        voterCaptchaBusy = false,
+                        voterCaptchaBitmap = null,
+                        voterCaptchaId = "",
+                        voterCaptchaError = e.message?.takeIf { m -> m.isNotBlank() }
+                            ?: app.getString(R.string.error_voter_captcha_load)
+                    )
+                }
+            }
+        }
+    }
+
+    fun searchVoterByEpic() {
+        val s = _uiState.value
+        val epic = s.query.trim()
+        if (s.voterCaptchaBitmap == null || s.voterCaptchaId.isBlank()) {
+            refreshVoterCaptcha()
+            return
+        }
+        if (!EciVoterNativeApi.isValidEpic(epic)) {
+            _uiState.update { it.copy(error = UiError.Res(R.string.error_voter_invalid_epic)) }
+            return
+        }
+        val captchaCode = s.voterCaptchaInput.trim()
+        if (captchaCode.isEmpty()) {
+            _uiState.update { it.copy(error = UiError.Res(R.string.error_enter_captcha)) }
+            return
+        }
+        searchJob?.cancel()
+        _uiState.update {
+            it.copy(
+                loading = true,
+                error = null,
+                voterResults = emptyList(),
+                voterSearched = false
+            )
+        }
+        searchJob = viewModelScope.launch {
+            try {
+                val outcome = EciVoterNativeApi.searchByEpic(
+                    rawEpic = epic,
+                    stateCd = s.voterState?.stateCd,
+                    captchaId = s.voterCaptchaId,
+                    captchaInput = captchaCode
+                )
+                if (outcome.errorMessage != null) {
+                    _uiState.update {
+                        it.copy(
+                            loading = false,
+                            voterResults = emptyList(),
+                            voterSearched = false,
+                            error = UiError.Text(outcome.errorMessage)
+                        )
+                    }
+                    // ECI captchas are single-use; refresh automatically after errors.
+                    refreshVoterCaptcha()
+                } else {
+                    prefsStore.addRecentSearch(EciVoterNativeApi.normalizeEpic(epic))
+                    _uiState.update {
+                        it.copy(
+                            loading = false,
+                            voterResults = outcome.records,
+                            voterSearched = true,
+                            error = null
+                        )
+                    }
+                    refreshVoterCaptcha()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        loading = false,
+                        voterResults = emptyList(),
+                        voterSearched = false,
+                        error = e.message?.takeIf { m -> m.isNotBlank() }?.let { UiError.Text(it) }
+                            ?: UiError.Res(R.string.error_voter_search)
+                    )
+                }
+                refreshVoterCaptcha()
+            }
+        }
     }
 
     fun updateEcourtsCaptchaInput(value: String) {
@@ -1111,7 +1304,10 @@ class MainViewModel(
                 if (s.courtSubMode == CourtSubMode.ECOURTS_CNR) loadEcourtsCaptcha()
                 else ensureVaadListsLoaded()
             }
-            SearchCat.GOVT -> Unit
+            SearchCat.GOVT -> if (s.selectedScheme.id == "voter") {
+                loadVoterStates(forceRefresh = true)
+                refreshVoterCaptcha()
+            }
         }
         _uiState.update { it.copy(isRefreshing = false) }
     }
@@ -1566,6 +1762,27 @@ class MainViewModel(
 
             SearchCat.GOVT -> {
                 val guides = s.offlineGuides?.schemesById.orEmpty()
+                if (s.selectedScheme.id == "voter") {
+                    when {
+                        q.isEmpty() -> ensureVoterReady()
+                        EciVoterNativeApi.isValidEpic(q) || s.voterCaptchaInput.trim().isNotEmpty() -> searchVoterByEpic()
+                        else -> {
+                            val matches = SchemeSearch.filterSchemes(q, StatePortals.govtSchemes, guides)
+                            when {
+                                matches.size == 1 && matches.first().id != "voter" -> {
+                                    selectScheme(matches.first())
+                                }
+                                matches.size > 1 -> {
+                                    selectScheme(matches.first())
+                                }
+                                else -> {
+                                    _uiState.update { it.copy(error = UiError.Res(R.string.error_voter_invalid_epic)) }
+                                }
+                            }
+                        }
+                    }
+                    return
+                }
                 if (q.isEmpty()) {
                     val scheme = s.selectedScheme
                     openPortalInApp(
@@ -1582,16 +1799,22 @@ class MainViewModel(
                         val match = matches.first()
                         _uiState.update { it.copy(selectedScheme = match, error = null) }
                         viewModelScope.launch { prefsStore.addRecentSearch(q) }
-                        openPortalInApp(
-                            url = match.url,
-                            title = if (s.isHindi) match.titleHi else match.titleEn,
-                            copyLabel = null,
-                            copyValue = null
-                        )
+                        if (match.id == "voter") {
+                            ensureVoterReady()
+                        } else {
+                            openPortalInApp(
+                                url = match.url,
+                                title = if (s.isHindi) match.titleHi else match.titleEn,
+                                copyLabel = null,
+                                copyValue = null
+                            )
+                        }
                     }
                     matches.size > 1 -> {
-                        _uiState.update { it.copy(selectedScheme = matches.first(), error = null) }
+                        val first = matches.first()
+                        _uiState.update { it.copy(selectedScheme = first, error = null) }
                         viewModelScope.launch { prefsStore.addRecentSearch(q) }
+                        if (first.id == "voter") ensureVoterReady()
                     }
                     SchemeSearch.looksLikeReferenceId(q) -> {
                         val scheme = s.selectedScheme
@@ -1644,6 +1867,7 @@ class MainViewModel(
         searchJob?.cancel()
         rorJob?.cancel()
         vaadJob?.cancel()
+        voterCaptchaJob?.cancel()
     }
 
     private suspend fun decodeBitmapOnIo(bytes: ByteArray): Bitmap? = withContext(Dispatchers.IO) {

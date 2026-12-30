@@ -349,4 +349,32 @@ Official portal: rccms.up.gov.in</string>
     <string name="clip_label_khatauni">Khatauni RoR</string>
     <string name="clip_label_ecourts">eCourts Case</string>
     <string name="clip_label_land_conversion">Land Conversion</string>
+    <string name="clip_label_voter">Voter Record</string>
+
+    <!-- Native ECI Voter / EPIC Electoral Roll Search -->
+    <string name="voter_panel_title">Voter Electoral Roll (ECI)</string>
+    <string name="voter_badge_native">Native</string>
+    <string name="voter_state_label">State (optional)</string>
+    <string name="voter_state_all_india">All India</string>
+    <string name="voter_picker_state">Select State</string>
+    <string name="voter_captcha_hint">Enter captcha shown above</string>
+    <string name="voter_captcha_desc">Official ECI security captcha image</string>
+    <string name="voter_captcha_loading">Loading ECI captcha…</string>
+    <string name="voter_search_btn">Search Electoral Roll (Native)</string>
+    <string name="voter_epic_hint">EPIC number (e.g. ABC1234567)</string>
+    <string name="voter_otp_note">Form 6/8 &amp; e-EPIC PDF download require mobile OTP login on voters.eci.gov.in.</string>
+    <string name="voter_open_portal_forms">Forms</string>
+    <string name="voter_results_count">%1$d voter record(s) found</string>
+    <string name="voter_no_record">No voter record found for this EPIC number.</string>
+    <string name="voter_relative_label">Relative: %1$s</string>
+    <string name="voter_age_gender_label">Age / Gender: %1$s</string>
+    <string name="voter_location_label">District / State: %1$s</string>
+    <string name="voter_ac_label">Assembly (AC): %1$s</string>
+    <string name="voter_pc_label">Parliament (PC): %1$s</string>
+    <string name="voter_part_label">Part / Serial: %1$s</string>
+    <string name="voter_polling_station_label">Polling Station: %1$s</string>
+    <string name="voter_polling_date_label">Polling Date: %1$s</string>
+    <string name="error_voter_invalid_epic">Enter a valid EPIC number (6–20 chars with at least 1 digit, e.g. ABC1234567).</string>
+    <string name="error_voter_captcha_load">Could not load ECI captcha. Tap Refresh to try again.</string>
+    <string name="error_voter_search">Voter search failed. Please check captcha and try again.</string>
 </resources>

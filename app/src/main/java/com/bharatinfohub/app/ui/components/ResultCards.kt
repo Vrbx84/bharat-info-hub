@@ -264,30 +264,56 @@ fun LazyListScope.scopedResults(
         }
 
         SearchCat.GOVT -> {
-            val guides = state.offlineGuides?.schemesById.orEmpty()
-            val q = state.query.trim()
-            val schemesToDisplay = if (q.isEmpty()) {
-                listOf(state.selectedScheme)
+            if (state.selectedScheme.id == "voter") {
+                if (state.voterResults.isNotEmpty()) {
+                    item(key = "voter_header") {
+                        val p = LocalGlass.current
+                        val res = LocalResContext.current
+                        Text(
+                            text = res.getString(R.string.voter_results_count, state.voterResults.size),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = p.success
+                        )
+                    }
+                    itemsIndexed(
+                        items = state.voterResults,
+                        key = { idx, r -> "voter_${r.epicNumber}_${r.partNumber}_${r.partSerialNumber}_$idx" }
+                    ) { _, record ->
+                        VoterResultCard(record)
+                    }
+                } else if (state.voterSearched && state.error == null) {
+                    item(key = "voter_empty") {
+                        val res = LocalResContext.current
+                        NoticeBanner(text = res.getString(R.string.voter_no_record))
+                    }
+                }
             } else {
-                SchemeSearch.filterSchemes(q, StatePortals.govtSchemes, guides)
-                    .ifEmpty { listOf(state.selectedScheme) }
-            }
-            val clipVal = q.takeIf { it.isNotEmpty() && SchemeSearch.looksLikeReferenceId(it) }.orEmpty()
-            itemsIndexed(
-                items = schemesToDisplay,
-                key = { _, sc -> "scheme_guide_${sc.id}" }
-            ) { _, scheme ->
-                val guide = guides[scheme.id]
-                if (guide != null) {
-                    val res = LocalResContext.current
-                    OfflineGuideCard(
-                        guide = guide,
-                        isHindi = state.isHindi,
-                        queryNote = clipVal,
-                        onOpenPortalInApp = { url, title, note ->
-                            viewModel.openPortalInApp(url, title, res.getString(R.string.clip_label_app_no), note)
-                        }
-                    )
+                val guides = state.offlineGuides?.schemesById.orEmpty()
+                val q = state.query.trim()
+                val schemesToDisplay = if (q.isEmpty()) {
+                    listOf(state.selectedScheme)
+                } else {
+                    SchemeSearch.filterSchemes(q, StatePortals.govtSchemes, guides)
+                        .ifEmpty { listOf(state.selectedScheme) }
+                }
+                val clipVal = q.takeIf { it.isNotEmpty() && SchemeSearch.looksLikeReferenceId(it) }.orEmpty()
+                itemsIndexed(
+                    items = schemesToDisplay,
+                    key = { _, sc -> "scheme_guide_${sc.id}" }
+                ) { _, scheme ->
+                    val guide = guides[scheme.id]
+                    if (guide != null) {
+                        val res = LocalResContext.current
+                        OfflineGuideCard(
+                            guide = guide,
+                            isHindi = state.isHindi,
+                            queryNote = clipVal,
+                            onOpenPortalInApp = { url, title, note ->
+                                viewModel.openPortalInApp(url, title, res.getString(R.string.clip_label_app_no), note)
+                            }
+                        )
+                    }
                 }
             }
         }

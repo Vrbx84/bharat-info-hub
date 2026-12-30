@@ -11,6 +11,8 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.bharatinfohub.app.R
+import com.bharatinfohub.app.data.EciVoterRecord
+import com.bharatinfohub.app.data.EciVoterState
 import com.bharatinfohub.app.data.EcourtsResult
 import com.bharatinfohub.app.data.EducationBoard
 import com.bharatinfohub.app.data.FavoriteEntry
@@ -191,6 +193,18 @@ data class MainUiState(
 
     // Govt Schemes
     val selectedScheme: GovtScheme = StatePortals.govtSchemes.first(),
+
+    // Native ECI Voter / EPIC Electoral Roll Search
+    val voterStates: List<EciVoterState> = emptyList(),
+    val voterState: EciVoterState? = null,
+    val voterStatesLoading: Boolean = false,
+    val voterCaptchaId: String = "",
+    val voterCaptchaBitmap: Bitmap? = null,
+    val voterCaptchaInput: String = "",
+    val voterCaptchaBusy: Boolean = false,
+    val voterCaptchaError: String? = null,
+    val voterResults: List<EciVoterRecord> = emptyList(),
+    val voterSearched: Boolean = false,
 
     // In-app overlays & dialogs (replaces external browser redirects!)
     val activeOverlay: ActiveOverlay? = null,
