@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
@@ -39,6 +40,7 @@ fun CourtSection(
     viewModel: MainViewModel,
     onOpenPicker: (PickerRequest) -> Unit
 ) {
+    val p = LocalGlass.current
     val res = LocalResContext.current
 
     // Toggle between All-India eCourts CNR & Native UP RCCMS / Vaad (no external redirects!)

@@ -276,8 +276,7 @@ object EducationSearch {
             return RollValidation(false, "Roll number cannot be empty", boardId)
         }
 
-        val pattern = ROLL_PATTERNS[boardId.lowercase()]
-            ?: ROLL_PATTERNS["ncert"]
+        val pattern = ROLL_PATTERNS[boardId.lowercase()] ?: ROLL_PATTERNS["ncert"] ?: Regex("^\\d{5,}$")
 
         val isValid = clean.matches(pattern)
         val boardName = StatePortals.educationBoards.firstOrNull { it.id == boardId }?.nameEn ?: boardId
