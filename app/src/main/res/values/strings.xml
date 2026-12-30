@@ -267,7 +267,6 @@ Official portal: rccms.up.gov.in</string>
     <string name="govt_copy_ref">Copy</string>
 
     <!-- PIN / IFSC additional -->
-    <string name="clip_label_app_no">Application No</string>
 
     <!-- Court Cases (eCourts + UP RCCMS/Vaad) -->
     <string name="chip_ecourts">eCourts CNR</string>

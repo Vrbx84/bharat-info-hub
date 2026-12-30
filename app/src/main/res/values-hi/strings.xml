@@ -267,7 +267,6 @@
     <string name="govt_copy_ref">कॉपी</string>
 
     <!-- PIN / IFSC additional -->
-    <string name="clip_label_app_no">आवेदन संख्या</string>
 
     <!-- Court Cases (eCourts + UP RCCMS/Vaad) -->
     <string name="chip_ecourts">eCourts CNR</string>
