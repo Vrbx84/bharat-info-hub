@@ -131,7 +131,7 @@ object OfflinePincodeDb {
         val out = ArrayList<PostOfficeItem>(32)
         db.rawQuery(sql, args).use { c ->
             while (c.moveToNext()) {
-                val blockName = c.getString(4).orEmpty().replace(Regex("\s*\*\*$"), "").trim()
+                val blockName = c.getString(4).orEmpty().replace(Regex("\\s*\\*\\*$"), "").trim()
                 out.add(
                     PostOfficeItem(
                         pincode = c.getString(0).orEmpty(),
@@ -141,8 +141,8 @@ object OfflinePincodeDb {
                         block = blockName,
                         district = c.getString(5).orEmpty(),
                         division = c.getString(6).orEmpty(),
-                        region = c.getString(7).orEmpty(),
-                        state = c.getString(8).orEmpty()
+                        region = c.getString(6).orEmpty(),
+                        state = c.getString(7).orEmpty()
                     )
                 )
             }

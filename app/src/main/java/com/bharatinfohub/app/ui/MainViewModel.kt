@@ -1209,7 +1209,7 @@ class MainViewModel(
                     openPortalInApp(
                         url = portal.landUrl,
                         title = portal.landPortalName,
-                        copyLabel = if (clip.isNotBlank()) res.getString(copyLabelRes) else null,
+                        copyLabel = if (clip.isNotBlank()) app.getString(copyLabelRes) else null,
                         copyValue = clip.takeIf { it.isNotBlank() }
                     )
                 }

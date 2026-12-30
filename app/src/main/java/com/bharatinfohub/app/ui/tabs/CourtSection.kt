@@ -246,7 +246,7 @@ fun CourtSection(
                         modifier = Modifier.weight(1f),
                         label = res.getString(R.string.vaad_party_level_label),
                         enabled = !state.vaadLoading,
-                        value = state.vaadPartyLevel?.label ?: res.getString(R.string.label_select),
+                        value = UpVaadApi.PARTY_LEVELS.firstOrNull { it.value == state.vaadPartyLevel }?.label ?: res.getString(R.string.label_select),
                         onClick = {
                             onOpenPicker(PickerRequest(res.getString(R.string.picker_party_level), UpVaadApi.PARTY_LEVELS.map { it.label }) {
                                 viewModel.loadVaadPartyMandals(UpVaadApi.PARTY_LEVELS[it].value)

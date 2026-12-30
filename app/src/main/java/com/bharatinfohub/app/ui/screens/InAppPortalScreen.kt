@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -53,7 +54,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberLauncherForActivityResult
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,13 +113,14 @@ fun InAppPortalScreen(
 
     val initialAllowed = remember(url) { StatePortals.isAllowedPortalUrl(url) }
 
+    var fileChooserCallback: ValueCallback<Array<Uri>?>? by remember { mutableStateOf(null) }
+
     // File chooser for document uploads (eDistrict, Voter, NSP portals)
     val fileChooserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val wv = webViewRef
         val callback = fileChooserCallback
         if (result.resultCode == Activity.RESULT_OK && result.data != null && callback != null) {
             val uri = result.data?.data
-            val uris = if (uri != null) arrayOf(uri) else arrayOf<Uri>()
+            val uris: Array<Uri>? = if (uri != null) arrayOf(uri) else emptyArray()
             callback.onReceiveValue(uris)
             fileChooserCallback = null
         } else if (callback != null) {
@@ -127,8 +128,6 @@ fun InAppPortalScreen(
             fileChooserCallback = null
         }
     }
-
-    var fileChooserCallback: ValueCallback<Array<Uri>?>? by remember { mutableStateOf(null) }
 
     BackHandler {
         val wv = webViewRef
@@ -392,7 +391,7 @@ fun InAppPortalScreen(
                                     // File chooser for document uploads
                                     override fun onShowFileChooser(
                                         view: WebView,
-                                        filePathCallback: ValueCallback<Array<Uri>>,
+                                        filePathCallback: ValueCallback<Array<Uri>?>,
                                         fileChooserParams: WebChromeClient.FileChooserParams
                                     ): Boolean {
                                         fileChooserCallback = filePathCallback
@@ -408,7 +407,9 @@ fun InAppPortalScreen(
                                 webViewClient = object : WebViewClient() {
                                     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                         val next = request?.url?.toString().orEmpty()
-                                        val mime = request?.getHeader("Content-Type") ?: ""
+                                        val mime = request?.requestHeaders?.entries
+                                            ?.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }
+                                            ?.value.orEmpty()
 
                                         // Detect PDF by URL extension, query, or MIME type
                                         val isPdf = next.endsWith(".pdf", ignoreCase = true) ||

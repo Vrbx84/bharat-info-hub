@@ -24,12 +24,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,19 +109,6 @@ fun UpBhunakshaDialog(
         }
     }
 
-    // Auto-prefill from UP Bhulekh state when opening from Land Records
-    LaunchedEffect(Unit) {
-        loadDistricts()
-        // Try to prefill if district/tehsil/village provided
-        if (prefillDistrict != null) {
-            val dist = districts.find { it.name == prefillDistrict || it.nameEn == prefillDistrict }
-            if (dist != null) {
-                selDist = dist
-                loadTehsils(dist)
-            }
-        }
-    }
-
     fun loadTehsils(d: NakshaPlace) {
         selDist = d; selTeh = null; selVil = null
         tehsils = emptyList(); villages = emptyList(); plotInfoParsed = emptyList(); plotBmp?.recycle(); plotBmp = null
@@ -146,6 +135,59 @@ fun UpBhunakshaDialog(
                 error = e.message ?: res.getString(R.string.naksha_error)
             } finally {
                 loading = false
+            }
+        }
+    }
+
+    fun parsePlotInfo(jsonText: String): List<Pair<String, String>> {
+        val result = mutableListOf<Pair<String, String>>()
+        if (jsonText.isBlank()) return result
+        try {
+            val json = JSONObject(jsonText.trim())
+            val fields = listOf(
+                "plotNumber" to res.getString(R.string.naksha_plot_number),
+                "khasraNumber" to res.getString(R.string.naksha_khasra_number),
+                "area" to res.getString(R.string.naksha_area),
+                "ownerName" to res.getString(R.string.naksha_owner_name),
+                "fatherName" to res.getString(R.string.naksha_father_name),
+                "villageName" to res.getString(R.string.naksha_village_name),
+                "tehsilName" to res.getString(R.string.naksha_tehsil_name),
+                "districtName" to res.getString(R.string.naksha_district_name),
+                "landType" to res.getString(R.string.naksha_land_type),
+                "irrigationType" to res.getString(R.string.naksha_irrigation_type),
+                "cropType" to res.getString(R.string.naksha_crop_type)
+            )
+            for ((key, label) in fields) {
+                val value = json.optString(key).trim()
+                if (value.isNotEmpty() && value != "null") {
+                    result.add(label to value)
+                }
+            }
+            val keys = json.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (fields.none { it.first == key }) {
+                    val value = json.optString(key).trim()
+                    if (value.isNotEmpty() && value != "null") {
+                        result.add(key to value)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            result.add("Raw Data" to jsonText.take(500))
+        }
+        return result
+    }
+
+    // Auto-prefill from UP Bhulekh state when opening from Land Records
+    LaunchedEffect(Unit) {
+        loadDistricts()
+        // Try to prefill if district/tehsil/village provided
+        if (prefillDistrict != null) {
+            val dist = districts.find { it.name == prefillDistrict || it.nameEn == prefillDistrict }
+            if (dist != null) {
+                selDist = dist
+                loadTehsils(dist)
             }
         }
     }
@@ -186,51 +228,8 @@ fun UpBhunakshaDialog(
         }
     }
 
-    fun parsePlotInfo(jsonText: String): List<Pair<String, String>> {
-        val result = mutableListOf<Pair<String, String>>()
-        if (jsonText.isBlank()) return result
-        try {
-            val json = JSONObject(jsonText.trim())
-            // Extract common fields
-            val fields = listOf(
-                "plotNumber" to res.getString(R.string.naksha_plot_number),
-                "khasraNumber" to res.getString(R.string.naksha_khasra_number),
-                "area" to res.getString(R.string.naksha_area),
-                "ownerName" to res.getString(R.string.naksha_owner_name),
-                "fatherName" to res.getString(R.string.naksha_father_name),
-                "villageName" to res.getString(R.string.naksha_village_name),
-                "tehsilName" to res.getString(R.string.naksha_tehsil_name),
-                "districtName" to res.getString(R.string.naksha_district_name),
-                "landType" to res.getString(R.string.naksha_land_type),
-                "irrigationType" to res.getString(R.string.naksha_irrigation_type),
-                "cropType" to res.getString(R.string.naksha_crop_type)
-            )
-            for ((key, label) in fields) {
-                val value = json.optString(key).trim()
-                if (value.isNotEmpty() && value != "null") {
-                    result.add(label to value)
-                }
-            }
-            // Add any other fields not in the predefined list
-            val keys = json.keys()
-            while (keys.hasNext()) {
-                val key = keys.next()
-                if (fields.none { it.first == key }) {
-                    val value = json.optString(key).trim()
-                    if (value.isNotEmpty() && value != "null") {
-                        result.add(key to value)
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            // Fallback: show raw JSON if parsing fails
-            result.add("Raw Data" to jsonText.take(500))
-        }
-        return result
-    }
-
     // Clean up bitmap on dismiss
-    LaunchedEffect(Unit) {
+    DisposableEffect(Unit) {
         onDispose {
             plotBmp?.recycle()
         }
@@ -305,7 +304,8 @@ fun UpBhunakshaDialog(
                 error?.let { ErrorBanner(it, onRetry = { if (districts.isEmpty()) loadDistricts() else fetchPlot() }) }
                 
                 // Plot info as clean key/value rows
-                plotInfoParsed.ifNotEmpty { info ->
+                if (plotInfoParsed.isNotEmpty()) {
+                    val info = plotInfoParsed
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         info.forEach { (label, value) ->
                             Row(

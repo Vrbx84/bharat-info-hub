@@ -125,7 +125,7 @@ object UpVaadApi {
                     } catch (e: Exception) {
                         lastError = e
                     }
-                    if (attempt < 3) delay(500 * (attempt + 1))
+                    if (attempt < 3) delay(500L * (attempt + 1))
                 }
                 // Surface clear error + Retry + portal fallback hint
                 val msg = lastError?.message ?: "UP RCCMS portal unreachable"
