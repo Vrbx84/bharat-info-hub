@@ -1453,7 +1453,7 @@ class MainViewModel(
                     matches.size == 1 -> {
                         val match = matches.first()
                         _uiState.update { it.copy(selectedScheme = match, error = null) }
-                        prefsStore.addRecentSearch(q)
+                        viewModelScope.launch { prefsStore.addRecentSearch(q) }
                         openPortalInApp(
                             url = match.url,
                             title = if (s.isHindi) match.titleHi else match.titleEn,
@@ -1463,11 +1463,11 @@ class MainViewModel(
                     }
                     matches.size > 1 -> {
                         _uiState.update { it.copy(selectedScheme = matches.first(), error = null) }
-                        prefsStore.addRecentSearch(q)
+                        viewModelScope.launch { prefsStore.addRecentSearch(q) }
                     }
                     SchemeSearch.looksLikeReferenceId(q) -> {
                         val scheme = s.selectedScheme
-                        prefsStore.addRecentSearch(q)
+                        viewModelScope.launch { prefsStore.addRecentSearch(q) }
                         openPortalInApp(
                             url = scheme.url,
                             title = if (s.isHindi) scheme.titleHi else scheme.titleEn,
