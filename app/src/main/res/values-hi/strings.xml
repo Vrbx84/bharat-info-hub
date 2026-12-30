@@ -282,7 +282,6 @@
     <string name="vaad_detail_title">UP RCCMS वाद विवरण</string>
     <string name="vaad_hint_case">वाद संख्या (जैसे T201902570400123)</string>
     <string name="vaad_hint_party">वादी/प्रतिवादी नाम (हिंदी में)</string>
-    <string name="vaad_results_count">%1$d RCCMS वाद मिले</string>
     <string name="btn_load_captcha">eCourts कैप्चा लोड करें</string>
     <string name="btn_refresh_captcha">नया कैप्चा</string>
     <string name="btn_up_rccms">UP RCCMS</string>

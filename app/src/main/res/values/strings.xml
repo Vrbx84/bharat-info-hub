@@ -282,7 +282,6 @@ Official portal: rccms.up.gov.in</string>
     <string name="vaad_detail_title">UP RCCMS Case Details</string>
     <string name="vaad_hint_case">Case No. (e.g. T201902570400123)</string>
     <string name="vaad_hint_party">Party name (in Hindi)</string>
-    <string name="vaad_results_count">%1$d RCCMS Cases Found</string>
     <string name="btn_load_captcha">Load eCourts Captcha</string>
     <string name="btn_refresh_captcha">Refresh Captcha</string>
     <string name="btn_up_rccms">UP RCCMS</string>
