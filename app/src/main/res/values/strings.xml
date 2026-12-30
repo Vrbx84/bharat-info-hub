@@ -108,9 +108,12 @@
     <string name="error_up_server">UP Bhulekh request failed.</string>
     <string name="hint_gata">Gata number (e.g. 551)</string>
     <string name="hint_khata">Khata number (e.g. 00152)</string>
-    <string name="hint_owner_name">Owner name (in Hindi)</string>
+    <string name="hint_owner_name">Owner name (English or Hindi, e.g. Ram / राम)</string>
     <string name="hint_non_up_land">Optional plot/name note (opens portal in-app)</string>
     <string name="results_up_count">%1$d Records Found — Tap to view Khatauni</string>
+    <string name="results_up_owners_count">%1$d Matching Owners — Tap to view plots</string>
+    <string name="results_up_owner_selected">Plots for: %1$s</string>
+    <string name="label_tap_view_plots">Tap to view plots</string>
     <string name="label_khata_num">Khata %1$s</string>
     <string name="label_gata_badge">Gata %1$s</string>
     <string name="label_father_spouse">Father/Spouse</string>
@@ -209,7 +212,11 @@
     <!-- Govt Schemes -->
     <string name="label_select_scheme">Select Scheme / Service</string>
     <string name="picker_scheme">Select Service</string>
-    <string name="hint_govt">Application No. / SRN / Mobile (optional)</string>
+    <string name="hint_govt">Search scheme (e.g. Ration, Kisan, PF) or App No.</string>
+    <string name="govt_all_schemes">All Schemes (%1$d)</string>
+    <string name="govt_matching_schemes">%1$d Matching Schemes</string>
+    <string name="govt_no_match_notice">No scheme matched \"%1$s\". Tap Search to open the selected portal with this reference number, or pick a scheme below.</string>
+    <string name="error_no_matching_scheme">No matching scheme found. Try keywords like PM-Kisan, Ration, Voter, PF, Passport, or Scholarship.</string>
 
     <!-- In-App PDF Viewer & Portal Viewer -->
     <string name="pdf_page_indicator">Page %1$d / %2$d</string>
@@ -226,6 +233,8 @@
     <string name="portal_blocked_domain">Blocked non-official domain or non-HTTPS link.</string>
     <string name="portal_blocked_redirect">Blocked redirect to external host: %1$s</string>
     <string name="portal_ssl_error">TLS/SSL certificate error — connection blocked for your security.</string>
+    <string name="portal_load_error">Could not load portal: %1$s</string>
+    <string name="portal_http_error">Portal returned HTTP %1$d. It may be temporarily busy or blocking in-app browsers.</string>
     <string name="portal_download_blocked">Only official PDF downloads open in-app.</string>
     <string name="portal_secure_badge">HTTPS Verified • In-App Portal</string>
 

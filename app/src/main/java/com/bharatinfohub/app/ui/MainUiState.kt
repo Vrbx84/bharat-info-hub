@@ -27,6 +27,7 @@ import com.bharatinfohub.app.data.StateEntry
 import com.bharatinfohub.app.data.StatePortals
 import com.bharatinfohub.app.data.ThemeMode
 import com.bharatinfohub.app.data.UpDistrict
+import com.bharatinfohub.app.data.UpOwner
 import com.bharatinfohub.app.data.UpRecordRow
 import com.bharatinfohub.app.data.UpRorSummary
 import com.bharatinfohub.app.data.UpTehsil
@@ -117,6 +118,8 @@ data class MainUiState(
     val upVillagesError: String? = null,
     val upSearchMode: UpSearchMode = UpSearchMode.GATA,
     val upRows: List<UpRecordRow> = emptyList(),
+    val upOwnerMatches: List<UpOwner> = emptyList(),
+    val upSelectedOwner: UpOwner? = null,
     val upRor: UpRorSummary? = null,
     val rorLoading: Boolean = false,
 

@@ -854,6 +854,11 @@ data class UpRecordRow(
     val uniqueCode: String
 )
 
+data class UpOwner(
+    val name: String,
+    val father: String
+)
+
 data class UpKhasraEntry(
     val khasraNo: String,
     val areaHectare: String,
@@ -933,6 +938,8 @@ object UpBhulekhNativeApi {
 
     private val tehsilCache = TtlCache<List<UpTehsil>>(7 * DAY, maxEntries = 80)
     private val villageCache = TtlCache<List<UpVillage>>(7 * DAY, maxEntries = 128)
+    private val ownerListCache = TtlCache<List<UpOwner>>(6 * HOUR, maxEntries = 32)
+    private val ownerRecordsCache = TtlCache<List<UpRecordRow>>(2 * HOUR, maxEntries = 64)
     private val searchCache = TtlCache<List<UpRecordRow>>(2 * HOUR, maxEntries = 64)
     private val rorCache = TtlCache<UpRorSummary>(2 * HOUR, maxEntries = 64)
 
@@ -1091,12 +1098,16 @@ object UpBhulekhNativeApi {
         }
     }
 
-    private suspend fun callEncrypted(path: String, fields: Map<String, String>): String =
+    private suspend fun callEncrypted(
+        path: String,
+        fields: Map<String, String>,
+        maxAttempts: Int = 10
+    ): String =
         deduped(requestKey(path, fields)) {
             withContext(Dispatchers.IO) {
                 var lastError: Exception? = null
                 var relogins = 0
-                repeat(10) { attempt ->
+                repeat(maxAttempts) { attempt ->
                     try {
                         ensureLogin()
                         val token = jwt
@@ -1120,7 +1131,7 @@ object UpBhulekhNativeApi {
                     } catch (e: Exception) {
                         lastError = e
                     }
-                    if (attempt < 9) delay(200L + Random.nextLong(200))
+                    if (attempt < maxAttempts - 1) delay(200L + Random.nextLong(200))
                 }
                 throw lastError ?: IllegalStateException("UP Bhulekh request failed")
             }
@@ -1407,6 +1418,146 @@ object UpBhulekhNativeApi {
         mode: String,
         forceRefresh: Boolean = false
     ): List<UpRecordRow> = searchDetailed(districtCode, villageCode, query, mode, forceRefresh).data
+
+    internal fun parseOwners(raw: String): List<UpOwner> {
+        val arr = parseJsonArraySafe(raw, "owners")
+        val seen = LinkedHashSet<Pair<String, String>>()
+        val out = ArrayList<UpOwner>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val name = o.optString("name").trim()
+            if (name.isEmpty()) continue
+            val father = o.optString("father").trim()
+            if (seen.add(name to father)) {
+                out.add(UpOwner(name = name, father = father))
+            }
+        }
+        return out
+    }
+
+    /** Whole-village khatedaar directory (`/ownerMasterDetails`), cached 6h fresh / 7d stale. */
+    suspend fun allOwners(
+        districtCode: String,
+        villageCode: String,
+        forceRefresh: Boolean = false,
+        allowStaleOffline: Boolean = false
+    ): ApiResult<List<UpOwner>> = withContext(Dispatchers.IO) {
+        val key = "$districtCode|$villageCode"
+        val diskKey = "up_owners:$key"
+        if (!forceRefresh) {
+            ownerListCache.getWithMeta(key, allowStale = allowStaleOffline)?.let {
+                return@withContext ApiResult(it.value, fromCache = it.isStale, sourceLabel = "Cache")
+            }
+            DiskJsonCache.getInstance()?.get(diskKey, 6 * HOUR, allowStale = allowStaleOffline)?.let { hit ->
+                val list = runCatching { parseOwners(hit.payload) }.getOrDefault(emptyList())
+                if (list.isNotEmpty()) {
+                    ownerListCache.put(key, list)
+                    return@withContext ApiResult(list, fromCache = hit.isStale, sourceLabel = "Cache")
+                }
+            }
+        }
+        val raw = try {
+            callEncrypted(
+                path = "/ownerMasterDetails",
+                fields = mapOf("villageCode" to villageCode, "districtCode" to districtCode),
+                maxAttempts = 12
+            )
+        } catch (e: Exception) {
+            DiskJsonCache.getInstance()?.get(diskKey, 7 * DAY, allowStale = true)?.let { hit ->
+                val list = runCatching { parseOwners(hit.payload) }.getOrDefault(emptyList())
+                if (list.isNotEmpty()) {
+                    return@withContext ApiResult(list, fromCache = true, sourceLabel = "Cache")
+                }
+            }
+            ownerListCache.getWithMeta(key, allowStale = true)?.let {
+                return@withContext ApiResult(it.value, fromCache = true, sourceLabel = "Cache")
+            }
+            throw e
+        }
+        val owners = parseOwners(raw)
+        if (owners.isNotEmpty()) {
+            ownerListCache.put(key, owners)
+            DiskJsonCache.getInstance()?.put(diskKey, raw)
+        }
+        ApiResult(owners, fromCache = false, sourceLabel = "UP Bhulekh Live")
+    }
+
+    /** Matches English (Roman) or Hindi (Devanagari) query against all village owners via [HindiMatcher]. */
+    suspend fun searchOwnersByName(
+        districtCode: String,
+        villageCode: String,
+        query: String,
+        forceRefresh: Boolean = false,
+        allowStaleOffline: Boolean = false,
+        limit: Int = 60
+    ): ApiResult<List<UpOwner>> {
+        val q = query.trim()
+        val ownersRes = allOwners(districtCode, villageCode, forceRefresh, allowStaleOffline)
+        if (q.isEmpty()) return ApiResult(ownersRes.data.take(limit), ownersRes.fromCache, ownersRes.sourceLabel)
+        val matched = ownersRes.data
+            .mapNotNull { owner ->
+                val score = HindiMatcher.matchScore(q, owner.name, owner.father)
+                if (score > 0) owner to score else null
+            }
+            .sortedWith(compareByDescending<Pair<UpOwner, Int>> { it.second }.thenBy { it.first.name })
+            .take(limit)
+            .map { it.first }
+        return ApiResult(
+            data = matched,
+            fromCache = ownersRes.fromCache,
+            sourceLabel = if (ownersRes.fromCache) "Cache (HindiMatcher)" else "UP Bhulekh (HindiMatcher)"
+        )
+    }
+
+    /** All gata records for one exact Hindi owner name (`/getOwnerDetails`), cached 2h fresh / 30d stale. */
+    suspend fun ownerRecords(
+        districtCode: String,
+        villageCode: String,
+        ownerName: String,
+        forceRefresh: Boolean = false,
+        allowStaleOffline: Boolean = false
+    ): ApiResult<List<UpRecordRow>> = withContext(Dispatchers.IO) {
+        val key = "$districtCode|$villageCode|$ownerName"
+        val diskKey = "up_owner_recs:$key"
+        if (!forceRefresh) {
+            ownerRecordsCache.getWithMeta(key, allowStale = allowStaleOffline)?.let {
+                return@withContext ApiResult(it.value, fromCache = it.isStale, sourceLabel = "Cache")
+            }
+            DiskJsonCache.getInstance()?.get(diskKey, 2 * HOUR, allowStale = allowStaleOffline)?.let { hit ->
+                val list = runCatching { parseRecords(hit.payload) }.getOrDefault(emptyList())
+                if (list.isNotEmpty()) {
+                    ownerRecordsCache.put(key, list)
+                    return@withContext ApiResult(list, fromCache = hit.isStale, sourceLabel = "Cache")
+                }
+            }
+        }
+        val raw = try {
+            callEncrypted(
+                path = "/getOwnerDetails",
+                fields = mapOf(
+                    "ownerName" to ownerName,
+                    "villageCode" to villageCode,
+                    "districtCode" to districtCode
+                ),
+                maxAttempts = 10
+            )
+        } catch (e: Exception) {
+            DiskJsonCache.getInstance()?.get(diskKey, 30 * DAY, allowStale = true)?.let { hit ->
+                val list = runCatching { parseRecords(hit.payload) }.getOrDefault(emptyList())
+                if (list.isNotEmpty()) return@withContext ApiResult(list, fromCache = true, sourceLabel = "Cache")
+            }
+            ownerRecordsCache.getWithMeta(key, allowStale = true)?.let {
+                return@withContext ApiResult(it.value, fromCache = true, sourceLabel = "Cache")
+            }
+            throw e
+        }
+        val rows = parseRecords(raw)
+        if (rows.isNotEmpty()) {
+            ownerRecordsCache.put(key, rows)
+            DiskJsonCache.getInstance()?.put(diskKey, raw)
+        }
+        ApiResult(rows, fromCache = false, sourceLabel = "UP Bhulekh Live")
+    }
 
     fun parseRorJson(khata: String, uniqueCode: String, raw: String): UpRorSummary {
         if (raw.isBlank()) throw IllegalStateException("Empty UP Bhulekh RoR response")

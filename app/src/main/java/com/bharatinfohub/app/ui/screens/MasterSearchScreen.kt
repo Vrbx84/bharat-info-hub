@@ -272,7 +272,7 @@ fun MasterSearchScreen(
                                 }
 
                                 val keyboardOptions = when (state.activeCat) {
-                                    SearchCat.LAND -> if (isUpLand && state.upSearchMode != UpSearchMode.NAME) {
+                                    SearchCat.LAND -> if (isUpLand && state.upSearchMode == UpSearchMode.KHATA) {
                                         KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search)
                                     } else KeyboardOptions(imeAction = ImeAction.Search)
                                     SearchCat.PIN_IFSC -> when (state.pinSubMode) {

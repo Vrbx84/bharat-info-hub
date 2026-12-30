@@ -108,9 +108,12 @@
     <string name="error_up_server">UP भूलेख सर्वर से डेटा नहीं मिला।</string>
     <string name="hint_gata">गाटा संख्या (जैसे 551)</string>
     <string name="hint_khata">खाता संख्या (जैसे 00152)</string>
-    <string name="hint_owner_name">खातेदार का नाम (हिंदी में)</string>
+    <string name="hint_owner_name">खातेदार का नाम (अंग्रेज़ी या हिंदी, जैसे Ram / राम)</string>
     <string name="hint_non_up_land">वैकल्पिक प्लॉट/नाम नोट (ऐप में पोर्टल खुलेगा)</string>
     <string name="results_up_count">%1$d रिकॉर्ड मिले — खतौनी देखने के लिए टैप करें</string>
+    <string name="results_up_owners_count">%1$d मिलते-जुलते खातेदार — गाटा देखने के लिए टैप करें</string>
+    <string name="results_up_owner_selected">चुने गए खातेदार: %1$s</string>
+    <string name="label_tap_view_plots">गाटा / प्लॉट देखें</string>
     <string name="label_khata_num">खाता %1$s</string>
     <string name="label_gata_badge">गाटा %1$s</string>
     <string name="label_father_spouse">पिता/पति</string>
@@ -209,7 +212,11 @@
     <!-- Govt Schemes -->
     <string name="label_select_scheme">योजना / सेवा चुनें</string>
     <string name="picker_scheme">सेवा चुनें</string>
-    <string name="hint_govt">आवेदन संख्या / SRN / मोबाइल (वैकल्पिक)</string>
+    <string name="hint_govt">योजना खोजें (जैसे राशन, किसान, PF) या आवेदन सं.</string>
+    <string name="govt_all_schemes">सभी योजनाएं (%1$d)</string>
+    <string name="govt_matching_schemes">%1$d मिलती-जुलती योजनाएं</string>
+    <string name="govt_no_match_notice">\"%1$s\" से कोई योजना नहीं मिली। इस रेफरेंस नंबर के साथ चुना हुआ पोर्टल खोलने के लिए Search दबाएं, या नीचे से योजना चुनें।</string>
+    <string name="error_no_matching_scheme">कोई मिलती-जुलती योजना नहीं मिली। PM-Kisan, राशन, वोटर, PF, पासपोर्ट या छात्रवृत्ति जैसे शब्द लिखें।</string>
 
     <!-- In-App PDF Viewer & Portal Viewer -->
     <string name="pdf_page_indicator">पृष्ठ %1$d / %2$d</string>
@@ -226,6 +233,8 @@
     <string name="portal_blocked_domain">गैर-आधिकारिक या गैर-HTTPS लिंक रोका गया।</string>
     <string name="portal_blocked_redirect">बाहरी साइट पर रीडायरेक्ट रोका गया: %1$s</string>
     <string name="portal_ssl_error">TLS/SSL प्रमाणपत्र त्रुटि — सुरक्षा हेतु कनेक्शन रोका गया।</string>
+    <string name="portal_load_error">पोर्टल लोड नहीं हो सका: %1$s</string>
+    <string name="portal_http_error">पोर्टल ने HTTP %1$d लौटाया। सर्वर व्यस्त हो सकता है या इन-ऐप ब्राउज़र ब्लॉक कर रहा है।</string>
     <string name="portal_download_blocked">केवल आधिकारिक PDF डाउनलोड ऐप में खुलते हैं।</string>
     <string name="portal_secure_badge">HTTPS सत्यापित • इन-ऐप पोर्टल</string>
 
