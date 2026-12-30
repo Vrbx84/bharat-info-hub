@@ -9,7 +9,7 @@ import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.TimeUnit
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.ConcurrentHashMap
 
 data class VaadOption(val value: String, val label: String, val selected: Boolean = false)
