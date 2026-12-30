@@ -94,7 +94,7 @@ object HttpPool {
 }
 
 internal fun normalizeGeoName(raw: String): String =
-    raw.replace(Regex("\\s+\\((UT|NCT)\\)\\s*$"), "")
+    raw.replace(Regex("\\s*\\([^)]*\\)\\s*"), " ")
         .replace(Regex("\\s+"), " ")
         .trim()
 
