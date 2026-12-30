@@ -5,7 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.text.Normalizer
-import java.util.regex.Pattern
 
 data class StateEntry(
     val nameEn: String,
@@ -64,7 +63,7 @@ object GeoRepository {
      * "Dadra and Nagar Haveli" == "Dadra & Nagar Haveli" and "Chümoukedima" == "Chumoukedima". */
     fun normAlnum(raw: String): String {
         val nfd = Normalizer.normalize(raw, Normalizer.Form.NFKD)
-        val stripped = nfd.replace(Pattern.compile("\\p{M}+"), "")
+        val stripped = nfd.replace(Regex("\\p{M}+"), "")
         return stripped.lowercase()
             .replace("&", " and ")
             .replace(Regex("\\s+"), " ")
