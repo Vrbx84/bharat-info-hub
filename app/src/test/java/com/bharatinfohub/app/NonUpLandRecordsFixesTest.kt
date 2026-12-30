@@ -5,9 +5,6 @@ import com.bharatinfohub.app.data.LocalityMatchScope
 import com.bharatinfohub.app.data.PostOfficeItem
 import com.bharatinfohub.app.data.PostalPinApi
 import com.bharatinfohub.app.data.normalizeGeoName
-import com.bharatinfohub.app.data.LocalityMatchScope
-import com.bharatinfohub.app.data.PostOfficeItem
-import com.bharatinfohub.app.data.PostalPinApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
