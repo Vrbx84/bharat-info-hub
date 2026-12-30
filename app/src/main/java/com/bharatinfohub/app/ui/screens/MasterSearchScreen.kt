@@ -272,9 +272,8 @@ fun MasterSearchScreen(
                                 }
 
                                 val keyboardOptions = when (state.activeCat) {
-                                    SearchCat.LAND -> if (isUpLand && state.upSearchMode != UpSearchMode.NAME) {
-                                        // Use Text for Gata/Khata to allow slashes and Devanagari suffixes (e.g. 551/1, 120क)
-                                        KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search)
+                                    SearchCat.LAND -> if (isUpLand && state.upSearchMode == UpSearchMode.KHATA) {
+                                        KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search)
                                     } else KeyboardOptions(imeAction = ImeAction.Search)
                                     SearchCat.PIN_IFSC -> when (state.pinSubMode) {
                                         PinSubMode.PIN_CODE -> KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search)
@@ -284,8 +283,7 @@ fun MasterSearchScreen(
                                     SearchCat.COURT -> if (state.courtSubMode == CourtSubMode.ECOURTS_CNR) {
                                         KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Search)
                                     } else if (state.vaadMode == UpVaadApi.MODE_GATA) {
-                                        // Allow slashes and Devanagari for Gata numbers
-                                        KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search)
+                                        KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search)
                                     } else KeyboardOptions(imeAction = ImeAction.Search)
                                     else -> KeyboardOptions(imeAction = ImeAction.Search)
                                 }

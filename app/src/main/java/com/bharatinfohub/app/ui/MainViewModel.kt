@@ -314,6 +314,8 @@ class MainViewModel(
                 mandiDistrictFallback = false,
                 mandiAliasUsed = null,
                 upRows = emptyList(),
+                upOwnerMatches = emptyList(),
+                upSelectedOwner = null,
                 upRor = null,
                 ecourtsResult = null,
                 ecourtsCaptchaInput = "",
@@ -419,6 +421,8 @@ class MainViewModel(
                 rorLoading = false,
                 resultFromCache = false,
                 upRows = emptyList(),
+                upOwnerMatches = emptyList(),
+                upSelectedOwner = null,
                 upRor = null
             )
         }
@@ -448,6 +452,8 @@ class MainViewModel(
                 upVillage = null,
                 upVillagesError = null,
                 upRows = emptyList(),
+                upOwnerMatches = emptyList(),
+                upSelectedOwner = null,
                 upRor = null,
                 nonUpLocalities = emptyList(),
                 nonUpBlocks = emptyList(),
@@ -533,6 +539,8 @@ class MainViewModel(
                 upVillage = null,
                 upVillagesError = null,
                 upRows = emptyList(),
+                upOwnerMatches = emptyList(),
+                upSelectedOwner = null,
                 upRor = null,
                 error = null
             )
@@ -948,6 +956,53 @@ class MainViewModel(
         }
     }
 
+    fun openUpOwnerRecords(owner: UpOwner, forceRefresh: Boolean = false) {
+        val state = _uiState.value
+        val dist = state.upDistrict ?: return
+        val v = state.upVillage ?: return
+        searchJob?.cancel()
+        rorJob?.cancel()
+        _uiState.update {
+            it.copy(
+                loading = true,
+                upSelectedOwner = owner,
+                upRows = emptyList(),
+                upRor = null,
+                error = null
+            )
+        }
+        searchJob = viewModelScope.launch {
+            try {
+                val res = UpBhulekhNativeApi.ownerRecords(
+                    districtCode = dist.code,
+                    villageCode = v.code,
+                    ownerName = owner.name,
+                    forceRefresh = forceRefresh,
+                    allowStaleOffline = !forceRefresh && !_uiState.value.isOnline
+                )
+                _uiState.update {
+                    it.copy(
+                        loading = false,
+                        upRows = res.data,
+                        resultFromCache = res.fromCache,
+                        resultSourceLabel = res.sourceLabel,
+                        error = if (res.data.isEmpty()) UiError.Res(R.string.error_no_record_found) else null
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        loading = false,
+                        error = e.message?.let { m -> UiError.Text(m) }
+                            ?: UiError.Res(R.string.error_up_server)
+                    )
+                }
+            }
+        }
+    }
+
     fun openUpKhatauni(row: UpRecordRow, forceRefresh: Boolean = false) {
         val state = _uiState.value
         val dist = state.upDistrict ?: return
@@ -990,31 +1045,26 @@ class MainViewModel(
     fun refreshActive() {
         val s = _uiState.value
         _uiState.update { it.copy(isRefreshing = true) }
-        viewModelScope.launch {
-            try {
-                when (s.activeCat) {
-                    SearchCat.LAND -> {
-                        val st = s.selectedState
-                        if (st != null && GeoRepository.isUttarPradesh(st.nameEn)) {
-                            if (s.query.isNotBlank() && s.upVillage != null) executeSearch(forceRefresh = true)
-                            else loadUpTehsils(forceRefresh = true)
-                        } else {
-                            loadNonUpLocalities(forceRefresh = true)
-                        }
-                    }
-                    SearchCat.EDU -> if (s.selectedBoard.isNcert) loadNcertCatalog(forceRefresh = true)
-                    SearchCat.WEATHER -> executeSearch(forceRefresh = true)
-                    SearchCat.PIN_IFSC -> if (s.query.isNotBlank()) executeSearch(forceRefresh = true)
-                    SearchCat.COURT -> {
-                        if (s.courtSubMode == CourtSubMode.ECOURTS_CNR) loadEcourtsCaptcha()
-                        else ensureVaadListsLoaded()
-                    }
-                    SearchCat.GOVT -> Unit
+        when (s.activeCat) {
+            SearchCat.LAND -> {
+                val st = s.selectedState
+                if (st != null && GeoRepository.isUttarPradesh(st.nameEn)) {
+                    if (s.query.isNotBlank() && s.upVillage != null) executeSearch(forceRefresh = true)
+                    else loadUpTehsils(forceRefresh = true)
+                } else {
+                    loadNonUpLocalities(forceRefresh = true)
                 }
-            } finally {
-                _uiState.update { it.copy(isRefreshing = false) }
             }
+            SearchCat.EDU -> if (s.selectedBoard.isNcert) loadNcertCatalog(forceRefresh = true)
+            SearchCat.WEATHER -> executeSearch(forceRefresh = true)
+            SearchCat.PIN_IFSC -> if (s.query.isNotBlank()) executeSearch(forceRefresh = true)
+            SearchCat.COURT -> {
+                if (s.courtSubMode == CourtSubMode.ECOURTS_CNR) loadEcourtsCaptcha()
+                else ensureVaadListsLoaded()
+            }
+            SearchCat.GOVT -> Unit
         }
+        _uiState.update { it.copy(isRefreshing = false) }
     }
 
     fun executeSearch(forceRefresh: Boolean = false) {
@@ -1163,26 +1213,111 @@ class MainViewModel(
                         _uiState.update { it.copy(error = UiError.Res(R.string.error_enter_land_query)) }
                         return
                     }
-                    _uiState.update { it.copy(loading = true, upRows = emptyList(), upRor = null) }
+                    _uiState.update {
+                        it.copy(
+                            loading = true,
+                            upRows = emptyList(),
+                            upOwnerMatches = emptyList(),
+                            upSelectedOwner = null,
+                            upRor = null
+                        )
+                    }
                     searchJob = viewModelScope.launch {
                         try {
-                            val res = UpBhulekhNativeApi.searchDetailed(
-                                districtCode = dist.code,
-                                villageCode = v.code,
-                                query = q,
-                                mode = s.upSearchMode.apiMode,
-                                forceRefresh = forceRefresh,
-                                allowStaleOffline = allowStale
-                            )
-                            prefsStore.addRecentSearch(q)
-                            _uiState.update {
-                                it.copy(
-                                    loading = false,
-                                    upRows = res.data,
-                                    resultFromCache = res.fromCache,
-                                    resultSourceLabel = res.sourceLabel,
-                                    error = if (res.data.isEmpty()) UiError.Res(R.string.error_no_record_found) else null
+                            if (s.upSearchMode == UpSearchMode.NAME) {
+                                val hasDevanagari = HindiMatcher.containsDevanagari(q)
+                                // Fast path when user enters Devanagari Hindi directly
+                                if (hasDevanagari) {
+                                    val direct = UpBhulekhNativeApi.searchDetailed(
+                                        districtCode = dist.code,
+                                        villageCode = v.code,
+                                        query = q,
+                                        mode = "name",
+                                        forceRefresh = forceRefresh,
+                                        allowStaleOffline = allowStale
+                                    )
+                                    if (direct.data.isNotEmpty()) {
+                                        prefsStore.addRecentSearch(q)
+                                        _uiState.update {
+                                            it.copy(
+                                                loading = false,
+                                                upRows = direct.data,
+                                                resultFromCache = direct.fromCache,
+                                                resultSourceLabel = direct.sourceLabel,
+                                                error = null
+                                            )
+                                        }
+                                        return@launch
+                                    }
+                                }
+                                // Bilingual Roman <-> Devanagari phonetic search over village owner list
+                                val ownersRes = UpBhulekhNativeApi.searchOwnersByName(
+                                    districtCode = dist.code,
+                                    villageCode = v.code,
+                                    query = q,
+                                    forceRefresh = forceRefresh,
+                                    allowStaleOffline = allowStale
                                 )
+                                prefsStore.addRecentSearch(q)
+                                when (ownersRes.data.size) {
+                                    0 -> _uiState.update {
+                                        it.copy(
+                                            loading = false,
+                                            resultFromCache = ownersRes.fromCache,
+                                            resultSourceLabel = ownersRes.sourceLabel,
+                                            error = UiError.Res(R.string.error_no_record_found)
+                                        )
+                                    }
+                                    1 -> {
+                                        val singleOwner = ownersRes.data.first()
+                                        val recs = UpBhulekhNativeApi.ownerRecords(
+                                            districtCode = dist.code,
+                                            villageCode = v.code,
+                                            ownerName = singleOwner.name,
+                                            forceRefresh = forceRefresh,
+                                            allowStaleOffline = allowStale
+                                        )
+                                        _uiState.update {
+                                            it.copy(
+                                                loading = false,
+                                                upSelectedOwner = singleOwner,
+                                                upOwnerMatches = listOf(singleOwner),
+                                                upRows = recs.data,
+                                                resultFromCache = recs.fromCache || ownersRes.fromCache,
+                                                resultSourceLabel = recs.sourceLabel,
+                                                error = if (recs.data.isEmpty()) UiError.Res(R.string.error_no_record_found) else null
+                                            )
+                                        }
+                                    }
+                                    else -> _uiState.update {
+                                        it.copy(
+                                            loading = false,
+                                            upOwnerMatches = ownersRes.data,
+                                            resultFromCache = ownersRes.fromCache,
+                                            resultSourceLabel = ownersRes.sourceLabel,
+                                            error = null
+                                        )
+                                    }
+                                }
+                            } else {
+                                val res = UpBhulekhNativeApi.searchDetailed(
+                                    districtCode = dist.code,
+                                    villageCode = v.code,
+                                    query = q,
+                                    mode = s.upSearchMode.apiMode,
+                                    forceRefresh = forceRefresh,
+                                    allowStaleOffline = allowStale
+                                )
+                                prefsStore.addRecentSearch(q)
+                                _uiState.update {
+                                    it.copy(
+                                        loading = false,
+                                        upRows = res.data,
+                                        resultFromCache = res.fromCache,
+                                        resultSourceLabel = res.sourceLabel,
+                                        error = if (res.data.isEmpty()) UiError.Res(R.string.error_no_record_found) else null
+                                    )
+                                }
                             }
                         } catch (e: CancellationException) {
                             throw e
@@ -1205,11 +1340,10 @@ class MainViewModel(
                         s.selectedDistrict.takeIf { it.isNotBlank() },
                         st.nameEn
                     ).joinToString(", ")
-                    val copyLabelRes = if (s.isHindi) R.string.clip_label_location_query else R.string.clip_label_location_query
                     openPortalInApp(
                         url = portal.landUrl,
                         title = portal.landPortalName,
-                        copyLabel = if (clip.isNotBlank()) app.getString(copyLabelRes) else null,
+                        copyLabel = if (clip.isNotBlank()) app.getString(R.string.clip_label_location_query) else null,
                         copyValue = clip.takeIf { it.isNotBlank() }
                     )
                 }
@@ -1303,8 +1437,48 @@ class MainViewModel(
             }
 
             SearchCat.GOVT -> {
-                // Rich native OfflineGuideCard renders immediately in-app; portal opens only on button tap!
-                Unit
+                val guides = s.offlineGuides?.schemesById.orEmpty()
+                if (q.isEmpty()) {
+                    val scheme = s.selectedScheme
+                    openPortalInApp(
+                        url = scheme.url,
+                        title = if (s.isHindi) scheme.titleHi else scheme.titleEn,
+                        copyLabel = null,
+                        copyValue = null
+                    )
+                    return
+                }
+                val matches = SchemeSearch.filterSchemes(q, StatePortals.govtSchemes, guides)
+                when {
+                    matches.size == 1 -> {
+                        val match = matches.first()
+                        _uiState.update { it.copy(selectedScheme = match, error = null) }
+                        viewModelScope.launch { prefsStore.addRecentSearch(q) }
+                        openPortalInApp(
+                            url = match.url,
+                            title = if (s.isHindi) match.titleHi else match.titleEn,
+                            copyLabel = null,
+                            copyValue = null
+                        )
+                    }
+                    matches.size > 1 -> {
+                        _uiState.update { it.copy(selectedScheme = matches.first(), error = null) }
+                        viewModelScope.launch { prefsStore.addRecentSearch(q) }
+                    }
+                    SchemeSearch.looksLikeReferenceId(q) -> {
+                        val scheme = s.selectedScheme
+                        viewModelScope.launch { prefsStore.addRecentSearch(q) }
+                        openPortalInApp(
+                            url = scheme.url,
+                            title = if (s.isHindi) scheme.titleHi else scheme.titleEn,
+                            copyLabel = app.getString(R.string.clip_label_app_no),
+                            copyValue = q
+                        )
+                    }
+                    else -> {
+                        _uiState.update { it.copy(error = UiError.Res(R.string.error_no_matching_scheme)) }
+                    }
+                }
             }
         }
     }

@@ -6,8 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
-import android.util.DisplayMetrics
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -76,15 +74,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.Headers
 import okhttp3.Request
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.MessageDigest
-import java.util.LinkedHashMap
-import kotlin.math.min
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -117,25 +110,6 @@ fun PdfViewerScreen(
     var pageCount by remember(source) { mutableIntStateOf(0) }
     val renderMutex = remember(source) { Mutex() }
 
-    // LRU cache for PDF files (max 50 MB / 15 files)
-    val pdfCache = remember {
-        object : LinkedHashMap<String, File>(0, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, File>): Boolean {
-                val totalSize = values.sumOf { it.length() }
-                return size >= 15 || totalSize > 50_000_000L
-            }
-        }
-    }
-
-    // Device screen width for rendering
-    val screenWidthPx = remember {
-        val wm = context.getSystemService(android.content.Context.WINDOW_SERVICE) as WindowManager
-        val metrics = DisplayMetrics()
-        wm.defaultDisplay.getRealMetrics(metrics)
-        metrics.widthPixels
-    }
-    val renderWidthPx = min(screenWidthPx, 1080)
-
     val listState = rememberLazyListState()
     val currentPage by remember {
         derivedStateOf {
@@ -164,24 +138,12 @@ fun PdfViewerScreen(
                         .digest(source.toByteArray(Charsets.UTF_8))
                         .joinToString("") { "%02x".format(it) }.take(24)
                     val target = File(dir, "doc_$hash.pdf")
-                    val tmp = File(dir, "doc_$hash.tmp")
-
-                    // Check cache first (if not retrying)
-                    if (retryTick == 0) {
-                        pdfCache[source]?.let { cached ->
-                            if (cached.exists() && cached.length() > 1000L) {
-                                fromOfflineCache = true
-                                return@withContext cached
-                            }
-                        }
-                        if (target.exists() && target.length() > 1000L) {
-                            fromOfflineCache = true
-                            pdfCache[source] = target
-                            return@withContext target
-                        }
+                    if (retryTick == 0 && target.exists() && target.length() > 1000L) {
+                        fromOfflineCache = true
+                        return@withContext target
                     }
-
                     downloading = true
+                    val tmp = File(dir, "doc_$hash.tmp")
                     try {
                         val req = Request.Builder()
                             .url(source)
@@ -190,14 +152,6 @@ fun PdfViewerScreen(
                         HttpPool.client.newCall(req).execute().use { resp ->
                             if (!resp.isSuccessful) throw IllegalStateException("PDF HTTP ${resp.code}")
                             val body = resp.body ?: throw IllegalStateException("Empty PDF response")
-                            
-                            // Validate Content-Type
-                            val contentType = resp.header("Content-Type") ?: ""
-                            if (!contentType.equals("application/pdf", ignoreCase = true) && 
-                                !source.endsWith(".pdf", ignoreCase = true)) {
-                                // Still try to validate magic header
-                            }
-                            
                             val total = body.contentLength()
                             var read = 0L
                             body.byteStream().use { inp ->
@@ -216,50 +170,34 @@ fun PdfViewerScreen(
                                 }
                             }
                         }
-                        
-                        // Validate PDF magic header (%PDF-)
-                        if (!validatePdfHeader(tmp)) {
-                            tmp.delete()
-                            throw IllegalStateException("Downloaded file is not a valid PDF (missing %PDF- header)")
-                        }
-                        
                         if (tmp.length() < 128L) throw IllegalStateException("Downloaded file is not a valid PDF")
                         if (target.exists()) target.delete()
                         if (!tmp.renameTo(target)) {
                             tmp.copyTo(target, overwrite = true)
                             tmp.delete()
                         }
-                        
-                        // Add to LRU cache
-                        pdfCache[source] = target
-                        
                         target
                     } finally {
                         downloading = false
-                        if (tmp.exists()) tmp.delete()
                     }
                 }
             }
             localFile = file
             val (fd, r) = withContext(Dispatchers.IO) {
-                renderMutex.withLock {
-                    // Close existing renderer and PFD if any
-                    runCatching { renderer?.close() }
-                    runCatching { pfd?.close() }
-                    
-                    val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-                    val pr = try {
-                        PdfRenderer(descriptor)
-                    } catch (e: Exception) {
-                        descriptor.close()
-                        throw IllegalStateException(
-                            if (e is SecurityException) "Password-protected PDF"
-                            else "Invalid or unsupported PDF file"
-                        )
-                    }
-                    descriptor to pr
+                val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                val pr = try {
+                    PdfRenderer(descriptor)
+                } catch (e: Exception) {
+                    descriptor.close()
+                    throw IllegalStateException(
+                        if (e is SecurityException) "Password-protected PDF"
+                        else "Invalid or unsupported PDF file"
+                    )
                 }
+                descriptor to pr
             }
+            renderer?.close()
+            pfd?.close()
             pfd = fd
             renderer = r
             pageCount = r.pageCount
@@ -407,9 +345,7 @@ fun PdfViewerScreen(
                                 .pointerInput(Unit) {
                                     detectTransformGestures { _, pan, zoom, _ ->
                                         val nextScale = (scale * zoom).coerceIn(1f, 3.5f)
-                                        val prevScale = scale
                                         scale = nextScale
-                                        
                                         if (nextScale > 1f) {
                                             val bound = 600f * (nextScale - 1f)
                                             offsetX = (offsetX + pan.x).coerceIn(-bound, bound)
@@ -435,7 +371,7 @@ fun PdfViewerScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 items(pageCount, key = { it }) { idx ->
-                                    PdfPageItem(renderer = activeRenderer, pageIndex = idx, mutex = renderMutex, renderWidthPx = renderWidthPx)
+                                    PdfPageItem(renderer = activeRenderer, pageIndex = idx, mutex = renderMutex)
                                 }
                                 item { Spacer(Modifier.height(14.dp)) }
                             }
@@ -445,21 +381,6 @@ fun PdfViewerScreen(
                                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
                                 ) {
                                     Text(res.getString(R.string.pdf_reset_zoom))
-                                }
-                            }
-                            
-                            // Double-tap to zoom
-                            if (scale == 1f) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .pointerInput(Unit) {
-                                            detectTransformGestures { _, _, zoom, _ ->
-                                                // Not used for double-tap
-                                            }
-                                        }
-                                ) {
-                                    // This is a workaround - the double-tap handling needs a separate implementation
                                 }
                             }
                         }
@@ -474,22 +395,20 @@ fun PdfViewerScreen(
 private fun PdfPageItem(
     renderer: PdfRenderer,
     pageIndex: Int,
-    mutex: Mutex,
-    renderWidthPx: Int
+    mutex: Mutex
 ) {
-    var bitmap by remember(renderer, pageIndex, renderWidthPx) { mutableStateOf<Bitmap?>(null) }
+    var bitmap by remember(renderer, pageIndex) { mutableStateOf<Bitmap?>(null) }
     var failed by remember(renderer, pageIndex) { mutableStateOf(false) }
 
-    LaunchedEffect(renderer, pageIndex, renderWidthPx) {
+    LaunchedEffect(renderer, pageIndex) {
         val rendered = withContext(Dispatchers.IO) {
             runCatching {
                 mutex.withLock {
                     renderer.openPage(pageIndex).use { page ->
-                        val w = renderWidthPx
+                        val w = 1440
                         val ratio = page.height.toFloat() / page.width.coerceAtLeast(1).toFloat()
                         val h = (w * ratio).roundToInt().coerceIn(220, 2400)
-                        // Use RGB_565 to cut RAM ~4x vs ARGB_8888
-                        val b = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
+                        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                         Canvas(b).drawColor(AndroidColor.WHITE)
                         page.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         b
@@ -531,17 +450,5 @@ private fun PdfPageItem(
                 CircularProgressIndicator(Modifier.size(26.dp))
             }
         }
-    }
-}
-
-private fun validatePdfHeader(file: File): Boolean {
-    return try {
-        val fis = FileInputStream(file)
-        val header = ByteArray(5)
-        val read = fis.read(header)
-        fis.close()
-        read == 5 && header.contentEquals("%PDF-".toByteArray(Charsets.US_ASCII))
-    } catch (e: Exception) {
-        false
     }
 }

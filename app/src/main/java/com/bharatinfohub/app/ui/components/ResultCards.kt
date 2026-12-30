@@ -39,6 +39,9 @@ import com.bharatinfohub.app.data.IfscDetails
 import com.bharatinfohub.app.data.MandiRow
 import com.bharatinfohub.app.data.OfflineBankInfo
 import com.bharatinfohub.app.data.PostOfficeItem
+import com.bharatinfohub.app.data.SchemeSearch
+import com.bharatinfohub.app.data.StatePortals
+import com.bharatinfohub.app.data.UpOwner
 import com.bharatinfohub.app.data.UpRecordRow
 import com.bharatinfohub.app.data.UpRorSummary
 import com.bharatinfohub.app.data.WeatherApi
@@ -111,46 +114,38 @@ fun LazyListScope.scopedResults(
                         )
                     }
                 }
-                // Show offline banks only when NO exact IFSC result is found
-                if (state.offlineBanks.isNotEmpty() && state.ifscResult == null) {
+                if (state.offlineBanks.isNotEmpty()) {
                     val q = state.query.trim().lowercase()
-                    val filteredBanks = if (q.isEmpty()) {
+                    val filteredBanks = if (q.isEmpty() || state.ifscResult != null) {
                         state.offlineBanks
                     } else {
                         state.offlineBanks.filter { b ->
                             b.name.lowercase().contains(q) ||
                                 b.prefixes.any { pfx -> pfx.lowercase().startsWith(q.take(4)) }
+                        }.ifEmpty { state.offlineBanks }
+                    }
+                    item(key = "banks_header") {
+                        val p = LocalGlass.current
+                        val res = LocalResContext.current
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = res.getString(R.string.banks_dir_title, filteredBanks.size),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = p.accent
+                            )
+                            GlassBadge(res.getString(R.string.badge_offline_guide), p.success)
                         }
                     }
-                    if (filteredBanks.isNotEmpty()) {
-                        item(key = "banks_header") {
-                            val p = LocalGlass.current
-                            val res = LocalResContext.current
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = res.getString(R.string.banks_dir_title, filteredBanks.size),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = p.accent
-                                )
-                                GlassBadge(res.getString(R.string.badge_offline_guide), p.success)
-                            }
-                        }
-                        itemsIndexed(
-                            items = filteredBanks,
-                            key = { idx, b -> "bank_${b.name}_$idx" }
-                        ) { _, bank ->
-                            OfflineBankCard(bank, viewModel)
-                        }
-                    } else {
-                        item(key = "banks_empty") {
-                            val res = LocalResContext.current
-                            NoticeBanner(text = res.getString(R.string.banks_no_match))
-                        }
+                    itemsIndexed(
+                        items = filteredBanks,
+                        key = { idx, b -> "bank_${b.name}_$idx" }
+                    ) { _, bank ->
+                        OfflineBankCard(bank, viewModel)
                     }
                 }
             }
@@ -269,14 +264,26 @@ fun LazyListScope.scopedResults(
         }
 
         SearchCat.GOVT -> {
-            val guide = state.offlineGuides?.schemesById?.get(state.selectedScheme.id)
-            if (guide != null) {
-                item(key = "scheme_guide_${guide.id}") {
+            val guides = state.offlineGuides?.schemesById.orEmpty()
+            val q = state.query.trim()
+            val schemesToDisplay = if (q.isEmpty()) {
+                listOf(state.selectedScheme)
+            } else {
+                SchemeSearch.filterSchemes(q, StatePortals.govtSchemes, guides)
+                    .ifEmpty { listOf(state.selectedScheme) }
+            }
+            val clipVal = q.takeIf { it.isNotEmpty() && SchemeSearch.looksLikeReferenceId(it) }.orEmpty()
+            itemsIndexed(
+                items = schemesToDisplay,
+                key = { _, sc -> "scheme_guide_${sc.id}" }
+            ) { _, scheme ->
+                val guide = guides[scheme.id]
+                if (guide != null) {
                     val res = LocalResContext.current
                     OfflineGuideCard(
                         guide = guide,
                         isHindi = state.isHindi,
-                        queryNote = state.query.trim(),
+                        queryNote = clipVal,
                         onOpenPortalInApp = { url, title, note ->
                             viewModel.openPortalInApp(url, title, res.getString(R.string.clip_label_app_no), note)
                         }
@@ -383,19 +390,58 @@ fun LazyListScope.scopedResults(
                     item(key = "up_rows_header") {
                         val p = LocalGlass.current
                         val res = LocalResContext.current
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(res.getString(R.string.results_up_count, state.upRows.size), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = p.success)
-                            if (state.resultFromCache) GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            state.upSelectedOwner?.let { owner ->
+                                Text(
+                                    text = res.getString(R.string.results_up_owner_selected, owner.name),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = p.accent
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(res.getString(R.string.results_up_count, state.upRows.size), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = p.success)
+                                if (state.resultFromCache) GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
+                            }
                         }
                     }
                     itemsIndexed(
                         items = state.upRows,
                         key = { idx, r -> "up_${r.khata}_${r.uniqueCode}_${r.khasra}_$idx" }
                     ) { _, r -> UpRecordRowCard(r = r, onClick = { viewModel.openUpKhatauni(r) }) }
+                }
+                if (state.upOwnerMatches.isNotEmpty()) {
+                    item(key = "up_owners_header") {
+                        val p = LocalGlass.current
+                        val res = LocalResContext.current
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = res.getString(R.string.results_up_owners_count, state.upOwnerMatches.size),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = p.accent
+                            )
+                            if (state.resultFromCache) GlassBadge(res.getString(R.string.label_cached_offline), p.warning)
+                        }
+                    }
+                    itemsIndexed(
+                        items = state.upOwnerMatches,
+                        key = { idx, o -> "up_owner_${o.name}_${o.father}_$idx" }
+                    ) { _, owner ->
+                        UpOwnerCard(
+                            owner = owner,
+                            selected = state.upSelectedOwner == owner,
+                            onClick = { viewModel.openUpOwnerRecords(owner) }
+                        )
+                    }
                 }
             }
         }
@@ -594,6 +640,23 @@ private fun WeatherResultCard(w: WeatherReport, isHindi: Boolean, fromCache: Boo
                     Spacer(Modifier.width(12.dp))
                     Text("${d.minTemp}° / ${d.maxTemp}°", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = p.textPrimary)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpOwnerCard(owner: UpOwner, selected: Boolean, onClick: () -> Unit) {
+    val p = LocalGlass.current
+    val res = LocalResContext.current
+    GlassTile(modifier = Modifier.fillMaxWidth(), active = selected, onClick = onClick) {
+        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(owner.name, fontWeight = FontWeight.Bold, color = p.textPrimary, fontSize = 14.5.sp, modifier = Modifier.weight(1f))
+                GlassBadge(res.getString(R.string.label_tap_view_plots), if (selected) p.success else p.accent)
+            }
+            if (owner.father.isNotBlank()) {
+                Text("${res.getString(R.string.label_father_spouse)}: ${owner.father}", fontSize = 12.sp, color = p.textSecondary)
             }
         }
     }

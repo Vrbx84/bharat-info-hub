@@ -796,9 +796,6 @@ object EcourtsNativeApi {
         var appToken: String = ""
             internal set
 
-        @Volatile
-        private var invalidRequestRetries = 0
-
         private fun rotateTokenFromRaw(raw: String) {
             runCatching {
                 val next = JSONObject(raw.trim()).optString("app_token").trim()
@@ -828,12 +825,7 @@ object EcourtsNativeApi {
                 if (err.isEmpty() && div.isNotBlank()) {
                     return transport.downloadCaptcha(div)
                 }
-                // If error present but div_captcha missing — clear stale captcha state
-                if (err.isNotEmpty()) {
-                    if (isInvalidRequestMessage(err)) {
-                        throw IllegalStateException(stripHtml(err))
-                    }
-                    // Other errors: clear captcha so UI shows blank, forcing refresh
+                if (err.isNotEmpty() && !isInvalidRequestMessage(err)) {
                     throw IllegalStateException(stripHtml(err))
                 }
             }
@@ -849,7 +841,6 @@ object EcourtsNativeApi {
         fun reset() {
             transport.clearCookies()
             appToken = ""
-            invalidRequestRetries = 0
         }
 
         suspend fun loadCaptcha(): ByteArray = withContext(Dispatchers.IO) {
@@ -857,14 +848,8 @@ object EcourtsNativeApi {
                 seedAndFetchCaptcha()
             } catch (e: Exception) {
                 if (isInvalidRequestMessage(e.message)) {
-                    // Auto-reset session ONCE and re-seed home/index + getCaptcha
-                    if (invalidRequestRetries == 0) {
-                        invalidRequestRetries++
-                        seedAndFetchCaptcha()
-                    } else {
-                        // Second Invalid Request — surface clear instruction, don't loop
-                        throw IllegalStateException("Session keeps expiring. Tap Load Captcha to re-initialize.")
-                    }
+                    // Auto-reset session once and re-seed home/index + getCaptcha
+                    seedAndFetchCaptcha()
                 } else {
                     throw e
                 }
@@ -896,12 +881,8 @@ object EcourtsNativeApi {
                     )
                 }
 
-                // If there's an error but no fresh captcha — clear the stale bitmap so UI doesn't show old captcha
                 val nextCap = if (!divCaptcha.isNullOrBlank()) {
                     runCatching { transport.downloadCaptcha(divCaptcha) }.getOrNull()
-                } else if (outcome.errorMessage != null) {
-                    // Error without new captcha — signal to clear bitmap
-                    null
                 } else null
 
                 if (outcome.result != null && !outcome.result.notFound && outcome.result.fullText.isNotBlank()) {

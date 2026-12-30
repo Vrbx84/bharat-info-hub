@@ -97,17 +97,6 @@
     <string name="naksha_title">UP Bhunaksha (Live Plot Map)</string>
     <string name="naksha_fetch_btn">Fetch Plot Map &amp; Info</string>
     <string name="naksha_error">Could not fetch UP Bhunaksha data. Please retry.</string>
-    <string name="naksha_plot_number">Plot Number</string>
-    <string name="naksha_khasra_number">Khasra Number</string>
-    <string name="naksha_area">Area</string>
-    <string name="naksha_owner_name">Owner Name</string>
-    <string name="naksha_father_name">Father/Spouse Name</string>
-    <string name="naksha_village_name">Village</string>
-    <string name="naksha_tehsil_name">Tehsil</string>
-    <string name="naksha_district_name">District</string>
-    <string name="naksha_land_type">Land Type</string>
-    <string name="naksha_irrigation_type">Irrigation Type</string>
-    <string name="naksha_crop_type">Crop Type</string>
     <string name="non_up_land_note">Note: This state has no public JSON Land API (CAPTCHA-locked). Block/Area loads instantly from the bundled offline India Post DB. Tapping Search copies details &amp; opens the official portal inside the app.</string>
     <string name="non_up_state_fallback_notice">Exact district match not found in India Post; showing broader state-level localities for %1$s.</string>
     <string name="non_up_no_localities_notice">No India Post localities found for this district. You can still open the official portal in-app below.</string>
@@ -119,9 +108,12 @@
     <string name="error_up_server">UP Bhulekh request failed.</string>
     <string name="hint_gata">Gata number (e.g. 551)</string>
     <string name="hint_khata">Khata number (e.g. 00152)</string>
-    <string name="hint_owner_name">Owner name (in Hindi)</string>
+    <string name="hint_owner_name">Owner name (English or Hindi, e.g. Ram / राम)</string>
     <string name="hint_non_up_land">Optional plot/name note (opens portal in-app)</string>
     <string name="results_up_count">%1$d Records Found — Tap to view Khatauni</string>
+    <string name="results_up_owners_count">%1$d Matching Owners — Tap to view plots</string>
+    <string name="results_up_owner_selected">Plots for: %1$s</string>
+    <string name="label_tap_view_plots">Tap to view plots</string>
     <string name="label_khata_num">Khata %1$s</string>
     <string name="label_gata_badge">Gata %1$s</string>
     <string name="label_father_spouse">Father/Spouse</string>
@@ -150,8 +142,6 @@
     <string name="ncert_loading">Refreshing NCERT catalog…</string>
     <string name="ncert_error_empty">Could not load NCERT catalog.</string>
     <string name="ncert_error_fetch">NCERT fetch failed.</string>
-    <string name="ncert_filtered_count">%1$d books match "%2$s"</string>
-    <string name="ncert_no_matches">No NCERT books match "%1$s"</string>
     <string name="ncert_prelims_pdf">Prelims PDF</string>
     <string name="ncert_chapter_chip">Ch %1$d</string>
     <string name="hint_edu">Roll No. / Name (copied for portal)</string>
@@ -218,21 +208,15 @@
     <string name="error_captcha_decode">Could not decode captcha image. Tap Refresh Captcha to try again.</string>
     <string name="error_case_lookup">Case lookup failed.</string>
     <string name="ecourts_title">eCourts Case Details (Live)</string>
-    <string name="label_pargana">Pargana</string>
-    <string name="picker_pargana">Select Pargana</string>
-    <string name="label_vaad_division">Division</string>
-    <string name="picker_division">Select Division</string>
-    <string name="label_court">Court</string>
-    <string name="picker_court">Select Court</string>
-    <string name="vaad_year_label">Year</string>
-    <string name="picker_year">Select Year</string>
-    <string name="vaad_party_level_label">Party Level</string>
-    <string name="picker_party_level">Select Party Level</string>
 
     <!-- Govt Schemes -->
     <string name="label_select_scheme">Select Scheme / Service</string>
     <string name="picker_scheme">Select Service</string>
-    <string name="hint_govt">Application No. / SRN / Mobile (optional)</string>
+    <string name="hint_govt">Search scheme (e.g. Ration, Kisan, PF) or App No.</string>
+    <string name="govt_all_schemes">All Schemes (%1$d)</string>
+    <string name="govt_matching_schemes">%1$d Matching Schemes</string>
+    <string name="govt_no_match_notice">No scheme matched \"%1$s\". Tap Search to open the selected portal with this reference number, or pick a scheme below.</string>
+    <string name="error_no_matching_scheme">No matching scheme found. Try keywords like PM-Kisan, Ration, Voter, PF, Passport, or Scholarship.</string>
 
     <!-- In-App PDF Viewer & Portal Viewer -->
     <string name="pdf_page_indicator">Page %1$d / %2$d</string>
@@ -249,9 +233,9 @@
     <string name="portal_blocked_domain">Blocked non-official domain or non-HTTPS link.</string>
     <string name="portal_blocked_redirect">Blocked redirect to external host: %1$s</string>
     <string name="portal_ssl_error">TLS/SSL certificate error — connection blocked for your security.</string>
+    <string name="portal_load_error">Could not load portal: %1$s</string>
+    <string name="portal_http_error">Portal returned HTTP %1$d. It may be temporarily busy or blocking in-app browsers.</string>
     <string name="portal_download_blocked">Only official PDF downloads open in-app.</string>
-    <string name="portal_download_started">Download started</string>
-    <string name="portal_error_code">Error %1$d</string>
     <string name="portal_secure_badge">HTTPS Verified • In-App Portal</string>
 
     <!-- Bottom Tools & Dialogs -->
@@ -282,5 +266,4 @@
     <string name="clip_label_khatauni">Khatauni RoR</string>
     <string name="clip_label_ecourts">eCourts Case</string>
     <string name="clip_label_land_conversion">Land Conversion</string>
-    <string name="banks_no_match">No matching bank found</string>
 </resources>

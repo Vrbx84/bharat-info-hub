@@ -297,7 +297,7 @@ object PostalPinApi {
         if (!forceRefresh) {
             val local = runCatching { OfflinePincodeDb.lookupPinOrArea(clean, aliases) }.getOrDefault(emptyList())
             if (local.isNotEmpty()) {
-                return@withContext ApiResult(local, fromCache = false, sourceLabel = "Offline Directory")
+                return@withContext ApiResult(local, fromCache = true, sourceLabel = "Offline DB")
             }
             lookupCache.getWithMeta(cacheKey, allowStale = allowStaleOffline)?.let {
                 return@withContext ApiResult(it.value, fromCache = it.isStale, sourceLabel = "Cache")
@@ -1101,7 +1101,7 @@ object UpBhulekhNativeApi {
     private suspend fun callEncrypted(
         path: String,
         fields: Map<String, String>,
-        maxAttempts: Int = 4
+        maxAttempts: Int = 10
     ): String =
         deduped(requestKey(path, fields)) {
             withContext(Dispatchers.IO) {
@@ -1133,7 +1133,7 @@ object UpBhulekhNativeApi {
                     }
                     if (attempt < maxAttempts - 1) delay(200L + Random.nextLong(200))
                 }
-                throw lastError ?: IllegalStateException("UP Bhulekh request failed after $maxAttempts attempts")
+                throw lastError ?: IllegalStateException("UP Bhulekh request failed")
             }
         }
 

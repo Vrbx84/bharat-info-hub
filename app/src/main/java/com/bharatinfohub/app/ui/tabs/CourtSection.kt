@@ -146,11 +146,11 @@ fun CourtSection(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PickerBox(
                         modifier = Modifier.weight(1f),
-                        label = res.getString(R.string.label_pargana),
+                        label = "Pargana",
                         enabled = state.vaadParganas.isNotEmpty() && !state.vaadLoading,
                         value = state.vaadPargana?.label ?: res.getString(R.string.label_select),
                         onClick = {
-                            onOpenPicker(PickerRequest(res.getString(R.string.picker_pargana), state.vaadParganas.map { it.label }) {
+                            onOpenPicker(PickerRequest("Select Pargana", state.vaadParganas.map { it.label }) {
                                 viewModel.pickVaadGata(2, state.vaadParganas[it])
                             })
                         }
@@ -185,11 +185,11 @@ fun CourtSection(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PickerBox(
                         modifier = Modifier.weight(1f),
-                        label = res.getString(R.string.label_vaad_division),
+                        label = "Division",
                         enabled = state.vaadMandals.isNotEmpty() && !state.vaadLoading,
                         value = state.vaadMandal?.label ?: res.getString(R.string.label_select),
                         onClick = {
-                            onOpenPicker(PickerRequest(res.getString(R.string.picker_division), state.vaadMandals.map { it.label }) {
+                            onOpenPicker(PickerRequest("Select Division", state.vaadMandals.map { it.label }) {
                                 viewModel.pickVaadParty(0, state.vaadMandals[it])
                             })
                         }
@@ -220,36 +220,12 @@ fun CourtSection(
                     )
                     PickerBox(
                         modifier = Modifier.weight(1f),
-                        label = res.getString(R.string.label_court),
+                        label = "Court",
                         enabled = state.vaadCourts.isNotEmpty() && !state.vaadLoading,
                         value = state.vaadCourt?.label ?: res.getString(R.string.label_select),
                         onClick = {
-                            onOpenPicker(PickerRequest(res.getString(R.string.picker_court), state.vaadCourts.map { it.label }) {
+                            onOpenPicker(PickerRequest("Select Court", state.vaadCourts.map { it.label }) {
                                 viewModel.pickVaadParty(3, state.vaadCourts[it])
-                            })
-                        }
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PickerBox(
-                        modifier = Modifier.weight(1f),
-                        label = res.getString(R.string.vaad_year_label),
-                        enabled = state.vaadYears.isNotEmpty() && !state.vaadLoading,
-                        value = state.vaadYear?.label ?: res.getString(R.string.label_select),
-                        onClick = {
-                            onOpenPicker(PickerRequest(res.getString(R.string.picker_year), state.vaadYears.map { it.label }) {
-                                viewModel.setVaadYear(state.vaadYears[it])
-                            })
-                        }
-                    )
-                    PickerBox(
-                        modifier = Modifier.weight(1f),
-                        label = res.getString(R.string.vaad_party_level_label),
-                        enabled = !state.vaadLoading,
-                        value = UpVaadApi.PARTY_LEVELS.firstOrNull { it.value == state.vaadPartyLevel }?.label ?: res.getString(R.string.label_select),
-                        onClick = {
-                            onOpenPicker(PickerRequest(res.getString(R.string.picker_party_level), UpVaadApi.PARTY_LEVELS.map { it.label }) {
-                                viewModel.loadVaadPartyMandals(UpVaadApi.PARTY_LEVELS[it].value)
                             })
                         }
                     )
