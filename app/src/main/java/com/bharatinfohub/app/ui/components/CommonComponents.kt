@@ -82,12 +82,14 @@ fun PickerBox(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                // maxLines = 2 so long State/UT names like
+                // "Dadra and Nagar Haveli and Daman and Diu (UT)" stay readable.
                 Text(
                     text = value.ifBlank { "-" },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (enabled) p.textPrimary else p.textSecondary.copy(alpha = 0.7f),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

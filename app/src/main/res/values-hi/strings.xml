@@ -109,7 +109,7 @@
     <string name="hint_gata">गाटा संख्या (जैसे 551)</string>
     <string name="hint_khata">खाता संख्या (जैसे 00152)</string>
     <string name="hint_owner_name">खातेदार का नाम (अंग्रेज़ी या हिंदी, जैसे Ram / राम)</string>
-    <string name="hint_non_up_land">वैकल्पिक प्लॉट/नाम नोट (ऐप में पोर्टल खुलेगा)</string>
+    <string name="hint_non_up_land">प्लॉट / नाम नोट (वैकल्पिक)</string>
     <string name="results_up_count">%1$d रिकॉर्ड मिले — खतौनी देखने के लिए टैप करें</string>
     <string name="results_up_owners_count">%1$d मिलते-जुलते खातेदार — गाटा देखने के लिए टैप करें</string>
     <string name="results_up_owner_selected">चुने गए खातेदार: %1$s</string>

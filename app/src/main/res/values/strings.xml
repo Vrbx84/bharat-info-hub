@@ -109,7 +109,7 @@
     <string name="hint_gata">Gata number (e.g. 551)</string>
     <string name="hint_khata">Khata number (e.g. 00152)</string>
     <string name="hint_owner_name">Owner name (English or Hindi, e.g. Ram / राम)</string>
-    <string name="hint_non_up_land">Optional plot/name note (opens portal in-app)</string>
+    <string name="hint_non_up_land">Plot / Owner note (optional)</string>
     <string name="results_up_count">%1$d Records Found — Tap to view Khatauni</string>
     <string name="results_up_owners_count">%1$d Matching Owners — Tap to view plots</string>
     <string name="results_up_owner_selected">Plots for: %1$s</string>

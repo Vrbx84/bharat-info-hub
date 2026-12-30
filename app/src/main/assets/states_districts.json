@@ -41,11 +41,24 @@
         "YSR Kadapa"
       ],
       "searchAliases": {
-        "Ananthapuramu": ["Anantapur", "Anantapuram"],
-        "Sri Potti Sriramulu Nellore": ["Nellore"],
-        "YSR Kadapa": ["Kadapa", "Cuddapah"],
-        "Dr. B. R. Ambedkar Konaseema": ["Konaseema", "Amalapuram"],
-        "NTR": ["Vijayawada"]
+        "Ananthapuramu": [
+          "Anantapur",
+          "Anantapuram"
+        ],
+        "Sri Potti Sriramulu Nellore": [
+          "Nellore"
+        ],
+        "YSR Kadapa": [
+          "Kadapa",
+          "Cuddapah"
+        ],
+        "Dr. B. R. Ambedkar Konaseema": [
+          "Konaseema",
+          "Amalapuram"
+        ],
+        "NTR": [
+          "Vijayawada"
+        ]
       }
     },
     {
@@ -81,10 +94,18 @@
         "West Siang"
       ],
       "searchAliases": {
-        "Dibang Valley": ["Upper Dibang Valley"],
-        "Itanagar Capital Complex": ["Itanagar"],
-        "Shi-Yomi": ["Shi Yomi"],
-        "Pakke-Kessang": ["Pakke Kessang"]
+        "Dibang Valley": [
+          "Upper Dibang Valley"
+        ],
+        "Itanagar Capital Complex": [
+          "Itanagar"
+        ],
+        "Shi-Yomi": [
+          "Shi Yomi"
+        ],
+        "Pakke-Kessang": [
+          "Pakke Kessang"
+        ]
       }
     },
     {
@@ -127,9 +148,20 @@
         "West Karbi Anglong"
       ],
       "searchAliases": {
-        "Sribhumi": ["Karimganj"],
-        "Dima Hasao": ["North Cachar Hills"],
-        "Kamrup Metropolitan": ["Guwahati"]
+        "Sribhumi": [
+          "Karimganj"
+        ],
+        "Dima Hasao": [
+          "North Cachar Hills"
+        ],
+        "Kamrup Metropolitan": [
+          "Guwahati"
+        ],
+        "Bajali": [
+          "Barpeta",
+          "Pathsala",
+          "Bamakhata"
+        ]
       }
     },
     {
@@ -175,12 +207,26 @@
         "West Champaran"
       ],
       "searchAliases": {
-        "East Champaran": ["Motihari", "Purbi Champaran"],
-        "West Champaran": ["Bettiah", "Pashchim Champaran"],
-        "Kaimur": ["Bhabua"],
-        "Munger": ["Monghyr"],
-        "Purnia": ["Purnea"],
-        "Saran": ["Chapra"]
+        "East Champaran": [
+          "Motihari",
+          "Purbi Champaran"
+        ],
+        "West Champaran": [
+          "Bettiah",
+          "Pashchim Champaran"
+        ],
+        "Kaimur": [
+          "Bhabua"
+        ],
+        "Munger": [
+          "Monghyr"
+        ],
+        "Purnia": [
+          "Purnea"
+        ],
+        "Saran": [
+          "Chapra"
+        ]
       }
     },
     {
@@ -227,17 +273,45 @@
         "Uttar Bastar Kanker"
       ],
       "searchAliases": {
-        "Baloda Bazar-Bhatapara": ["Baloda Bazar"],
-        "Balrampur-Ramanujganj": ["Balrampur"],
-        "Dakshin Bastar Dantewada": ["Dantewada", "South Bastar"],
-        "Uttar Bastar Kanker": ["Kanker", "North Bastar"],
-        "Kabirdham": ["Kawardha"],
-        "Koriya": ["Korea"],
-        "Gariaband": ["Gariyaband"],
-        "Gaurella-Pendra-Marwahi": ["GPM", "Gaurela Pendra Marwahi"],
-        "Khairagarh-Chhuikhadan-Gandai": ["KCG", "Khairagarh"],
-        "Manendragarh-Chirmiri-Bharatpur": ["MCB", "Manendragarh"],
-        "Mohla-Manpur-Ambagarh Chowki": ["MMAC", "Mohla Manpur"]
+        "Baloda Bazar-Bhatapara": [
+          "Baloda Bazar"
+        ],
+        "Balrampur-Ramanujganj": [
+          "Balrampur"
+        ],
+        "Dakshin Bastar Dantewada": [
+          "Dantewada",
+          "South Bastar"
+        ],
+        "Uttar Bastar Kanker": [
+          "Kanker",
+          "North Bastar"
+        ],
+        "Kabirdham": [
+          "Kawardha"
+        ],
+        "Koriya": [
+          "Korea"
+        ],
+        "Gariaband": [
+          "Gariyaband"
+        ],
+        "Gaurella-Pendra-Marwahi": [
+          "GPM",
+          "Gaurela Pendra Marwahi"
+        ],
+        "Khairagarh-Chhuikhadan-Gandai": [
+          "KCG",
+          "Khairagarh"
+        ],
+        "Manendragarh-Chirmiri-Bharatpur": [
+          "MCB",
+          "Manendragarh"
+        ],
+        "Mohla-Manpur-Ambagarh Chowki": [
+          "MMAC",
+          "Mohla Manpur"
+        ]
       }
     },
     {
@@ -248,7 +322,11 @@
         "Diu"
       ],
       "searchAliases": {
-        "Dadra and Nagar Haveli": ["Silvassa", "DNH"]
+        "Dadra and Nagar Haveli": [
+          "Silvassa",
+          "DNH",
+          "Dadra & Nagar Haveli"
+        ]
       }
     },
     {
@@ -269,8 +347,13 @@
         "West Delhi"
       ],
       "searchAliases": {
-        "North East Delhi": ["Shahdara"],
-        "Old Delhi": ["Chandni Chowk", "Sadar Bazar"]
+        "North East Delhi": [
+          "Shahdara"
+        ],
+        "Old Delhi": [
+          "Chandni Chowk",
+          "Sadar Bazar"
+        ]
       }
     },
     {
@@ -319,15 +402,40 @@
         "Vav-Tharad"
       ],
       "searchAliases": {
-        "Banaskantha": ["Palanpur"],
-        "Dang": ["Dangs", "Ahwa"],
-        "Kachchh": ["Kutch", "Bhuj"],
-        "Kheda": ["Nadiad"],
-        "Narmada": ["Rajpipla"],
-        "Panchmahal": ["Godhra"],
-        "Sabarkantha": ["Himmatnagar"],
-        "Tapi": ["Vyara"],
-        "Vav-Tharad": ["Tharad", "Vav"]
+        "Banaskantha": [
+          "Palanpur"
+        ],
+        "Dang": [
+          "Dangs",
+          "Ahwa"
+        ],
+        "Kachchh": [
+          "Kutch",
+          "Bhuj"
+        ],
+        "Kheda": [
+          "Nadiad"
+        ],
+        "Narmada": [
+          "Rajpipla"
+        ],
+        "Panchmahal": [
+          "Godhra"
+        ],
+        "Sabarkantha": [
+          "Himmatnagar"
+        ],
+        "Tapi": [
+          "Vyara"
+        ],
+        "Vav-Tharad": [
+          "Tharad",
+          "Vav"
+        ],
+        "Mehsana": [
+          "Mahesana",
+          "Visnagar"
+        ]
       }
     },
     {
@@ -358,8 +466,12 @@
         "Yamunanagar"
       ],
       "searchAliases": {
-        "Gurugram": ["Gurgaon"],
-        "Nuh": ["Mewat"]
+        "Gurugram": [
+          "Gurgaon"
+        ],
+        "Nuh": [
+          "Mewat"
+        ]
       }
     },
     {
@@ -379,8 +491,15 @@
         "Una"
       ],
       "searchAliases": {
-        "Lahaul and Spiti": ["Lahul and Spiti", "Keylong"],
-        "Sirmaur": ["Sirmour", "Nahan"]
+        "Lahaul and Spiti": [
+          "Lahul and Spiti",
+          "Keylong",
+          "Lahaul & Spiti"
+        ],
+        "Sirmaur": [
+          "Sirmour",
+          "Nahan"
+        ]
       }
     },
     {
@@ -408,10 +527,18 @@
         "Udhampur"
       ],
       "searchAliases": {
-        "Bandipora": ["Bandipore"],
-        "Budgam": ["Badgam"],
-        "Poonch": ["Punch"],
-        "Shopian": ["Shupiyan"]
+        "Bandipora": [
+          "Bandipore"
+        ],
+        "Budgam": [
+          "Badgam"
+        ],
+        "Poonch": [
+          "Punch"
+        ],
+        "Shopian": [
+          "Shupiyan"
+        ]
       }
     },
     {
@@ -443,10 +570,18 @@
         "West Singhbhum"
       ],
       "searchAliases": {
-        "Hazaribagh": ["Hazaribag"],
-        "East Singhbhum": ["Jamshedpur"],
-        "West Singhbhum": ["Chaibasa"],
-        "Seraikela Kharsawan": ["Seraikela-Kharsawan"]
+        "Hazaribagh": [
+          "Hazaribag"
+        ],
+        "East Singhbhum": [
+          "Jamshedpur"
+        ],
+        "West Singhbhum": [
+          "Chaibasa"
+        ],
+        "Seraikela Kharsawan": [
+          "Seraikela-Kharsawan"
+        ]
       }
     },
     {
@@ -485,22 +620,61 @@
         "Yadgir"
       ],
       "searchAliases": {
-        "Bagalkote": ["Bagalkot"],
-        "Ballari": ["Bellary"],
-        "Belagavi": ["Belgaum"],
-        "Bengaluru Rural": ["Bangalore Rural"],
-        "Bengaluru Urban": ["Bangalore Urban", "Bangalore"],
-        "Chikkaballapur": ["Chikballapur"],
-        "Chikkamagaluru": ["Chikmagalur"],
-        "Davanagere": ["Davangere"],
-        "Kalaburagi": ["Gulbarga"],
-        "Kodagu": ["Coorg"],
-        "Mysuru": ["Mysore"],
-        "Shivamogga": ["Shimoga"],
-        "Tumakuru": ["Tumkur"],
-        "Uttara Kannada": ["Karwar"],
-        "Vijayapura": ["Bijapur"],
-        "Vijayanagara": ["Hosapete", "Hospet"]
+        "Bagalkote": [
+          "Bagalkot"
+        ],
+        "Ballari": [
+          "Bellary"
+        ],
+        "Belagavi": [
+          "Belgaum"
+        ],
+        "Bengaluru Rural": [
+          "Bangalore Rural"
+        ],
+        "Bengaluru Urban": [
+          "Bangalore Urban",
+          "Bangalore"
+        ],
+        "Chikkaballapur": [
+          "Chikballapur"
+        ],
+        "Chikkamagaluru": [
+          "Chikmagalur"
+        ],
+        "Davanagere": [
+          "Davangere"
+        ],
+        "Kalaburagi": [
+          "Gulbarga"
+        ],
+        "Kodagu": [
+          "Coorg"
+        ],
+        "Mysuru": [
+          "Mysore"
+        ],
+        "Shivamogga": [
+          "Shimoga"
+        ],
+        "Tumakuru": [
+          "Tumkur"
+        ],
+        "Uttara Kannada": [
+          "Karwar"
+        ],
+        "Vijayapura": [
+          "Bijapur"
+        ],
+        "Vijayanagara": [
+          "Hosapete",
+          "Hospet",
+          "Ballari",
+          "Bellary"
+        ],
+        "Chamarajanagar": [
+          "Chamrajnagar"
+        ]
       }
     },
     {
@@ -522,13 +696,41 @@
         "Wayanad"
       ],
       "searchAliases": {
-        "Ernakulam": ["Kochi", "Cochin"],
-        "Kozhikode": ["Calicut"],
-        "Thiruvananthapuram": ["Trivandrum"],
-        "Thrissur": ["Trichur"],
-        "Alappuzha": ["Alleppey"],
-        "Kollam": ["Quilon"],
-        "Palakkad": ["Palghat"]
+        "Ernakulam": [
+          "Kochi",
+          "Cochin"
+        ],
+        "Kozhikode": [
+          "Calicut"
+        ],
+        "Thiruvananthapuram": [
+          "Trivandrum"
+        ],
+        "Thrissur": [
+          "Trichur"
+        ],
+        "Alappuzha": [
+          "Alleppey"
+        ],
+        "Kollam": [
+          "Quilon"
+        ],
+        "Palakkad": [
+          "Palghat"
+        ],
+        "Kasaragod": [
+          "Kasargod"
+        ],
+        "Chümoukedima": [
+          "Chumoukedima",
+          "Dimapur"
+        ],
+        "Tseminyü": [
+          "Tseminyu"
+        ],
+        "Zünheboto": [
+          "Zunheboto"
+        ]
       }
     },
     {
@@ -544,7 +746,11 @@
         "Lakshadweep"
       ],
       "searchAliases": {
-        "Lakshadweep": ["Kavaratti", "Agatti", "Minicoy"]
+        "Lakshadweep": [
+          "Kavaratti",
+          "Agatti",
+          "Minicoy"
+        ]
       }
     },
     {
@@ -607,9 +813,15 @@
         "Vidisha"
       ],
       "searchAliases": {
-        "Narmadapuram": ["Hoshangabad"],
-        "Khandwa": ["East Nimar"],
-        "Khargone": ["West Nimar"]
+        "Narmadapuram": [
+          "Hoshangabad"
+        ],
+        "Khandwa": [
+          "East Nimar"
+        ],
+        "Khargone": [
+          "West Nimar"
+        ]
       }
     },
     {
@@ -653,9 +865,18 @@
         "Yavatmal"
       ],
       "searchAliases": {
-        "Ahilyanagar": ["Ahmednagar"],
-        "Chhatrapati Sambhajinagar": ["Aurangabad"],
-        "Dharashiv": ["Osmanabad"]
+        "Ahilyanagar": [
+          "Ahmednagar"
+        ],
+        "Chhatrapati Sambhajinagar": [
+          "Aurangabad"
+        ],
+        "Dharashiv": [
+          "Osmanabad"
+        ],
+        "Raigad": [
+          "Raigarh"
+        ]
       }
     },
     {
@@ -696,8 +917,12 @@
         "West Khasi Hills"
       ],
       "searchAliases": {
-        "East Khasi Hills": ["Shillong"],
-        "Eastern West Khasi Hills": ["Mairang"]
+        "East Khasi Hills": [
+          "Shillong"
+        ],
+        "Eastern West Khasi Hills": [
+          "Mairang"
+        ]
       }
     },
     {
@@ -716,7 +941,9 @@
         "Siaha"
       ],
       "searchAliases": {
-        "Siaha": ["Saiha"]
+        "Siaha": [
+          "Saiha"
+        ]
       }
     },
     {
@@ -741,9 +968,15 @@
         "Zünheboto"
       ],
       "searchAliases": {
-        "Chümoukedima": ["Chumoukedima"],
-        "Tseminyü": ["Tseminyu"],
-        "Zünheboto": ["Zunheboto"]
+        "Chümoukedima": [
+          "Chumoukedima"
+        ],
+        "Tseminyü": [
+          "Tseminyu"
+        ],
+        "Zünheboto": [
+          "Zunheboto"
+        ]
       }
     },
     {
@@ -781,11 +1014,22 @@
         "Sundargarh"
       ],
       "searchAliases": {
-        "Kendujhar": ["Keonjhar"],
-        "Subarnapur": ["Sonepur"],
-        "Jagatsinghpur": ["Jagatsinghapur"],
-        "Balasore": ["Baleshwar"],
-        "Khordha": ["Bhubaneswar", "Khurda"]
+        "Kendujhar": [
+          "Keonjhar"
+        ],
+        "Subarnapur": [
+          "Sonepur"
+        ],
+        "Jagatsinghpur": [
+          "Jagatsinghapur"
+        ],
+        "Balasore": [
+          "Baleshwar"
+        ],
+        "Khordha": [
+          "Bhubaneswar",
+          "Khurda"
+        ]
       }
     },
     {
@@ -797,7 +1041,9 @@
         "Yanam"
       ],
       "searchAliases": {
-        "Puducherry": ["Pondicherry"]
+        "Puducherry": [
+          "Pondicherry"
+        ]
       }
     },
     {
@@ -828,11 +1074,26 @@
         "Tarn Taran"
       ],
       "searchAliases": {
-        "Firozpur": ["Ferozepur"],
-        "Sahibzada Ajit Singh Nagar": ["Mohali", "SAS Nagar"],
-        "Shahid Bhagat Singh Nagar": ["Nawanshahr", "SBS Nagar"],
-        "Sri Muktsar Sahib": ["Muktsar"],
-        "Rupnagar": ["Ropar"]
+        "Firozpur": [
+          "Ferozepur"
+        ],
+        "Sahibzada Ajit Singh Nagar": [
+          "Mohali",
+          "SAS Nagar"
+        ],
+        "Shahid Bhagat Singh Nagar": [
+          "Nawanshahr",
+          "SBS Nagar"
+        ],
+        "Sri Muktsar Sahib": [
+          "Muktsar"
+        ],
+        "Rupnagar": [
+          "Ropar"
+        ],
+        "Malerkotla": [
+          "Sangrur"
+        ]
       }
     },
     {
@@ -881,14 +1142,32 @@
         "Udaipur"
       ],
       "searchAliases": {
-        "Sri Ganganagar": ["Ganganagar", "Anupgarh"],
-        "Jaipur": ["Dudu", "Jaipur Rural"],
-        "Jodhpur": ["Jodhpur Rural"],
-        "Ajmer": ["Kekri"],
-        "Sawai Madhopur": ["Gangapur City"],
-        "Sikar": ["Neem Ka Thana"],
-        "Jalore": ["Sanchore"],
-        "Bhilwara": ["Shahpura"]
+        "Sri Ganganagar": [
+          "Ganganagar",
+          "Anupgarh"
+        ],
+        "Jaipur": [
+          "Dudu",
+          "Jaipur Rural"
+        ],
+        "Jodhpur": [
+          "Jodhpur Rural"
+        ],
+        "Ajmer": [
+          "Kekri"
+        ],
+        "Sawai Madhopur": [
+          "Gangapur City"
+        ],
+        "Sikar": [
+          "Neem Ka Thana"
+        ],
+        "Jalore": [
+          "Sanchore"
+        ],
+        "Bhilwara": [
+          "Shahpura"
+        ]
       }
     },
     {
@@ -902,10 +1181,18 @@
         "Soreng"
       ],
       "searchAliases": {
-        "Gangtok": ["East Sikkim"],
-        "Gyalshing": ["West Sikkim"],
-        "Mangan": ["North Sikkim"],
-        "Namchi": ["South Sikkim"]
+        "Gangtok": [
+          "East Sikkim"
+        ],
+        "Gyalshing": [
+          "West Sikkim"
+        ],
+        "Mangan": [
+          "North Sikkim"
+        ],
+        "Namchi": [
+          "South Sikkim"
+        ]
       }
     },
     {
@@ -951,11 +1238,21 @@
         "Virudhunagar"
       ],
       "searchAliases": {
-        "Thoothukudi": ["Tuticorin"],
-        "Tiruchirappalli": ["Trichy"],
-        "Kanyakumari": ["Kanniyakumari"],
-        "Sivaganga": ["Sivagangai"],
-        "Viluppuram": ["Villupuram"]
+        "Thoothukudi": [
+          "Tuticorin"
+        ],
+        "Tiruchirappalli": [
+          "Trichy"
+        ],
+        "Kanyakumari": [
+          "Kanniyakumari"
+        ],
+        "Sivaganga": [
+          "Sivagangai"
+        ],
+        "Viluppuram": [
+          "Villupuram"
+        ]
       }
     },
     {
@@ -996,12 +1293,26 @@
         "Yadadri Bhuvanagiri"
       ],
       "searchAliases": {
-        "Hanumakonda": ["Warangal Urban"],
-        "Warangal": ["Warangal Rural"],
-        "Jayashankar Bhupalpally": ["Jayashankar Bhoopalpally", "Bhupalpally"],
-        "Kumuram Bheem Asifabad": ["Komaram Bheem Asifabad", "Asifabad"],
-        "Medchal-Malkajgiri": ["Medchal"],
-        "Ranga Reddy": ["Rangareddy"]
+        "Hanumakonda": [
+          "Warangal Urban"
+        ],
+        "Warangal": [
+          "Warangal Rural"
+        ],
+        "Jayashankar Bhupalpally": [
+          "Jayashankar Bhoopalpally",
+          "Bhupalpally"
+        ],
+        "Kumuram Bheem Asifabad": [
+          "Komaram Bheem Asifabad",
+          "Asifabad"
+        ],
+        "Medchal-Malkajgiri": [
+          "Medchal"
+        ],
+        "Ranga Reddy": [
+          "Rangareddy"
+        ]
       }
     },
     {
@@ -1017,7 +1328,9 @@
         "West Tripura"
       ],
       "searchAliases": {
-        "West Tripura": ["Agartala"]
+        "West Tripura": [
+          "Agartala"
+        ]
       }
     },
     {
@@ -1100,21 +1413,54 @@
         "Varanasi"
       ],
       "searchAliases": {
-        "Prayagraj": ["Allahabad"],
-        "Ayodhya": ["Faizabad"],
-        "Amethi": ["Chatrapati Sahuji Mahraj Nagar"],
-        "Amroha": ["J.P. Nagar", "Jyotiba Phule Nagar"],
-        "Bhadohi": ["Sant Ravidas Nagar"],
-        "Budaun": ["Badaun"],
-        "Gautam Buddha Nagar": ["Noida"],
-        "Hapur": ["Panchsheel Nagar"],
-        "Kasganj": ["Kanshiram Nagar"],
-        "Kushinagar": ["Padrauna"],
-        "Lakhimpur Kheri": ["Lakhimpur", "Kheri"],
-        "Sambhal": ["Bhim Nagar"],
-        "Shamli": ["Prabuddh Nagar", "Shamali"],
-        "Siddharthnagar": ["Siddharth Nagar"],
-        "Raebareli": ["Rae Bareli"]
+        "Prayagraj": [
+          "Allahabad"
+        ],
+        "Ayodhya": [
+          "Faizabad"
+        ],
+        "Amethi": [
+          "Chatrapati Sahuji Mahraj Nagar"
+        ],
+        "Amroha": [
+          "J.P. Nagar",
+          "Jyotiba Phule Nagar"
+        ],
+        "Bhadohi": [
+          "Sant Ravidas Nagar"
+        ],
+        "Budaun": [
+          "Badaun"
+        ],
+        "Gautam Buddha Nagar": [
+          "Noida"
+        ],
+        "Hapur": [
+          "Panchsheel Nagar"
+        ],
+        "Kasganj": [
+          "Kanshiram Nagar"
+        ],
+        "Kushinagar": [
+          "Padrauna"
+        ],
+        "Lakhimpur Kheri": [
+          "Lakhimpur",
+          "Kheri"
+        ],
+        "Sambhal": [
+          "Bhim Nagar"
+        ],
+        "Shamli": [
+          "Prabuddh Nagar",
+          "Shamali"
+        ],
+        "Siddharthnagar": [
+          "Siddharth Nagar"
+        ],
+        "Raebareli": [
+          "Rae Bareli"
+        ]
       }
     },
     {
@@ -1163,12 +1509,37 @@
         "Uttar Dinajpur"
       ],
       "searchAliases": {
-        "Paschim Bardhaman": ["West Bardhaman", "Burdwan", "Asansol"],
-        "Purba Bardhaman": ["East Bardhaman", "Burdwan", "Bardhaman"],
-        "Dakshin Dinajpur": ["South Dinajpur"],
-        "Uttar Dinajpur": ["North Dinajpur"],
-        "Paschim Medinipur": ["West Medinipur"],
-        "Purba Medinipur": ["East Medinipur"]
+        "Paschim Bardhaman": [
+          "West Bardhaman",
+          "Burdwan",
+          "Asansol"
+        ],
+        "Purba Bardhaman": [
+          "East Bardhaman",
+          "Burdwan",
+          "Bardhaman"
+        ],
+        "Dakshin Dinajpur": [
+          "South Dinajpur"
+        ],
+        "Uttar Dinajpur": [
+          "North Dinajpur"
+        ],
+        "Paschim Medinipur": [
+          "West Medinipur"
+        ],
+        "Purba Medinipur": [
+          "East Medinipur"
+        ],
+        "Darjeeling": [
+          "Darjiling"
+        ],
+        "Purulia": [
+          "Puruliya"
+        ],
+        "Alipurduar": [
+          "Jalpaiguri"
+        ]
       }
     }
   ]
