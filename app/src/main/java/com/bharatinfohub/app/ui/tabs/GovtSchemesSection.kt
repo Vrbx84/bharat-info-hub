@@ -16,6 +16,7 @@ import com.bharatinfohub.app.data.SchemeSearch
 import com.bharatinfohub.app.data.StatePortals
 import com.bharatinfohub.app.ui.MainUiState
 import com.bharatinfohub.app.ui.MainViewModel
+import com.bharatinfohub.app.ui.components.NativeVoterSearchPanel
 import com.bharatinfohub.app.ui.components.NoticeBanner
 import com.bharatinfohub.app.ui.components.PickerBox
 import com.bharatinfohub.app.ui.dialogs.PickerRequest
@@ -61,7 +62,15 @@ fun GovtSchemesSection(
         color = p.textSecondary
     )
 
-    if (q.isNotEmpty() && matchedSchemes.isEmpty()) {
+    if (state.selectedScheme.id == "voter") {
+        NativeVoterSearchPanel(
+            state = state,
+            viewModel = viewModel,
+            onOpenPicker = onOpenPicker
+        )
+    }
+
+    if (q.isNotEmpty() && matchedSchemes.isEmpty() && state.selectedScheme.id != "voter") {
         NoticeBanner(text = res.getString(R.string.govt_no_match_notice, q))
     }
 

@@ -349,4 +349,32 @@
     <string name="clip_label_khatauni">खतौनी RoR</string>
     <string name="clip_label_ecourts">eCourts केस</string>
     <string name="clip_label_land_conversion">भूमि रूपांतरण</string>
+    <string name="clip_label_voter">मतदाता रिकॉर्ड</string>
+
+    <!-- Native ECI Voter / EPIC Electoral Roll Search -->
+    <string name="voter_panel_title">मतदाता सूची खोज (ECI)</string>
+    <string name="voter_badge_native">नेटिव</string>
+    <string name="voter_state_label">राज्य (वैकल्पिक)</string>
+    <string name="voter_state_all_india">समस्त भारत</string>
+    <string name="voter_picker_state">राज्य चुनें</string>
+    <string name="voter_captcha_hint">ऊपर दिख रहा कैप्चा लिखें</string>
+    <string name="voter_captcha_desc">आधिकारिक ECI सुरक्षा कैप्चा छवि</string>
+    <string name="voter_captcha_loading">ECI कैप्चा लोड हो रहा है…</string>
+    <string name="voter_search_btn">मतदाता सूची खोजें (नेटिव)</string>
+    <string name="voter_epic_hint">EPIC नंबर (जैसे ABC1234567)</string>
+    <string name="voter_otp_note">फॉर्म 6/8 व e-EPIC PDF डाउनलोड के लिए voters.eci.gov.in पर मोबाइल OTP लॉगिन आवश्यक है।</string>
+    <string name="voter_open_portal_forms">फॉर्म</string>
+    <string name="voter_results_count">%1$d मतदाता रिकॉर्ड मिले</string>
+    <string name="voter_no_record">इस EPIC नंबर के लिए कोई मतदाता रिकॉर्ड नहीं मिला।</string>
+    <string name="voter_relative_label">संबंधी: %1$s</string>
+    <string name="voter_age_gender_label">आयु / लिंग: %1$s</string>
+    <string name="voter_location_label">ज़िला / राज्य: %1$s</string>
+    <string name="voter_ac_label">विधानसभा (AC): %1$s</string>
+    <string name="voter_pc_label">लोकसभा (PC): %1$s</string>
+    <string name="voter_part_label">भाग / क्रम: %1$s</string>
+    <string name="voter_polling_station_label">मतदान केंद्र: %1$s</string>
+    <string name="voter_polling_date_label">मतदान तिथि: %1$s</string>
+    <string name="error_voter_invalid_epic">सही EPIC नंबर दर्ज करें (6–20 अक्षर, कम से कम 1 अंक, जैसे ABC1234567)।</string>
+    <string name="error_voter_captcha_load">ECI कैप्चा लोड नहीं हो सका। रीफ्रेश दबाकर पुनः प्रयास करें।</string>
+    <string name="error_voter_search">मतदाता खोज विफल। कैप्चा जांचें और पुनः प्रयास करें।</string>
 </resources>

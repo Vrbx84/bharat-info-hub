@@ -281,7 +281,9 @@ fun MasterSearchScreen(
                                         UpVaadApi.MODE_GATA -> res.getString(R.string.hint_gata)
                                         else -> res.getString(R.string.vaad_hint_party)
                                     }
-                                    SearchCat.GOVT -> res.getString(R.string.hint_govt)
+                                    SearchCat.GOVT -> if (state.selectedScheme.id == "voter") {
+                                        res.getString(R.string.voter_epic_hint)
+                                    } else res.getString(R.string.hint_govt)
                                 }
 
                                 val keyboardOptions = when (state.activeCat) {
@@ -298,55 +300,61 @@ fun MasterSearchScreen(
                                     } else if (state.vaadMode == UpVaadApi.MODE_GATA) {
                                         KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search)
                                     } else KeyboardOptions(imeAction = ImeAction.Search)
+                                    SearchCat.GOVT -> if (state.selectedScheme.id == "voter") {
+                                        KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Search)
+                                    } else KeyboardOptions(imeAction = ImeAction.Search)
                                     else -> KeyboardOptions(imeAction = ImeAction.Search)
                                 }
 
-                                OutlinedTextField(
-                                    value = state.query,
-                                    onValueChange = { viewModel.updateQuery(it) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true,
-                                    keyboardOptions = keyboardOptions,
-                                    keyboardActions = KeyboardActions(onSearch = {
-                                        focusManager.clearFocus()
-                                        viewModel.executeSearch()
-                                    }),
-                                    label = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    trailingIcon = {
-                                        if (state.query.isNotEmpty()) {
-                                            IconButton(onClick = { viewModel.updateQuery("") }) {
-                                                Icon(Icons.Rounded.Close, contentDescription = res.getString(R.string.cd_clear_input))
-                                            }
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(16.dp)
-                                )
-
-                                // For non-UP Land Records, make the Search button label explicit
-                                // so users know it opens the official in-app portal (not a duplicate CTA).
                                 val isNonUpLand = state.activeCat == SearchCat.LAND && !isUpLand
-                                Button(
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        viewModel.executeSearch()
-                                    },
-                                    enabled = !state.loading,
-                                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.accentText)
-                                ) {
-                                    if (state.loading) {
-                                        CircularProgressIndicator(Modifier.size(20.dp), color = p.accentText, strokeWidth = 2.dp)
-                                    } else {
-                                        Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            res.getString(if (isNonUpLand) R.string.btn_open_portal_in_app else R.string.btn_search),
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                val isVoterNative = state.activeCat == SearchCat.GOVT && state.selectedScheme.id == "voter"
+                                if (!isVoterNative) {
+                                    OutlinedTextField(
+                                        value = state.query,
+                                        onValueChange = { viewModel.updateQuery(it) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        keyboardOptions = keyboardOptions,
+                                        keyboardActions = KeyboardActions(onSearch = {
+                                            focusManager.clearFocus()
+                                            viewModel.executeSearch()
+                                        }),
+                                        label = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        trailingIcon = {
+                                            if (state.query.isNotEmpty()) {
+                                                IconButton(onClick = { viewModel.updateQuery("") }) {
+                                                    Icon(Icons.Rounded.Close, contentDescription = res.getString(R.string.cd_clear_input))
+                                                }
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(16.dp)
+                                    )
+
+                                    // For non-UP Land Records, make the Search button label explicit
+                                    // so users know it opens the official in-app portal (not a duplicate CTA).
+                                    Button(
+                                        onClick = {
+                                            focusManager.clearFocus()
+                                            viewModel.executeSearch()
+                                        },
+                                        enabled = !state.loading,
+                                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.accentText)
+                                    ) {
+                                        if (state.loading) {
+                                            CircularProgressIndicator(Modifier.size(20.dp), color = p.accentText, strokeWidth = 2.dp)
+                                        } else {
+                                            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp))
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                res.getString(if (isNonUpLand) R.string.btn_open_portal_in_app else R.string.btn_search),
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
 
