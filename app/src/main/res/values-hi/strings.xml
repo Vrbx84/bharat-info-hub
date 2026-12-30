@@ -97,6 +97,17 @@
     <string name="naksha_title">UP भू-नक्शा (लाइव प्लॉट मैप)</string>
     <string name="naksha_fetch_btn">नक्शा व विवरण देखें</string>
     <string name="naksha_error">UP भू-नक्शा डेटा नहीं मिला। पुनः प्रयास करें।</string>
+    <string name="naksha_plot_number">प्लॉट संख्या</string>
+    <string name="naksha_khasra_number">खसरा संख्या</string>
+    <string name="naksha_area">क्षेत्रफल</string>
+    <string name="naksha_owner_name">खातेदार नाम</string>
+    <string name="naksha_father_name">पिता/पति नाम</string>
+    <string name="naksha_village_name">ग्राम</string>
+    <string name="naksha_tehsil_name">तहसील</string>
+    <string name="naksha_district_name">ज़िला</string>
+    <string name="naksha_land_type">भूमि प्रकार</string>
+    <string name="naksha_irrigation_type">सिंचाई प्रकार</string>
+    <string name="naksha_crop_type">फसल प्रकार</string>
     <string name="non_up_land_note">नोट: इस राज्य का Land API सार्वजनिक नहीं है (CAPTCHA-लॉक)। ब्लॉक/गाँव सीधे ऑफ़लाइन India Post DB से तुरंत खुलते हैं। Search दबाने पर विवरण कॉपी होकर पोर्टल ऐप के अंदर खुलेगा।</string>
     <string name="non_up_state_fallback_notice">इस ज़िले का सटीक मिलान India Post में नहीं मिला; %1$s के अन्य क्षेत्र दिखाए जा रहे हैं।</string>
     <string name="non_up_no_localities_notice">इस ज़िले के लिए India Post क्षेत्र नहीं मिले। आप नीचे से सीधे आधिकारिक पोर्टल ऐप में खोल सकते हैं।</string>
@@ -139,6 +150,8 @@
     <string name="ncert_loading">NCERT सूची अपडेट हो रही है…</string>
     <string name="ncert_error_empty">NCERT सूची नहीं मिली।</string>
     <string name="ncert_error_fetch">NCERT लोड विफल।</string>
+    <string name="ncert_filtered_count">"%2$s" से %1$d किताबें मिलीं</string>
+    <string name="ncert_no_matches">"%1$s" से कोई NCERT किताब नहीं मिली</string>
     <string name="ncert_prelims_pdf">प्रारंभिक PDF</string>
     <string name="ncert_chapter_chip">अध्याय %1$d</string>
     <string name="hint_edu">रोल नंबर / नाम (पोर्टल के लिए कॉपी)</string>
@@ -205,6 +218,16 @@
     <string name="error_captcha_decode">कैप्चा छवि डिकोड नहीं हो सकी। नया कैप्चा दबाएं।</string>
     <string name="error_case_lookup">केस स्थिति नहीं मिली।</string>
     <string name="ecourts_title">eCourts केस विवरण (Live)</string>
+    <string name="label_pargana">परगना</string>
+    <string name="picker_pargana">परगना चुनें</string>
+    <string name="label_vaad_division">मण्डल</string>
+    <string name="picker_division">मण्डल चुनें</string>
+    <string name="label_court">न्यायालय</string>
+    <string name="picker_court">न्यायालय चुनें</string>
+    <string name="vaad_year_label">वर्ष</string>
+    <string name="picker_year">वर्ष चुनें</string>
+    <string name="vaad_party_level_label">पक्ष स्तर</string>
+    <string name="picker_party_level">पक्ष स्तर चुनें</string>
 
     <!-- Govt Schemes -->
     <string name="label_select_scheme">योजना / सेवा चुनें</string>
@@ -227,6 +250,8 @@
     <string name="portal_blocked_redirect">बाहरी साइट पर रीडायरेक्ट रोका गया: %1$s</string>
     <string name="portal_ssl_error">TLS/SSL प्रमाणपत्र त्रुटि — सुरक्षा हेतु कनेक्शन रोका गया।</string>
     <string name="portal_download_blocked">केवल आधिकारिक PDF डाउनलोड ऐप में खुलते हैं।</string>
+    <string name="portal_download_started">डाउनलोड शुरू हुआ</string>
+    <string name="portal_error_code">त्रुटि %1$d</string>
     <string name="portal_secure_badge">HTTPS सत्यापित • इन-ऐप पोर्टल</string>
 
     <!-- Bottom Tools & Dialogs -->
@@ -257,4 +282,5 @@
     <string name="clip_label_khatauni">खतौनी RoR</string>
     <string name="clip_label_ecourts">eCourts केस</string>
     <string name="clip_label_land_conversion">भूमि रूपांतरण</string>
+    <string name="banks_no_match">कोई मिलता-जुलता बैंक नहीं मिला</string>
 </resources>

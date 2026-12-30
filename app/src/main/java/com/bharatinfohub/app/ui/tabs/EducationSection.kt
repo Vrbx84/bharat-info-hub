@@ -59,6 +59,27 @@ fun EducationSection(
             )
         }
         if (state.ncertCatalog.isNotEmpty()) {
+            // Local search filter for NCERT catalog
+            if (state.query.isNotEmpty()) {
+                val filtered = state.ncertCatalog.filter { book ->
+                    book.title.lowercase().contains(state.query.lowercase()) ||
+                    book.subject.lowercase().contains(state.query.lowercase()) ||
+                    book.bookCode.lowercase().contains(state.query.lowercase())
+                }
+                if (filtered.isNotEmpty()) {
+                    Text(
+                        text = res.getString(R.string.ncert_filtered_count, filtered.size, state.query),
+                        fontSize = 12.sp,
+                        color = p.accent
+                    )
+                } else {
+                    Text(
+                        text = res.getString(R.string.ncert_no_matches, state.query),
+                        fontSize = 12.sp,
+                        color = p.textSecondary
+                    )
+                }
+            }
             val classes = state.ncertCatalog.map { it.classValue }.distinct().sorted()
             val subjects = if (state.ncertClass == null) {
                 emptyList()

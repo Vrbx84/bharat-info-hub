@@ -56,7 +56,7 @@ object StatePortals {
         "Jharkhand" to StatePortalInfo("Jharkhand", "Jharbhoomi (Khatiyan / Register II)", "https://jharbhoomi.jharkhand.gov.in/", mapUrl = "https://jharbhunaksha.jharkhand.gov.in/", edistrictUrl = "https://jharsewa.jharkhand.gov.in/", boardName = "JAC", boardUrl = "https://jac.jharkhand.gov.in/"),
         "Karnataka" to StatePortalInfo("Karnataka", "Bhoomi (RTC / Pahani)", "https://landrecords.karnataka.gov.in/", edistrictUrl = "https://sevasindhu.karnataka.gov.in/", boardName = "KSEAB", boardUrl = "https://kseab.karnataka.gov.in/"),
         "Kerala" to StatePortalInfo("Kerala", "E-Rekha (Land Records)", "https://erekha.kerala.gov.in/", edistrictUrl = "https://edistrict.kerala.gov.in/", boardName = "Kerala Pareeksha", boardUrl = "https://keralapareekshabhavan.in/"),
-        "Ladakh (UT)" to StatePortalInfo("Ladakh (UT)", "Ladakh Land Records (LaLR)", "https://landrecords.ladakh.gov.in/lalr/", edistrictUrl = "https://serviceonline.gov.in/ladakh/"),
+        "Ladakh (UT)" to StatePortalInfo("Ladakh (UT)", "Ladakh Land Records (LaLR)", "https://landrecords.ladakh.gov.in/lalr/", edistrictUrl = "https://edistrict.ladakh.gov.in/"),
         "Lakshadweep (UT)" to StatePortalInfo("Lakshadweep (UT)", "Lakshadweep Land Records", "https://land.utl.gov.in/", edistrictUrl = "https://edistrict.lakshadweep.gov.in/"),
         "Madhya Pradesh" to StatePortalInfo("Madhya Pradesh", "MP Bhulekh (WebGIS 2.0)", "https://webgis2.mpbhulekh.gov.in/", mapUrl = "https://webgis2.mpbhulekh.gov.in/", edistrictUrl = "https://mpedistrict.gov.in/", boardName = "MPBSE", boardUrl = "https://mpbse.nic.in/"),
         "Maharashtra" to StatePortalInfo("Maharashtra", "Mahabhulekh (7/12 & 8A)", "https://bhulekh.mahabhumi.gov.in/", mapUrl = "https://mahabhunakasha.mahabhumi.gov.in/", edistrictUrl = "https://aaplesarkar.mahaonline.gov.in/", boardName = "MSBSHSE", boardUrl = "https://mahahsscboard.in/"),
@@ -88,7 +88,7 @@ object StatePortals {
         EducationBoard("MSBSHSE", "Maharashtra Board (SSC/HSC)", "महाराष्ट्र बोर्ड (SSC/HSC)", "https://mahahsscboard.in/", "https://mahahsscboard.in/"),
         EducationBoard("SSC", "SSC (CGL / CHSL / GD / MTS)", "SSC भर्ती व एडमिट कार्ड", "https://ssc.gov.in/", "https://ssc.gov.in/"),
         EducationBoard("UPSC", "UPSC (IAS / NDA / CDS)", "UPSC परीक्षा व रिज़ल्ट", "https://www.upsc.gov.in/", "https://www.upsc.gov.in/"),
-        EducationBoard("RRB", "Railway Recruitment (RRB)", "रेलवे भर्ती बोर्ड (RRB)", "https://www.rrbapply.gov.in/", "https://www.rrbapply.gov.in/"),
+        EducationBoard("RRB", "Railway Recruitment (RRB)", "रेलवे भर्ती बोर्ड (RRB)", "https://rrbapply.gov.in/", "https://rrbapply.gov.in/"),
         EducationBoard("NTA", "NTA (JEE / NEET / CUET)", "NTA परीक्षा (JEE / NEET / CUET)", "https://nta.ac.in/", "https://nta.ac.in/"),
         EducationBoard("IBPS", "IBPS Bank Exams", "IBPS बैंक परीक्षा", "https://www.ibps.in/", "https://www.ibps.in/"),
         EducationBoard("PRSU", "PRSU Prayagraj", "PRSU (रज्जू भैया, प्रयागराज)", "https://prsuniv.ac.in/", "https://prsuniv.ac.in/"),
@@ -117,7 +117,7 @@ object StatePortals {
         "https://api.data.gov.in/ (AGMARKNET Daily Mandi Rates)",
         "https://upbhulekh.gov.in/PublicBhuApi/api (UP Khatauni RoR — uncertified extract)",
         "https://upbhunaksha.gov.in/ (UP Bhunaksha plot map)",
-        "https://vaad.up.gov.in/ (UP RCCMS revenue courts)",
+        "https://rccms.up.gov.in/ (UP RCCMS revenue courts)",
         "https://services.ecourts.gov.in/ (eCourts District Courts CNR)",
         "https://ncert.nic.in/ (NCERT Textbooks offline catalog + direct PDF)",
         "https://pmkisan.gov.in/ | https://nfsa.gov.in/ | https://voters.eci.gov.in/",
@@ -139,7 +139,7 @@ object StatePortals {
         educationBoards.forEach { addUrl(it.resultUrl); addUrl(it.portalUrl) }
         govtSchemes.forEach { addUrl(it.url) }
         listOf(
-            "https://vaad.up.gov.in/",
+            "https://rccms.up.gov.in/",
             "https://upbhunaksha.gov.in/",
             "https://services.ecourts.gov.in/",
             "https://results.cbse.nic.in/",
@@ -156,7 +156,6 @@ object StatePortals {
         ".ac.in",
         ".edu.in",
         ".org.in",
-        ".co.in",
         ".digilocker.gov.in",
         ".mpbhulekh.gov.in",
         ".gbshse.in",

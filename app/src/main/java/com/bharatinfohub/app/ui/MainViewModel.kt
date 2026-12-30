@@ -17,6 +17,7 @@ import com.bharatinfohub.app.data.EducationBoard
 import com.bharatinfohub.app.data.FavoriteEntry
 import com.bharatinfohub.app.data.GeoRepository
 import com.bharatinfohub.app.data.GovtScheme
+import com.bharatinfohub.app.data.HindiMatcher
 import com.bharatinfohub.app.data.IfscApi
 import com.bharatinfohub.app.data.LocalityMatchScope
 import com.bharatinfohub.app.data.MandiApiException
@@ -27,11 +28,13 @@ import com.bharatinfohub.app.data.OfflineDataRepository
 import com.bharatinfohub.app.data.OfflinePincodeDb
 import com.bharatinfohub.app.data.PostOfficeItem
 import com.bharatinfohub.app.data.PostalPinApi
+import com.bharatinfohub.app.data.SchemeSearch
 import com.bharatinfohub.app.data.StateEntry
 import com.bharatinfohub.app.data.StatePortals
 import com.bharatinfohub.app.data.ThemeMode
 import com.bharatinfohub.app.data.UpBhulekhNativeApi
 import com.bharatinfohub.app.data.UpDistrict
+import com.bharatinfohub.app.data.UpOwner
 import com.bharatinfohub.app.data.UpRecordRow
 import com.bharatinfohub.app.data.UpRorSummary
 import com.bharatinfohub.app.data.UpTehsil
@@ -247,7 +250,17 @@ class MainViewModel(
 
     fun updateQuery(newValue: String) {
         savedStateHandle[KEY_QUERY] = newValue
-        _uiState.update { it.copy(query = newValue) }
+        _uiState.update { cur ->
+            val clearErr = cur.activeCat == SearchCat.GOVT && cur.error != null && (
+                newValue.isBlank() ||
+                    SchemeSearch.filterSchemes(
+                        newValue,
+                        StatePortals.govtSchemes,
+                        cur.offlineGuides?.schemesById.orEmpty()
+                    ).isNotEmpty()
+                )
+            cur.copy(query = newValue, error = if (clearErr) null else cur.error)
+        }
     }
 
     fun applyRecentSearch(text: String) = updateQuery(text)
@@ -499,6 +512,8 @@ class MainViewModel(
                 upVillage = null,
                 upVillagesError = null,
                 upRows = emptyList(),
+                upOwnerMatches = emptyList(),
+                upSelectedOwner = null,
                 upRor = null,
                 error = null,
                 resultFromCache = false
@@ -528,7 +543,16 @@ class MainViewModel(
     fun selectUpVillage(village: UpVillage) {
         searchJob?.cancel()
         rorJob?.cancel()
-        _uiState.update { it.copy(upVillage = village, upRows = emptyList(), upRor = null, error = null) }
+        _uiState.update {
+            it.copy(
+                upVillage = village,
+                upRows = emptyList(),
+                upOwnerMatches = emptyList(),
+                upSelectedOwner = null,
+                upRor = null,
+                error = null
+            )
+        }
     }
 
     fun selectNonUpBlock(block: String) {
@@ -966,26 +990,31 @@ class MainViewModel(
     fun refreshActive() {
         val s = _uiState.value
         _uiState.update { it.copy(isRefreshing = true) }
-        when (s.activeCat) {
-            SearchCat.LAND -> {
-                val st = s.selectedState
-                if (st != null && GeoRepository.isUttarPradesh(st.nameEn)) {
-                    if (s.query.isNotBlank() && s.upVillage != null) executeSearch(forceRefresh = true)
-                    else loadUpTehsils(forceRefresh = true)
-                } else {
-                    loadNonUpLocalities(forceRefresh = true)
+        viewModelScope.launch {
+            try {
+                when (s.activeCat) {
+                    SearchCat.LAND -> {
+                        val st = s.selectedState
+                        if (st != null && GeoRepository.isUttarPradesh(st.nameEn)) {
+                            if (s.query.isNotBlank() && s.upVillage != null) executeSearch(forceRefresh = true)
+                            else loadUpTehsils(forceRefresh = true)
+                        } else {
+                            loadNonUpLocalities(forceRefresh = true)
+                        }
+                    }
+                    SearchCat.EDU -> if (s.selectedBoard.isNcert) loadNcertCatalog(forceRefresh = true)
+                    SearchCat.WEATHER -> executeSearch(forceRefresh = true)
+                    SearchCat.PIN_IFSC -> if (s.query.isNotBlank()) executeSearch(forceRefresh = true)
+                    SearchCat.COURT -> {
+                        if (s.courtSubMode == CourtSubMode.ECOURTS_CNR) loadEcourtsCaptcha()
+                        else ensureVaadListsLoaded()
+                    }
+                    SearchCat.GOVT -> Unit
                 }
+            } finally {
+                _uiState.update { it.copy(isRefreshing = false) }
             }
-            SearchCat.EDU -> if (s.selectedBoard.isNcert) loadNcertCatalog(forceRefresh = true)
-            SearchCat.WEATHER -> executeSearch(forceRefresh = true)
-            SearchCat.PIN_IFSC -> if (s.query.isNotBlank()) executeSearch(forceRefresh = true)
-            SearchCat.COURT -> {
-                if (s.courtSubMode == CourtSubMode.ECOURTS_CNR) loadEcourtsCaptcha()
-                else ensureVaadListsLoaded()
-            }
-            SearchCat.GOVT -> Unit
         }
-        _uiState.update { it.copy(isRefreshing = false) }
     }
 
     fun executeSearch(forceRefresh: Boolean = false) {
@@ -1176,10 +1205,11 @@ class MainViewModel(
                         s.selectedDistrict.takeIf { it.isNotBlank() },
                         st.nameEn
                     ).joinToString(", ")
+                    val copyLabelRes = if (s.isHindi) R.string.clip_label_location_query else R.string.clip_label_location_query
                     openPortalInApp(
                         url = portal.landUrl,
                         title = portal.landPortalName,
-                        copyLabel = if (clip.isNotBlank()) app.getString(R.string.clip_label_location_query) else null,
+                        copyLabel = if (clip.isNotBlank()) res.getString(copyLabelRes) else null,
                         copyValue = clip.takeIf { it.isNotBlank() }
                     )
                 }

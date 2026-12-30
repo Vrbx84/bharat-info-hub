@@ -2,6 +2,8 @@ package com.bharatinfohub.app.ui.dialogs
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,14 +24,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Matrix as UiMatrix
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -48,12 +54,16 @@ import com.bharatinfohub.app.ui.theme.LocalResContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /** Native in-app UP Bhunaksha viewer dialog (zero external redirect, no captcha). */
 @Composable
 fun UpBhunakshaDialog(
     initialPlot: String = "",
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    prefillDistrict: String? = null,
+    prefillTehsil: String? = null,
+    prefillVillage: String? = null
 ) {
     val p = LocalGlass.current
     val res = LocalResContext.current
@@ -71,9 +81,15 @@ fun UpBhunakshaDialog(
 
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var plotInfo by remember { mutableStateOf<String?>(null) }
+    var plotInfoParsed by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var plotBmp by remember { mutableStateOf<Bitmap?>(null) }
     var picker by remember { mutableStateOf<PickerRequest?>(null) }
+    var plotFetchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
+    // Pinch-to-zoom state for plot image
+    var imgScale by remember { mutableFloatStateOf(1f) }
+    var imgOffsetX by remember { mutableFloatStateOf(0f) }
+    var imgOffsetY by remember { mutableFloatStateOf(0f) }
 
     fun loadDistricts() {
         scope.launch {
@@ -88,11 +104,22 @@ fun UpBhunakshaDialog(
         }
     }
 
-    LaunchedEffect(Unit) { loadDistricts() }
+    // Auto-prefill from UP Bhulekh state when opening from Land Records
+    LaunchedEffect(Unit) {
+        loadDistricts()
+        // Try to prefill if district/tehsil/village provided
+        if (prefillDistrict != null) {
+            val dist = districts.find { it.name == prefillDistrict || it.nameEn == prefillDistrict }
+            if (dist != null) {
+                selDist = dist
+                loadTehsils(dist)
+            }
+        }
+    }
 
     fun loadTehsils(d: NakshaPlace) {
         selDist = d; selTeh = null; selVil = null
-        tehsils = emptyList(); villages = emptyList(); plotInfo = null; plotBmp = null
+        tehsils = emptyList(); villages = emptyList(); plotInfoParsed = emptyList(); plotBmp?.recycle(); plotBmp = null
         scope.launch {
             loading = true; error = null
             try {
@@ -107,7 +134,7 @@ fun UpBhunakshaDialog(
 
     fun loadVillages(t: NakshaPlace) {
         val d = selDist ?: return
-        selTeh = t; selVil = null; villages = emptyList(); plotInfo = null; plotBmp = null
+        selTeh = t; selVil = null; villages = emptyList(); plotInfoParsed = emptyList(); plotBmp?.recycle(); plotBmp = null
         scope.launch {
             loading = true; error = null
             try {
@@ -125,26 +152,84 @@ fun UpBhunakshaDialog(
         val t = selTeh ?: return
         val v = selVil ?: return
         if (plotNo.isBlank()) return
+        
+        // Cancel any in-flight plot fetch job
+        plotFetchJob?.cancel()
+        
         val gisCode = "${d.code}${t.code}${v.code}"
-        scope.launch {
-            loading = true; error = null; plotInfo = null; plotBmp = null
+        plotFetchJob = scope.launch {
+            loading = true; error = null; plotInfoParsed = emptyList(); plotBmp?.recycle(); plotBmp = null
             try {
                 val info = session.plotInfo(gisCode, plotNo)
                 val b64 = runCatching { session.plotImageBase64(gisCode, plotNo) }.getOrNull()
                 val bmp = if (!b64.isNullOrBlank()) {
                     withContext(Dispatchers.IO) {
                         val cleanB64 = b64.substringAfter("base64,", b64)
-                        val bytes = runCatching { Base64Codec.decode(cleanB64) }.getOrNull()
+                        val bytes = runCatching { Base64.decode(cleanB64, Base64.DEFAULT) }.getOrNull()
                         if (bytes != null) BitmapFactory.decodeByteArray(bytes, 0, bytes.size) else null
                     }
                 } else null
-                plotInfo = info.ifBlank { res.getString(R.string.error_no_record_found) }
+                
+                // Parse plotInfo JSON into clean key/value rows
+                val parsed = parsePlotInfo(info)
+                
+                plotInfoParsed = parsed
                 plotBmp = bmp
             } catch (e: Exception) {
                 error = e.message ?: res.getString(R.string.naksha_error)
             } finally {
                 loading = false
             }
+        }
+    }
+
+    fun parsePlotInfo(jsonText: String): List<Pair<String, String>> {
+        val result = mutableListOf<Pair<String, String>>()
+        if (jsonText.isBlank()) return result
+        try {
+            val json = JSONObject(jsonText.trim())
+            // Extract common fields
+            val fields = listOf(
+                "plotNumber" to res.getString(R.string.naksha_plot_number),
+                "khasraNumber" to res.getString(R.string.naksha_khasra_number),
+                "area" to res.getString(R.string.naksha_area),
+                "ownerName" to res.getString(R.string.naksha_owner_name),
+                "fatherName" to res.getString(R.string.naksha_father_name),
+                "villageName" to res.getString(R.string.naksha_village_name),
+                "tehsilName" to res.getString(R.string.naksha_tehsil_name),
+                "districtName" to res.getString(R.string.naksha_district_name),
+                "landType" to res.getString(R.string.naksha_land_type),
+                "irrigationType" to res.getString(R.string.naksha_irrigation_type),
+                "cropType" to res.getString(R.string.naksha_crop_type)
+            )
+            for ((key, label) in fields) {
+                val value = json.optString(key).trim()
+                if (value.isNotEmpty() && value != "null") {
+                    result.add(label to value)
+                }
+            }
+            // Add any other fields not in the predefined list
+            val keys = json.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (fields.none { it.first == key }) {
+                    val value = json.optString(key).trim()
+                    if (value.isNotEmpty() && value != "null") {
+                        result.add(key to value)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // Fallback: show raw JSON if parsing fails
+            result.add("Raw Data" to jsonText.take(500))
+        }
+        return result
+    }
+
+    // Clean up bitmap on dismiss
+    LaunchedEffect(Unit) {
+        onDispose {
+            plotBmp?.recycle()
         }
     }
 
@@ -199,7 +284,7 @@ fun UpBhunakshaDialog(
                     onValueChange = { plotNo = it },
                     label = { Text(res.getString(R.string.hint_gata)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp)
                 )
@@ -215,17 +300,67 @@ fun UpBhunakshaDialog(
                     }
                 }
                 error?.let { ErrorBanner(it, onRetry = { if (districts.isEmpty()) loadDistricts() else fetchPlot() }) }
+                
+                // Plot info as clean key/value rows
+                plotInfoParsed.ifNotEmpty { info ->
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        info.forEach { (label, value) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(label, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = p.textPrimary)
+                                Text(value, fontSize = 12.sp, color = p.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+                
+                // Plot image with pinch-to-zoom
                 plotBmp?.let { bmp ->
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = res.getString(R.string.naksha_title),
-                        contentScale = ContentScale.FillWidth,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .pointerInput(Unit) {
+                                detectTransformGestures { _, pan, zoom, _ ->
+                                    val nextScale = (imgScale * zoom).coerceIn(1f, 4f)
+                                    imgScale = nextScale
+                                    if (nextScale > 1f) {
+                                        val bound = 800f * (nextScale - 1f)
+                                        imgOffsetX = (imgOffsetX + pan.x).coerceIn(-bound, bound)
+                                        imgOffsetY = (imgOffsetY + pan.y).coerceIn(-bound, bound)
+                                    } else {
+                                        imgOffsetX = 0f
+                                        imgOffsetY = 0f
+                                    }
+                                }
+                            }
+                    ) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = res.getString(R.string.naksha_title),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer {
+                                    scaleX = imgScale
+                                    scaleY = imgScale
+                                    translationX = imgOffsetX
+                                    translationY = imgOffsetY
+                                }
+                        )
+                        if (imgScale > 1.05f) {
+                            TextButton(
+                                onClick = { imgScale = 1f; imgOffsetX = 0f; imgOffsetY = 0f },
+                                modifier = Modifier.padding(top = 4.dp)
+                            ) {
+                                Text(res.getString(R.string.pdf_reset_zoom))
+                            }
+                        }
+                    }
                 }
-                plotInfo?.let { info ->
-                    Text(info, fontSize = 12.sp, color = p.textPrimary)
-                }
+                
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) { Text(res.getString(R.string.btn_close)) }
                 }

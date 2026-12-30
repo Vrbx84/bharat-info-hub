@@ -111,38 +111,46 @@ fun LazyListScope.scopedResults(
                         )
                     }
                 }
-                if (state.offlineBanks.isNotEmpty()) {
+                // Show offline banks only when NO exact IFSC result is found
+                if (state.offlineBanks.isNotEmpty() && state.ifscResult == null) {
                     val q = state.query.trim().lowercase()
-                    val filteredBanks = if (q.isEmpty() || state.ifscResult != null) {
+                    val filteredBanks = if (q.isEmpty()) {
                         state.offlineBanks
                     } else {
                         state.offlineBanks.filter { b ->
                             b.name.lowercase().contains(q) ||
                                 b.prefixes.any { pfx -> pfx.lowercase().startsWith(q.take(4)) }
-                        }.ifEmpty { state.offlineBanks }
-                    }
-                    item(key = "banks_header") {
-                        val p = LocalGlass.current
-                        val res = LocalResContext.current
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = res.getString(R.string.banks_dir_title, filteredBanks.size),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = p.accent
-                            )
-                            GlassBadge(res.getString(R.string.badge_offline_guide), p.success)
                         }
                     }
-                    itemsIndexed(
-                        items = filteredBanks,
-                        key = { idx, b -> "bank_${b.name}_$idx" }
-                    ) { _, bank ->
-                        OfflineBankCard(bank, viewModel)
+                    if (filteredBanks.isNotEmpty()) {
+                        item(key = "banks_header") {
+                            val p = LocalGlass.current
+                            val res = LocalResContext.current
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = res.getString(R.string.banks_dir_title, filteredBanks.size),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = p.accent
+                                )
+                                GlassBadge(res.getString(R.string.badge_offline_guide), p.success)
+                            }
+                        }
+                        itemsIndexed(
+                            items = filteredBanks,
+                            key = { idx, b -> "bank_${b.name}_$idx" }
+                        ) { _, bank ->
+                            OfflineBankCard(bank, viewModel)
+                        }
+                    } else {
+                        item(key = "banks_empty") {
+                            val res = LocalResContext.current
+                            NoticeBanner(text = res.getString(R.string.banks_no_match))
+                        }
                     }
                 }
             }

@@ -28,7 +28,8 @@ data class VaadDetail(
  * Ported from Vrbx84/up-info-hub (`VaadApi.kt`) with thread-safe CookieJar & DiskJsonCache.
  */
 object UpVaadApi {
-    private const val BASE = "https://vaad.up.gov.in/"
+    // vaad.up.gov.in returns Connection Refused; use the live rccms.up.gov.in endpoint
+    private const val BASE = "https://rccms.up.gov.in/"
     private const val P = "ctl00\$ContentPlaceHolder_revcourt\$"
     private const val Q = P + "loc_Details_ltrl\$"
 
@@ -99,7 +100,7 @@ object UpVaadApi {
         private suspend fun request(url: String, fields: Map<String, String>?): String =
             withContext(Dispatchers.IO) {
                 var lastError: Exception? = null
-                repeat(6) { attempt ->
+                repeat(4) { attempt ->
                     try {
                         val builder = Request.Builder()
                             .url(url)
@@ -124,9 +125,11 @@ object UpVaadApi {
                     } catch (e: Exception) {
                         lastError = e
                     }
-                    if (attempt < 5) delay(500)
+                    if (attempt < 3) delay(500 * (attempt + 1))
                 }
-                throw lastError ?: IllegalStateException("UP Vaad/RCCMS portal unreachable")
+                // Surface clear error + Retry + portal fallback hint
+                val msg = lastError?.message ?: "UP RCCMS portal unreachable"
+                throw IllegalStateException("$msg — Try again later or open rccms.up.gov.in in browser")
             }
 
         private fun formFields(overrides: Map<String, String>): Map<String, String> {

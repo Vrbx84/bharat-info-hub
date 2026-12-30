@@ -57,6 +57,12 @@ object OfflinePincodeDb {
                 runCatching {
                     dbRef?.close()
                     dbRef = null
+                    // Check available disk space before extraction (need ~15 MB free)
+                    val statFs = android.os.StatFs(ctx.filesDir.absolutePath)
+                    val freeBytes = statFs.availableBlocksLong * statFs.blockSizeLong
+                    if (freeBytes < 15_000_000L) {
+                        throw IllegalStateException("Insufficient storage: need ~15 MB free to extract pincode DB")
+                    }
                     val estBytes = 12_255_232L
                     var written = 0L
                     var lastPct = -1
@@ -107,6 +113,7 @@ object OfflinePincodeDb {
         0 -> "Head Post Office"
         1 -> "Sub Post Office"
         2 -> "Branch Post Office"
+        3 -> "Sub Post Office"
         else -> "Post Office"
     }
 
@@ -124,17 +131,18 @@ object OfflinePincodeDb {
         val out = ArrayList<PostOfficeItem>(32)
         db.rawQuery(sql, args).use { c ->
             while (c.moveToNext()) {
+                val blockName = c.getString(4).orEmpty().replace(Regex("\s*\*\*$"), "").trim()
                 out.add(
                     PostOfficeItem(
                         pincode = c.getString(0).orEmpty(),
                         name = c.getString(1).orEmpty(),
                         branchType = branchTypeLabel(c.getInt(2)),
                         deliveryStatus = if (c.getInt(3) == 1) "Delivery" else "Non-Delivery",
-                        block = c.getString(4).orEmpty(),
+                        block = blockName,
                         district = c.getString(5).orEmpty(),
                         division = c.getString(6).orEmpty(),
-                        region = c.getString(6).orEmpty(),
-                        state = c.getString(7).orEmpty()
+                        region = c.getString(7).orEmpty(),
+                        state = c.getString(8).orEmpty()
                     )
                 )
             }
@@ -184,7 +192,6 @@ object OfflinePincodeDb {
                 if (seen.add(key)) merged.add(r)
                 if (merged.size >= limit) return@withContext merged
             }
-            if (merged.isNotEmpty()) break
         }
         merged
     }
@@ -258,9 +265,9 @@ object OfflinePincodeDb {
                 val key = "${r.pincode}|${r.name.lowercase()}|${r.district.lowercase()}"
                 if (seen.add(key)) matched.add(r)
             }
-            if (matched.isNotEmpty()) {
-                return@withContext LocalityFilterResult(matched, LocalityMatchScope.STRICT_DISTRICT, fromCache = true)
-            }
+        }
+        if (matched.isNotEmpty()) {
+            return@withContext LocalityFilterResult(matched, LocalityMatchScope.STRICT_DISTRICT, fromCache = true)
         }
 
         // Final safe fallback: sample of state-level localities

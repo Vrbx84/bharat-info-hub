@@ -1,11 +1,16 @@
 package com.bharatinfohub.app.ui.screens
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.net.http.SslError
+import android.os.Build
+import android.util.Log
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.SslErrorHandler
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -13,6 +18,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -33,6 +38,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material.icons.rounded.ZoomOut
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -41,10 +47,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberLauncherForActivityResult
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +69,10 @@ import com.bharatinfohub.app.ui.theme.AmbientGlassBackground
 import com.bharatinfohub.app.ui.theme.GlassShell
 import com.bharatinfohub.app.ui.theme.LocalGlass
 import com.bharatinfohub.app.ui.theme.LocalResContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.net.URLConnection
+import kotlin.math.min
 
 /**
  * Hardened in-app HTTPS-only Portal Viewer (Compose wrapper around WebView) used
@@ -95,8 +107,27 @@ fun InAppPortalScreen(
     var portalTextZoom by remember { mutableIntStateOf(100) }
     var menuExpanded by remember { mutableStateOf(false) }
     var blockedMsg by remember { mutableStateOf<String?>(null) }
+    var errorState by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(true) }
 
     val initialAllowed = remember(url) { StatePortals.isAllowedPortalUrl(url) }
+
+    // File chooser for document uploads (eDistrict, Voter, NSP portals)
+    val fileChooserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val wv = webViewRef
+        val callback = fileChooserCallback
+        if (result.resultCode == Activity.RESULT_OK && result.data != null && callback != null) {
+            val uri = result.data?.data
+            val uris = if (uri != null) arrayOf(uri) else arrayOf<Uri>()
+            callback.onReceiveValue(uris)
+            fileChooserCallback = null
+        } else if (callback != null) {
+            callback.onReceiveValue(null)
+            fileChooserCallback = null
+        }
+    }
+
+    var fileChooserCallback: ValueCallback<Array<Uri>?>? by remember { mutableStateOf(null) }
 
     BackHandler {
         val wv = webViewRef
@@ -219,6 +250,30 @@ fun InAppPortalScreen(
                 )
             }
 
+            // Error state with Retry button
+            errorState?.let { msg ->
+                GlassShell(
+                    radius = 12.dp,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = msg,
+                            color = p.error,
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(onClick = { webViewRef?.reload() }) {
+                            Text(res.getString(R.string.btn_retry))
+                        }
+                    }
+                }
+            }
+
             // Clipboard auto-copy helper bar when the user launched with Roll No / App No / Plot note
             if (!copyValue.isNullOrBlank()) {
                 GlassShell(
@@ -270,7 +325,7 @@ fun InAppPortalScreen(
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
-                            WebView(ctx).apply {
+                            val webView = WebView(ctx).apply {
                                 layoutParams = ViewGroup.LayoutParams(
                                     ViewGroup.LayoutParams.MATCH_PARENT,
                                     ViewGroup.LayoutParams.MATCH_PARENT
@@ -288,27 +343,104 @@ fun InAppPortalScreen(
                                     setSupportZoom(true)
                                     builtInZoomControls = true
                                     displayZoomControls = false
-                                    setSupportMultipleWindows(false)
-                                    javaScriptCanOpenWindowsAutomatically = false
+                                    // Enable multiple windows for target="_blank" / window.open()
+                                    setSupportMultipleWindows(true)
+                                    javaScriptCanOpenWindowsAutomatically = true
                                     userAgentString = mobileUa
                                     this.textZoom = portalTextZoom
                                 }
+                                // Enable third-party cookies for OTP/SSO logins (DigiLocker, ECI Voter, EPFO, NSP)
+                                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+
                                 webChromeClient = object : WebChromeClient() {
                                     override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                         progress = newProgress
+                                        isLoading = newProgress < 100
                                     }
 
                                     override fun onReceivedTitle(view: WebView?, newTitle: String?) {
                                         if (!newTitle.isNullOrBlank()) pageTitle = newTitle
                                     }
+
+                                    // Handle target="_blank" / window.open()
+                                    override fun onCreateWindow(
+                                        view: WebView,
+                                        isDialog: Boolean,
+                                        isUserGesture: Boolean,
+                                        resultMsg: android.os.Message
+                                    ): Boolean {
+                                        val newWebView = WebView(ctx).apply {
+                                            settings.javaScriptEnabled = true
+                                            settings.domStorageEnabled = true
+                                            settings.setSupportZoom(true)
+                                            settings.builtInZoomControls = true
+                                            settings.displayZoomControls = false
+                                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                                            settings.useWideViewPort = desktopMode
+                                            settings.loadWithOverviewMode = desktopMode
+                                            settings.userAgentString = if (desktopMode) desktopUa else mobileUa
+                                            settings.textZoom = portalTextZoom
+                                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                                        }
+                                        val transport = resultMsg.obj as android.webkit.WebView.WebViewTransport
+                                        transport.webView = newWebView
+                                        resultMsg.sendToTarget()
+                                        return true
+                                    }
+
+                                    // File chooser for document uploads
+                                    override fun onShowFileChooser(
+                                        view: WebView,
+                                        filePathCallback: ValueCallback<Array<Uri>>,
+                                        fileChooserParams: WebChromeClient.FileChooserParams
+                                    ): Boolean {
+                                        fileChooserCallback = filePathCallback
+                                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                            addCategory(Intent.CATEGORY_OPENABLE)
+                                            type = fileChooserParams.acceptTypes.firstOrNull() ?: "*/*"
+                                            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+                                        }
+                                        fileChooserLauncher.launch(Intent.createChooser(intent, "Select File"))
+                                        return true
+                                    }
                                 }
                                 webViewClient = object : WebViewClient() {
                                     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                         val next = request?.url?.toString().orEmpty()
-                                        if (next.endsWith(".pdf", ignoreCase = true) && StatePortals.isAllowedPortalUrl(next)) {
+                                        val mime = request?.getHeader("Content-Type") ?: ""
+
+                                        // Detect PDF by URL extension, query, or MIME type
+                                        val isPdf = next.endsWith(".pdf", ignoreCase = true) ||
+                                                next.contains("type=pdf", ignoreCase = true) ||
+                                                mime.equals("application/pdf", ignoreCase = true)
+
+                                        if (isPdf && StatePortals.isAllowedPortalUrl(next)) {
                                             onOpenPdfInApp(next, pageTitle)
                                             return true
                                         }
+
+                                        // Allow safe HTTPS downloads (PDF, images, ZIPs, receipts)
+                                        val isSafeDownload = listOf(
+                                            "application/pdf",
+                                            "image/jpeg",
+                                            "image/png",
+                                            "image/webp",
+                                            "application/zip",
+                                            "application/x-zip-compressed"
+                                        ).any { mime.equals(it, ignoreCase = true) }
+
+                                        if (isSafeDownload && StatePortals.isAllowedPortalUrl(next)) {
+                                            // Use DownloadManager for safe downloads
+                                            val downloadManager = ctx.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                                            val downloadRequest = android.app.DownloadManager.Request(Uri.parse(next)).apply {
+                                                setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                                setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, Uri.parse(next).lastPathSegment.orEmpty())
+                                            }
+                                            downloadManager.enqueue(downloadRequest)
+                                            Toast.makeText(ctx, "Download started", Toast.LENGTH_SHORT).show()
+                                            return true
+                                        }
+
                                         if (StatePortals.isAllowedPortalUrl(next)) {
                                             blockedMsg = null
                                             return false
@@ -321,19 +453,58 @@ fun InAppPortalScreen(
                                         if (!loadedUrl.isNullOrBlank()) currentUrl = loadedUrl
                                         canGoBack = view?.canGoBack() == true
                                         canGoForward = view?.canGoForward() == true
+                                        isLoading = false
+                                        errorState = null
+                                    }
+
+                                    override fun onReceivedError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        error: android.webkit.WebResourceError
+                                    ) {
+                                        super.onReceivedError(view, request, error)
+                                        if (!isLoading) return
+                                        errorState = "${res.getString(R.string.portal_error_code, error.errorCode)}: ${error.description}"
+                                    }
+
+                                    override fun onReceivedHttpError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        errorResponse: android.webkit.WebResourceResponse
+                                    ) {
+                                        super.onReceivedHttpError(view, request, errorResponse)
+                                        if (!isLoading) return
+                                        val code = errorResponse.statusCode
+                                        if (code >= 400) {
+                                            errorState = "HTTP $code: ${errorResponse.reasonPhrase}"
+                                        }
                                     }
 
                                     override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
                                         // NEVER proceed on SSL errors — strict verification always!
                                         handler?.cancel()
-                                        blockedMsg = res.getString(R.string.portal_ssl_error)
+                                        errorState = res.getString(R.string.portal_ssl_error)
                                     }
                                 }
-                                setDownloadListener { dlUrl, _, _, mime, _ ->
-                                    if ((mime.equals("application/pdf", ignoreCase = true) || dlUrl.endsWith(".pdf", ignoreCase = true)) &&
-                                        StatePortals.isAllowedPortalUrl(dlUrl)
-                                    ) {
-                                        onOpenPdfInApp(dlUrl, pageTitle)
+                                setDownloadListener { dlUrl, userAgent, contentDisposition, mime, contentLength ->
+                                    val isPdf = mime.equals("application/pdf", ignoreCase = true) || dlUrl.endsWith(".pdf", ignoreCase = true)
+                                    val isSafeDownload = listOf(
+                                        "application/pdf",
+                                        "image/jpeg",
+                                        "image/png",
+                                        "image/webp",
+                                        "application/zip",
+                                        "application/x-zip-compressed"
+                                    ).any { mime.equals(it, ignoreCase = true) }
+
+                                    if ((isPdf || isSafeDownload) && StatePortals.isAllowedPortalUrl(dlUrl)) {
+                                        val downloadManager = ctx.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                                        val downloadRequest = android.app.DownloadManager.Request(Uri.parse(dlUrl)).apply {
+                                            setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                            setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, Uri.parse(dlUrl).lastPathSegment.orEmpty())
+                                        }
+                                        downloadManager.enqueue(downloadRequest)
+                                        Toast.makeText(ctx, res.getString(R.string.portal_download_started), Toast.LENGTH_SHORT).show()
                                     } else {
                                         Toast.makeText(ctx, res.getString(R.string.portal_download_blocked), Toast.LENGTH_SHORT).show()
                                     }
@@ -341,6 +512,7 @@ fun InAppPortalScreen(
                                 webViewRef = this
                                 loadUrl(url)
                             }
+                            webView
                         }
                     )
                 }
