@@ -112,10 +112,14 @@ data class MainUiState(
     val upTehsil: UpTehsil? = null,
     val upTehsilsLoading: Boolean = false,
     val upTehsilsError: String? = null,
+    val upTehsilsAttempt: Int = 0,
+    val upTehsilsMaxAttempts: Int = 4,
     val upVillages: List<UpVillage> = emptyList(),
     val upVillage: UpVillage? = null,
     val upVillagesLoading: Boolean = false,
     val upVillagesError: String? = null,
+    val upVillagesAttempt: Int = 0,
+    val upVillagesMaxAttempts: Int = 4,
     val upSearchMode: UpSearchMode = UpSearchMode.GATA,
     val upRows: List<UpRecordRow> = emptyList(),
     val upOwnerMatches: List<UpOwner> = emptyList(),
@@ -131,6 +135,7 @@ data class MainUiState(
     val nonUpLocLoading: Boolean = false,
     val nonUpMatchScope: LocalityMatchScope = LocalityMatchScope.NONE,
     val nonUpError: String? = null,
+    val nonUpLocGeneration: Int = 0,
 
     // Edu & Offline+Live NCERT
     val selectedBoard: EducationBoard = StatePortals.educationBoards.first(),

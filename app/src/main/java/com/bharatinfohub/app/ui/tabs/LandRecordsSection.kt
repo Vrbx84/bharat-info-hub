@@ -116,7 +116,7 @@ fun LandRecordsSection(
                 label = res.getString(R.string.label_tehsil),
                 enabled = !state.upTehsilsLoading && state.upTehsils.isNotEmpty(),
                 value = when {
-                    state.upTehsilsLoading -> res.getString(R.string.label_loading)
+                    state.upTehsilsLoading -> res.getString(R.string.land_tehsils_loading, state.upTehsilsAttempt, state.upTehsilsMaxAttempts)
                     state.upTehsil != null -> if (state.isHindi) state.upTehsil.hi else state.upTehsil.en
                     else -> res.getString(R.string.label_not_available)
                 },
@@ -128,14 +128,45 @@ fun LandRecordsSection(
                             onSelect = { idx -> viewModel.selectUpTehsil(state.upTehsils[idx]) }
                         )
                     )
-                }
+                },
+                endIcon = if (state.upTehsilsLoading) {
+                    @Composable { 
+                        androidx.compose.foundation.layout.Row(
+                            modifier = androidx.compose.ui.Modifier.padding(end = 8.dp)
+                        ) {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = androidx.compose.ui.Modifier.size(16.dp),
+                                contentAlignment = androidx.compose.ui.Alignment.Center
+                            ) {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    modifier = androidx.compose.ui.Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = p.accent
+                                )
+                            }
+                        }
+                    }
+                } else null,
+                trailingContent = if (state.upTehsilsError != null) {
+                    @Composable {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { viewModel.loadUpTehsils(forceRefresh = true) },
+                            modifier = androidx.compose.ui.Modifier.padding(start = 8.dp),
+                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                containerColor = androidx.compose.ui.graphics.Color.Transparent
+                            )
+                        ) {
+                            Text(res.getString(R.string.label_retry), fontSize = 11.sp)
+                        }
+                    }
+                } else null
             )
             PickerBox(
                 modifier = Modifier.weight(1f),
                 label = res.getString(R.string.label_village),
                 enabled = !state.upVillagesLoading && state.upVillages.isNotEmpty(),
                 value = when {
-                    state.upVillagesLoading -> res.getString(R.string.label_loading)
+                    state.upVillagesLoading -> res.getString(R.string.land_villages_loading, state.upVillagesAttempt, state.upVillagesMaxAttempts)
                     state.upVillage != null -> if (state.isHindi) state.upVillage.hi else state.upVillage.en
                     state.upTehsil == null -> res.getString(R.string.label_select_parent_first, res.getString(R.string.label_tehsil))
                     else -> res.getString(R.string.label_not_available)
@@ -148,7 +179,38 @@ fun LandRecordsSection(
                             onSelect = { idx -> viewModel.selectUpVillage(state.upVillages[idx]) }
                         )
                     )
-                }
+                },
+                endIcon = if (state.upVillagesLoading) {
+                    @Composable {
+                        androidx.compose.foundation.layout.Row(
+                            modifier = androidx.compose.ui.Modifier.padding(end = 8.dp)
+                        ) {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = androidx.compose.ui.Modifier.size(16.dp),
+                                contentAlignment = androidx.compose.ui.Alignment.Center
+                            ) {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    modifier = androidx.compose.ui.Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = p.accent
+                                )
+                            }
+                        }
+                    }
+                } else null,
+                trailingContent = if (state.upVillagesError != null) {
+                    @Composable {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { viewModel.loadUpVillages(forceRefresh = true) },
+                            modifier = androidx.compose.ui.Modifier.padding(start = 8.dp),
+                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                containerColor = androidx.compose.ui.graphics.Color.Transparent
+                            )
+                        ) {
+                            Text(res.getString(R.string.label_retry), fontSize = 11.sp)
+                        }
+                    }
+                } else null
             )
         }
         state.upTehsilsError?.let { err ->
@@ -198,7 +260,7 @@ fun LandRecordsSection(
                 label = res.getString(R.string.label_tehsil_block),
                 enabled = !state.nonUpLocLoading && state.nonUpBlocks.isNotEmpty(),
                 value = when {
-                    state.nonUpLocLoading -> res.getString(R.string.label_loading)
+                    state.nonUpLocLoading -> res.getString(R.string.land_pincode_extracting, (state.pincodeDbProgress * 100).toInt())
                     state.nonUpBlock != null -> state.nonUpBlock
                     else -> res.getString(R.string.label_not_available)
                 },
@@ -210,7 +272,38 @@ fun LandRecordsSection(
                             onSelect = { idx -> viewModel.selectNonUpBlock(state.nonUpBlocks[idx]) }
                         )
                     )
-                }
+                },
+                endIcon = if (state.nonUpLocLoading) {
+                    @Composable {
+                        androidx.compose.foundation.layout.Row(
+                            modifier = androidx.compose.ui.Modifier.padding(end = 8.dp)
+                        ) {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = androidx.compose.ui.Modifier.size(16.dp),
+                                contentAlignment = androidx.compose.ui.Alignment.Center
+                            ) {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    modifier = androidx.compose.ui.Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = p.accent
+                                )
+                            }
+                        }
+                    }
+                } else null,
+                trailingContent = if (state.nonUpError != null) {
+                    @Composable {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { viewModel.loadNonUpLocalities(forceRefresh = true) },
+                            modifier = androidx.compose.ui.Modifier.padding(start = 8.dp),
+                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                containerColor = androidx.compose.ui.graphics.Color.Transparent
+                            )
+                        ) {
+                            Text(res.getString(R.string.label_retry), fontSize = 11.sp)
+                        }
+                    }
+                } else null
             )
             PickerBox(
                 modifier = Modifier.weight(1f),
@@ -233,7 +326,10 @@ fun LandRecordsSection(
             )
         }
         state.nonUpError?.let { err ->
-            ErrorBanner(message = err, onRetry = { viewModel.loadNonUpLocalities(forceRefresh = true) })
+            ErrorBanner(
+                message = err,
+                onRetry = { viewModel.loadNonUpLocalities(forceRefresh = true) }
+            )
         }
         if (!state.nonUpLocLoading && state.nonUpError == null) {
             when (state.nonUpMatchScope) {

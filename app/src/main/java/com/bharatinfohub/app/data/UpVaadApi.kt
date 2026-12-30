@@ -99,7 +99,36 @@ object UpVaadApi {
         private suspend fun request(url: String, fields: Map<String, String>?): String =
             withContext(Dispatchers.IO) {
                 var lastError: Exception? = null
-                repeat(6) { attempt ->
+                // Use shorter timeout for vaad.up.gov.in (fast fail on dead host)
+                val fastClient = OkHttpClient.Builder()
+                    .cache(null)
+                    .cookieJar(object : CookieJar {
+                        override fun saveFromResponse(url: HttpUrl, newCookies: List<Cookie>) {
+                            val now = System.currentTimeMillis()
+                            for (c in newCookies) {
+                                val k = "${c.domain}|${c.path}|${c.name}"
+                                if (c.expiresAt < now) cookies.remove(k) else cookies[k] = c
+                            }
+                        }
+
+                        override fun loadForRequest(url: HttpUrl): List<Cookie> {
+                            val now = System.currentTimeMillis()
+                            val out = ArrayList<Cookie>()
+                            val it = cookies.entries.iterator()
+                            while (it.hasNext()) {
+                                val c = it.next().value
+                                if (c.expiresAt < now) it.remove()
+                                else if (c.matches(url)) out.add(c)
+                            }
+                            return out
+                        }
+                    })
+                    .connectTimeout(6, TimeUnit.SECONDS)
+                    .readTimeout(8, TimeUnit.SECONDS)
+                    .writeTimeout(10, TimeUnit.SECONDS)
+                    .build()
+
+                repeat(2) { attempt ->
                     try {
                         val builder = Request.Builder()
                             .url(url)
@@ -112,8 +141,12 @@ object UpVaadApi {
                             for ((k, v) in fields) body.add(k, v)
                             builder.post(body.build())
                         }
-                        client.newCall(builder.build()).execute().use { resp ->
+                        fastClient.newCall(builder.build()).execute().use { resp ->
                             val text = resp.body?.string().orEmpty()
+                            // Detect connection refused or login redirect to rccms.up.gov.in
+                            if (resp.code == 404 || resp.code == 503 || text.contains("rccms.up.gov.in", ignoreCase = true) || text.contains("dashboard/login", ignoreCase = true)) {
+                                throw IllegalStateException("UP RCCMS server (vaad.up.gov.in) is currently offline or migrated to rccms.up.gov.in/dashboard/login")
+                            }
                             if (text.contains("</html>", ignoreCase = true) &&
                                 !text.contains("Something Bad Happened")
                             ) {
@@ -121,12 +154,14 @@ object UpVaadApi {
                                 return@withContext text
                             }
                         }
+                    } catch (e: IllegalStateException) {
+                        throw e
                     } catch (e: Exception) {
                         lastError = e
                     }
-                    if (attempt < 5) delay(500)
+                    if (attempt < 1) delay(500)
                 }
-                throw lastError ?: IllegalStateException("UP Vaad/RCCMS portal unreachable")
+                throw lastError ?: IllegalStateException("UP RCCMS server (vaad.up.gov.in) is currently offline or migrated to rccms.up.gov.in/dashboard/login")
             }
 
         private fun formFields(overrides: Map<String, String>): Map<String, String> {

@@ -943,6 +943,18 @@ object UpBhulekhNativeApi {
     private val searchCache = TtlCache<List<UpRecordRow>>(2 * HOUR, maxEntries = 64)
     private val rorCache = TtlCache<UpRorSummary>(2 * HOUR, maxEntries = 64)
 
+    // Dedicated shorter-timeout client for fast picker loads (tehsils/villages)
+    private var fastClient: OkHttpClient? = null
+    private fun getFastClient(): OkHttpClient = fastClient ?: synchronized(this) {
+        fastClient ?: OkHttpClient.Builder()
+            .cache(Cache(File(appContext?.cacheDir ?: File("/tmp"), "bharat_fast_cache"), 2L * 1024L * 1024L))
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .writeTimeout(10, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build().also { fastClient = it }
+    }
+
     fun init(context: Context) {
         val app = context.applicationContext
         appContext = app
@@ -1101,13 +1113,15 @@ object UpBhulekhNativeApi {
     private suspend fun callEncrypted(
         path: String,
         fields: Map<String, String>,
-        maxAttempts: Int = 10
+        maxAttempts: Int = 10,
+        onAttempt: ((Int, Int) -> Unit)? = null
     ): String =
         deduped(requestKey(path, fields)) {
             withContext(Dispatchers.IO) {
                 var lastError: Exception? = null
                 var relogins = 0
                 repeat(maxAttempts) { attempt ->
+                    onAttempt?.invoke(attempt + 1, maxAttempts)
                     try {
                         ensureLogin()
                         val token = jwt
@@ -1295,7 +1309,12 @@ object UpBhulekhNativeApi {
             }
         }
         val raw = try {
-            callEncrypted("/tehsils", mapOf("districtCode" to districtCode))
+            callEncrypted(
+                path = "/tehsils",
+                fields = mapOf("districtCode" to districtCode),
+                maxAttempts = 4,
+                onAttempt = { attempt, total -> }
+            )
         } catch (e: Exception) {
             DiskJsonCache.getInstance()?.get(diskKey, 90 * DAY, allowStale = true)?.let { hit ->
                 val list = runCatching { parseTehsils(hit.payload) }.getOrDefault(emptyList())
@@ -1331,7 +1350,12 @@ object UpBhulekhNativeApi {
             }
         }
         val raw = try {
-            callEncrypted("/villagesRtk", mapOf("districtCode" to districtCode, "tehsilCode" to tehsilCode))
+            callEncrypted(
+                path = "/villagesRtk",
+                fields = mapOf("districtCode" to districtCode, "tehsilCode" to tehsilCode),
+                maxAttempts = 4,
+                onAttempt = { attempt, total -> }
+            )
         } catch (e: Exception) {
             DiskJsonCache.getInstance()?.get(diskKey, 90 * DAY, allowStale = true)?.let { hit ->
                 val list = runCatching { parseVillages(hit.payload) }.getOrDefault(emptyList())

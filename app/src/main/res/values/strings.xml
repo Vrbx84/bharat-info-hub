@@ -184,6 +184,92 @@
     <string name="mandi_modal_badge">₹%1$d/q</string>
     <string name="error_weather_unavailable">Weather data unavailable.</string>
 
+    <!-- Education Search (Bug 2) -->
+    <string name="hint_edu_search">Search NCERT book, Board/Exam, or Roll Number</string>
+    <string name="edu_search_ncert_books">NCERT Books</string>
+    <string name="edu_search_boards">Boards / Exams</string>
+    <string name="edu_search_roll">Roll Number</string>
+    <string name="edu_valid_roll_format">Valid %1$s Roll No. format (%2$s)</string>
+    <string name="edu_invalid_roll_format">Invalid Roll No. — %1$s requires %2$s</string>
+    <string name="edu_no_matching_book">No matching NCERT book found for "%1$s"</string>
+    <string name="edu_no_matching_board">No matching board/exam found for "%1$s"</string>
+    <string name="edu_no_roll_or_board">No matching book, board, or valid Roll Number</string>
+    <string name="edu_enter_book_board_roll">Enter book name, board name, or Roll Number</string>
+    <string name="edu_check_result_portal">Check Result on Official Portal</string>
+    <string name="edu_roll_copied">Roll Number copied — open official portal to view result</string>
+    <string name="edu_ncert_class">Class %1$d</string>
+    <string name="edu_ncert_subject">%1$s</string>
+    <string name="edu_book_chapter">Chapter %1$d</string>
+    <string name="edu_book_prelims">Prelims PDF</string>
+
+    <!-- Land Records Bug 1 -->
+    <string name="land_tehsils_loading">Connecting to UP Bhulekh… (%1$d/%2$d)</string>
+    <string name="land_villages_loading">Loading villages… (%1$d/%2$d)</string>
+    <string name="land_cached_badge">Cached</string>
+    <string name="land_district_fallback">%1$s (fallback)</string>
+    <string name="land_pincode_extracting">Extracting offline DB… %1$d%%</string>
+    <string name="land_pincode_extract_failed">DB extraction failed: %1$s</string>
+    <string name="land_retry_tehsils">Retry Tehsils</string>
+    <string name="land_retry_villages">Retry Villages</string>
+    <string name="land_retry_blocks">Retry Blocks</string>
+    <string name="label_cancel">Cancel</string>
+    <string name="label_retry">Retry</string>
+
+    <!-- Court Cases Bug 3 -->
+    <string name="vaad_mode_case_title">Search by Case No.</string>
+    <string name="vaad_mode_gata_title">Search by Gata</string>
+    <string name="vaad_mode_party_title">Search by Party</string>
+    <string name="vaad_server_offline">UP RCCMS server (vaad.up.gov.in) is currently offline or migrated.
+Official portal: rccms.up.gov.in</string>
+    <string name="vaad_open_rccms">Open Official RCCMS Portal</string>
+    <string name="vaad_switch_ecourts">Switch to eCourts CNR</string>
+    <string name="vaad_loading_districts">Loading districts…</string>
+    <string name="vaad_loading_mandals">Loading mandals/divisions…</string>
+    <string name="vaad_loading_years">Loading years…</string>
+    <string name="label_pargana">Pargana</string>
+    <string name="picker_pargana">Select Pargana</string>
+    <string name="label_vaad_division">Division</string>
+    <string name="picker_division">Select Division</string>
+    <string name="label_court">Court</string>
+    <string name="picker_court">Select Court</string>
+    <string name="vaad_year_label">Year</string>
+    <string name="picker_year">Select Year</string>
+    <string name="vaad_party_level_label">Party Level</string>
+    <string name="picker_party_level">Select Party Level</string>
+    <string name="vaad_case_hint">Case No. (e.g. T201902570400123)</string>
+    <string name="vaad_gata_hint">Gata No.</string>
+    <string name="vaad_party_hint">Party name (Hindi)</string>
+    <string name="vaad_results_count">%1$d Cases Found</string>
+
+    <!-- Govt Schemes Bug 4 -->
+    <string name="govt_native_toolkit_title">%1$s — Native Toolkit</string>
+    <string name="govt_eligibility_checker">Eligibility Checker</string>
+    <string name="govt_likely_eligible">Likely Eligible ✓</string>
+    <string name="govt_check_condition">Check condition</string>
+    <string name="govt_doc_checklist">Document Checklist</string>
+    <string name="govt_docs_ready">%1$d / %2$d documents ready</string>
+    <string name="govt_ref_tracker">My References &amp; IDs</string>
+    <string name="govt_add_ref">Add Reference / Application ID</string>
+    <string name="govt_ref_label">Label</string>
+    <string name="govt_ref_value">Reference / Application / UAN / Ration / EPIC</string>
+    <string name="govt_ref_saved">Reference saved locally</string>
+    <string name="govt_sms_epfo_missed">Missed Call: 9966044425</string>
+    <string name="govt_sms_epfo_sms_eng">SMS EPFOHO UAN ENG → 7738299899</string>
+    <string name="govt_sms_epfo_sms_hin">SMS EPFOHO UAN HIN → 7738299899</string>
+    <string name="govt_call_helpline">Dial: %1$s</string>
+    <string name="govt_open_portal_explicit">Check Live Status (Official Portal)</string>
+    <string name="govt_portal_note">Official OTP/CAPTCHA required for live personal status</string>
+    <string name="govt_status_unknown">Status requires OTP on official portal</string>
+    <string name="govt_offline_toolkit_badge">Offline Toolkit</string>
+    <string name="govt_saved_refs_title">Saved References</string>
+    <string name="govt_no_saved_refs">No saved references yet</string>
+    <string name="govt_delete_ref">Delete</string>
+    <string name="govt_copy_ref">Copy</string>
+
+    <!-- PIN / IFSC additional -->
+    <string name="clip_label_app_no">Application No</string>
+    <string name="clip_label_location_query">Location/Query</string>
+
     <!-- Court Cases (eCourts + UP RCCMS/Vaad) -->
     <string name="chip_ecourts">eCourts CNR</string>
     <string name="chip_up_vaad">UP RCCMS / Vaad</string>
