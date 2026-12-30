@@ -268,7 +268,6 @@
 
     <!-- PIN / IFSC additional -->
     <string name="clip_label_app_no">आवेदन संख्या</string>
-    <string name="clip_label_location_query">स्थान/खोज</string>
 
     <!-- Court Cases (eCourts + UP RCCMS/Vaad) -->
     <string name="chip_ecourts">eCourts CNR</string>
