@@ -17,6 +17,12 @@ Poore Bharat ki zameen, kisan aur nagrik sewayein — **PIN Code, Bank IFSC, Mau
 
 An unofficial, bilingual (English / Hindi) Pan-India citizen utility Android app built with Kotlin, Jetpack Compose, ViewModel/StateFlow, and DataStore. Package: `com.bharatinfohub.app`.
 
+## Screenshots
+
+| Land Records | Govt Schemes | Court Cases | School / Result |
+| --- | --- | --- | --- |
+| ![Land Records](assets/screenshot-land-records.jpg) | ![Govt Schemes](assets/screenshot-govt-schemes.jpg) | ![Court Cases](assets/screenshot-court-cases.jpg) | ![School / Result](assets/screenshot-school-result.jpg) |
+
 ---
 
 ## Download & Install
