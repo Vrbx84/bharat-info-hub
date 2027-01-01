@@ -12,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.bharatinfohub.app.BharatInfoHubApp
 import com.bharatinfohub.app.R
+import com.bharatinfohub.app.data.AndamanDweepBhoomiApi
+import com.bharatinfohub.app.data.AndamanOption
 import com.bharatinfohub.app.data.EciVoterNativeApi
 import com.bharatinfohub.app.data.EciVoterState
 import com.bharatinfohub.app.data.EcourtsNativeApi
@@ -1892,4 +1894,46 @@ class MainViewModel(
             }
         }
     }
+
+    // ---- Andaman & Nicobar native land records (Dweep Bhoomi) ----
+    // EK hi jagah rakho. UP wale flow ko mat chhuo.
+    fun loadAndamanDistricts() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(andamanLoading = true, andamanError = null) }
+            try {
+                val list = AndamanDweepBhoomiApi.fetchDistricts()
+                _uiState.update { it.copy(andamanDistricts = list, andamanLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(andamanLoading = false, andamanError = e.message)
+                }
+            }
+        }
+    }
+
+    fun selectAndamanDistrict(option: AndamanOption) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    andamanDistrict = option, andamanTehsil = null,
+                    andamanVillage = null, andamanSurvey = null,
+                    andamanLoading = true, andamanError = null
+                )
+            }
+            try {
+                val list = AndamanDweepBhoomiApi.fetchTehsils(option)
+                _uiState.update { it.copy(andamanTehsils = list, andamanLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(andamanLoading = false, andamanError = e.message)
+                }
+            }
+        }
+    }
+    // selectAndamanTehsil / Village / viewAndamanRor isi pattern par aage badhao.
+
 }

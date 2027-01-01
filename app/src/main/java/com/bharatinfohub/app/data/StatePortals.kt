@@ -39,7 +39,7 @@ data class GovtScheme(
  */
 object StatePortals {
     val byState: Map<String, StatePortalInfo> = mapOf(
-        "Andaman and Nicobar Islands (UT)" to StatePortalInfo("Andaman and Nicobar Islands (UT)", "DB Land Records (A&N)", "https://db.and.nic.in/", edistrictUrl = "https://edistrict.andaman.gov.in/"),
+        "Andaman and Nicobar Islands (UT)" to StatePortalInfo("Andaman and Nicobar Islands (UT, hasNativeLandApi = true)", "DB Land Records (A&N)", "https://db.and.nic.in/", edistrictUrl = "https://edistrict.andaman.gov.in/"),
         "Andhra Pradesh" to StatePortalInfo("Andhra Pradesh", "MeeBhoomi (Adangal / 1-B)", "https://meebhoomi.ap.gov.in/", mapUrl = "https://meebhoomi.ap.gov.in/", edistrictUrl = "https://gramawardsachivalayam.ap.gov.in/", boardName = "BSEAP", boardUrl = "https://www.bse.ap.gov.in/"),
         "Arunachal Pradesh" to StatePortalInfo("Arunachal Pradesh", "LISA Arunachal Land Records", "https://lisa.arunachal.gov.in/", edistrictUrl = "https://eservice.arunachal.gov.in/"),
         "Assam" to StatePortalInfo("Assam", "Dharitree (Jamabandi)", "https://revenueassam.nic.in/", edistrictUrl = "https://edistrict.assam.gov.in/", boardName = "ASSEB (SEBA / AHSEC)", boardUrl = "https://ahsec.assam.gov.in/"),

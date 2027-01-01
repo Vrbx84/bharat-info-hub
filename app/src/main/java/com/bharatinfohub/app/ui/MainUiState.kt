@@ -1,5 +1,8 @@
 package com.bharatinfohub.app.ui
 
+import com.bharatinfohub.app.data.AndamanOption
+import com.bharatinfohub.app.data.AndamanRorResult
+
 import android.graphics.Bitmap
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
@@ -128,6 +131,20 @@ data class MainUiState(
     val upSelectedOwner: UpOwner? = null,
     val upRor: UpRorSummary? = null,
     val rorLoading: Boolean = false,
+
+    // Andaman & Nicobar Native Land Records (Dweep Bhoomi Form-F)
+    val andamanDistricts: List<AndamanOption> = emptyList(),
+    val andamanDistrict: AndamanOption? = null,
+    val andamanTehsils: List<AndamanOption> = emptyList(),
+    val andamanTehsil: AndamanOption? = null,
+    val andamanVillages: List<AndamanOption> = emptyList(),
+    val andamanVillage: AndamanOption? = null,
+    val andamanSurveys: List<AndamanOption> = emptyList(),
+    val andamanSurvey: AndamanOption? = null,
+    val andamanLoading: Boolean = false,
+    val andamanError: String? = null,
+    val andamanRor: AndamanRorResult? = null,
+
 
     // Non-UP Block/Village pickers (Offline Pincode DB first)
     val nonUpLocalities: List<PostOfficeItem> = emptyList(),
