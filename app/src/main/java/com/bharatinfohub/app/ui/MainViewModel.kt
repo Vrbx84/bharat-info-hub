@@ -14,6 +14,9 @@ import com.bharatinfohub.app.BharatInfoHubApp
 import com.bharatinfohub.app.R
 import com.bharatinfohub.app.data.AndamanDweepBhoomiApi
 import com.bharatinfohub.app.data.AndamanOption
+import com.bharatinfohub.app.data.AssamApiException
+import com.bharatinfohub.app.data.AssamDharitreeApi
+import com.bharatinfohub.app.data.AssamOption
 import com.bharatinfohub.app.data.EciVoterNativeApi
 import com.bharatinfohub.app.data.EciVoterState
 import com.bharatinfohub.app.data.EcourtsNativeApi
@@ -1935,5 +1938,236 @@ class MainViewModel(
         }
     }
     // selectAndamanTehsil / Village / viewAndamanRor isi pattern par aage badhao.
+
+    // ---- Assam native land records (Dharitree / ILRMS Jamabandi) ----
+    fun loadAssamDistricts() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(assamLoading = true, assamError = null) }
+            try {
+                val list = AssamDharitreeApi.fetchDistricts()
+                _uiState.update { it.copy(assamDistricts = list, assamLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(assamLoading = false, assamError = e.message)
+                }
+            }
+        }
+    }
+
+    fun selectAssamDistrict(option: AssamOption) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    assamDistrict = option, assamSubdivision = null,
+                    assamCircle = null, assamMouza = null, assamLot = null,
+                    assamVillage = null, assamPattaType = null,
+                    assamSubdivisions = emptyList(), assamCircles = emptyList(),
+                    assamMouzas = emptyList(), assamLots = emptyList(),
+                    assamVillages = emptyList(), assamPattaTypes = emptyList(),
+                    assamLoading = true, assamError = null
+                )
+            }
+            try {
+                val list = AssamDharitreeApi.fetchSubdivisions(option.value)
+                _uiState.update { it.copy(assamSubdivisions = list, assamLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(assamLoading = false, assamError = e.message)
+                }
+            }
+        }
+    }
+
+    fun selectAssamSubdivision(option: AssamOption) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    assamSubdivision = option, assamCircle = null,
+                    assamMouza = null, assamLot = null, assamVillage = null,
+                    assamPattaType = null,
+                    assamCircles = emptyList(), assamMouzas = emptyList(),
+                    assamLots = emptyList(), assamVillages = emptyList(),
+                    assamPattaTypes = emptyList(),
+                    assamLoading = true, assamError = null
+                )
+            }
+            val distCode = _uiState.value.assamDistrict?.value ?: ""
+            try {
+                val list = AssamDharitreeApi.fetchCircles(distCode, option.value)
+                _uiState.update { it.copy(assamCircles = list, assamLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(assamLoading = false, assamError = e.message)
+                }
+            }
+        }
+    }
+
+    fun selectAssamCircle(option: AssamOption) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    assamCircle = option, assamMouza = null,
+                    assamLot = null, assamVillage = null,
+                    assamPattaType = null,
+                    assamMouzas = emptyList(), assamLots = emptyList(),
+                    assamVillages = emptyList(), assamPattaTypes = emptyList(),
+                    assamLoading = true, assamError = null
+                )
+            }
+            val distCode = _uiState.value.assamDistrict?.value ?: ""
+            val subdivCode = _uiState.value.assamSubdivision?.value ?: ""
+            try {
+                val list = AssamDharitreeApi.fetchMouzas(distCode, subdivCode, option.value)
+                _uiState.update { it.copy(assamMouzas = list, assamLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(assamLoading = false, assamError = e.message)
+                }
+            }
+        }
+    }
+
+    fun selectAssamMouza(option: AssamOption) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    assamMouza = option, assamLot = null,
+                    assamVillage = null, assamPattaType = null,
+                    assamLots = emptyList(), assamVillages = emptyList(),
+                    assamPattaTypes = emptyList(),
+                    assamLoading = true, assamError = null
+                )
+            }
+            val distCode = _uiState.value.assamDistrict?.value ?: ""
+            val subdivCode = _uiState.value.assamSubdivision?.value ?: ""
+            val cirCode = _uiState.value.assamCircle?.value ?: ""
+            try {
+                val list = AssamDharitreeApi.fetchLots(distCode, subdivCode, cirCode, option.value)
+                _uiState.update { it.copy(assamLots = list, assamLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(assamLoading = false, assamError = e.message)
+                }
+            }
+        }
+    }
+
+    fun selectAssamLot(option: AssamOption) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    assamLot = option, assamVillage = null,
+                    assamPattaType = null,
+                    assamVillages = emptyList(), assamPattaTypes = emptyList(),
+                    assamLoading = true, assamError = null
+                )
+            }
+            val distCode = _uiState.value.assamDistrict?.value ?: ""
+            val subdivCode = _uiState.value.assamSubdivision?.value ?: ""
+            val cirCode = _uiState.value.assamCircle?.value ?: ""
+            val mzaCode = _uiState.value.assamMouza?.value ?: ""
+            try {
+                val list = AssamDharitreeApi.fetchVillages(distCode, subdivCode, cirCode, mzaCode, option.value)
+                _uiState.update { it.copy(assamVillages = list, assamLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(assamLoading = false, assamError = e.message)
+                }
+            }
+        }
+    }
+
+    fun selectAssamVillage(option: AssamOption) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    assamVillage = option,
+                    assamPattaType = null, assamPattaTypes = emptyList(),
+                    assamLoading = true, assamError = null
+                )
+            }
+            val distCode = _uiState.value.assamDistrict?.value ?: ""
+            try {
+                val list = AssamDharitreeApi.fetchPattaTypes(distCode)
+                _uiState.update { it.copy(assamPattaTypes = list, assamLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(assamLoading = false, assamError = e.message)
+                }
+            }
+        }
+    }
+
+    fun selectAssamPattaType(option: AssamOption) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(assamPattaType = option, assamLoading = true, assamError = null)
+            }
+            try {
+                val bytes = AssamDharitreeApi.fetchCaptchaImageBytes()
+                _uiState.update {
+                    it.copy(assamCaptchaBytes = bytes, assamLoading = false)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(assamLoading = false, assamError = e.message)
+                }
+            }
+        }
+    }
+
+    fun updateAssamCaptchaInput(text: String) {
+        _uiState.update { it.copy(assamCaptchaInput = text) }
+    }
+
+    fun viewAssamJamabandi() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(assamLoading = true, assamError = null) }
+            try {
+                val distCode = _uiState.value.assamDistrict?.value ?: ""
+                val subdivCode = _uiState.value.assamSubdivision?.value ?: ""
+                val cirCode = _uiState.value.assamCircle?.value ?: ""
+                val mouzaCode = _uiState.value.assamMouza?.value ?: ""
+                val lotNo = _uiState.value.assamLot?.value ?: ""
+                val villCode = _uiState.value.assamVillage?.value ?: ""
+                val pattaType = _uiState.value.assamPattaType?.value ?: ""
+                val pattaNo = ""
+                val dagNo = ""
+                val captcha = _uiState.value.assamCaptchaInput
+
+                val result = AssamDharitreeApi.viewJamabandi(
+                    distCode, subdivCode, cirCode, mouzaCode,
+                    lotNo, villCode, pattaType, "patta",
+                    pattaNo, dagNo, captcha
+                )
+                _uiState.update {
+                    it.copy(assamLoading = false, assamJamabandi = result)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(assamLoading = false, assamError = e.message)
+                }
+            }
+        }
+    }
 
 }

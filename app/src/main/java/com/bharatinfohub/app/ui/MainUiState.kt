@@ -2,6 +2,8 @@ package com.bharatinfohub.app.ui
 
 import com.bharatinfohub.app.data.AndamanOption
 import com.bharatinfohub.app.data.AndamanRorResult
+import com.bharatinfohub.app.data.AssamOption
+import com.bharatinfohub.app.data.AssamJamabandiResult
 
 import android.graphics.Bitmap
 import androidx.annotation.StringRes
@@ -144,6 +146,27 @@ data class MainUiState(
     val andamanLoading: Boolean = false,
     val andamanError: String? = null,
     val andamanRor: AndamanRorResult? = null,
+
+    // Assam Native Land Records (Dharitree / ILRMS Jamabandi)
+    val assamDistricts: List<AssamOption> = emptyList(),
+    val assamDistrict: AssamOption? = null,
+    val assamSubdivisions: List<AssamOption> = emptyList(),
+    val assamSubdivision: AssamOption? = null,
+    val assamCircles: List<AssamOption> = emptyList(),
+    val assamCircle: AssamOption? = null,
+    val assamMouzas: List<AssamOption> = emptyList(),
+    val assamMouza: AssamOption? = null,
+    val assamLots: List<AssamOption> = emptyList(),
+    val assamLot: AssamOption? = null,
+    val assamVillages: List<AssamOption> = emptyList(),
+    val assamVillage: AssamOption? = null,
+    val assamPattaTypes: List<AssamOption> = emptyList(),
+    val assamPattaType: AssamOption? = null,
+    val assamCaptchaBytes: ByteArray? = null,
+    val assamCaptchaInput: String = "",
+    val assamLoading: Boolean = false,
+    val assamError: String? = null,
+    val assamJamabandi: AssamJamabandiResult? = null,
 
 
     // Non-UP Block/Village pickers (Offline Pincode DB first)
