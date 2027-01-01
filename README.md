@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.png" width="128" height="128" alt="Bharat Info Hub icon" />
+</p>
+
 # Bharat Info Hub (Unofficial Android App)
 
 [![Build & Release Android APK](https://github.com/Vrbx84/bharat-info-hub/actions/workflows/build.yml/badge.svg)](https://github.com/Vrbx84/bharat-info-hub/actions/workflows/build.yml)
