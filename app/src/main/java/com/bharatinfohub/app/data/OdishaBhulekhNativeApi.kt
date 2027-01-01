@@ -254,7 +254,7 @@ object OdishaBhulekhNativeApi {
                     fatherName = cells.getOrNull(3) ?: "",
                     area = cells.getOrNull(4) ?: "",
                     landType = cells.getOrNull(5) ?: "",
-                    rent = cells.getOrNull(6) ?: "",
+                    rent = cells.getOrNull(5) ?: "",
                     otherDetails = cells.drop(7).joinToString(" | ")
                 ))
             }
@@ -268,7 +268,6 @@ object OdishaBhulekhNativeApi {
         cachedDistricts?.let { return@withContext it }
         
         val vs = loadInitialViewState()
-        val html = vs.toString() // We need the HTML from initial load
         
         // Actually fetch the page again to get the district dropdown options
         val req = Request.Builder()

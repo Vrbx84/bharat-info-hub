@@ -189,6 +189,32 @@ class MainViewModel(
                 if (isUp) {
                     UpBhulekhNativeApi.warmUp()
                     loadUpTehsils()
+                    }
+                } else if (st.nameEn == "Odisha") {
+                    // Odisha native API support (placeholder for now)
+                    _uiState.update { it.copy(loading = true, error = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val clip = listOfNotNull(
+                                q.takeIf { it.isNotEmpty() },
+                                s.selectedDistrict.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            openPortalInApp(
+                                url = StatePortals.byState["Odisha"]?.landUrl ?: "https://bhulekh.ori.nic.in/",
+                                title = "Bhulekh Odisha (RoR)",
+                                copyLabel = app.getString(R.string.clip_label_location_query),
+                                copyValue = clip.takeIf { it.isNotBlank() }
+                            )
+                            _uiState.update { it.copy(loading = false) }
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                )
+                            }
+                        }
+                    }
                 } else {
                     loadNonUpLocalities()
                 }
@@ -710,6 +736,7 @@ class MainViewModel(
                             voterCaptchaError = app.getString(R.string.error_captcha_decode)
                         )
                     }
+                    }
                 } else if (st.nameEn == "Odisha") {
                     // Odisha native API support (placeholder for now)
                     _uiState.update { it.copy(loading = true, error = null) }
@@ -806,6 +833,32 @@ class MainViewModel(
                     }
                     // ECI captchas are single-use; refresh automatically after errors.
                     refreshVoterCaptcha()
+                    }
+                } else if (st.nameEn == "Odisha") {
+                    // Odisha native API support (placeholder for now)
+                    _uiState.update { it.copy(loading = true, error = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val clip = listOfNotNull(
+                                q.takeIf { it.isNotEmpty() },
+                                s.selectedDistrict.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            openPortalInApp(
+                                url = StatePortals.byState["Odisha"]?.landUrl ?: "https://bhulekh.ori.nic.in/",
+                                title = "Bhulekh Odisha (RoR)",
+                                copyLabel = app.getString(R.string.clip_label_location_query),
+                                copyValue = clip.takeIf { it.isNotBlank() }
+                            )
+                            _uiState.update { it.copy(loading = false) }
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                )
+                            }
+                        }
+                    }
                 } else {
                     prefsStore.addRecentSearch(EciVoterNativeApi.normalizeEpic(epic))
                     _uiState.update {
@@ -1323,6 +1376,32 @@ class MainViewModel(
                 if (st != null && GeoRepository.isUttarPradesh(st.nameEn)) {
                     if (s.query.isNotBlank() && s.upVillage != null) executeSearch(forceRefresh = true)
                     else loadUpTehsils(forceRefresh = true)
+                    }
+                } else if (st.nameEn == "Odisha") {
+                    // Odisha native API support (placeholder for now)
+                    _uiState.update { it.copy(loading = true, error = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val clip = listOfNotNull(
+                                q.takeIf { it.isNotEmpty() },
+                                s.selectedDistrict.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            openPortalInApp(
+                                url = StatePortals.byState["Odisha"]?.landUrl ?: "https://bhulekh.ori.nic.in/",
+                                title = "Bhulekh Odisha (RoR)",
+                                copyLabel = app.getString(R.string.clip_label_location_query),
+                                copyValue = clip.takeIf { it.isNotBlank() }
+                            )
+                            _uiState.update { it.copy(loading = false) }
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                )
+                            }
+                        }
+                    }
                 } else {
                     loadNonUpLocalities(forceRefresh = true)
                 }
@@ -1439,6 +1518,7 @@ class MainViewModel(
                                 )
                             }
                         }
+                    }
                     }
                 } else if (st.nameEn == "Odisha") {
                     // Odisha native API support (placeholder for now)
@@ -1599,7 +1679,33 @@ class MainViewModel(
                                         )
                                     }
                                 }
-                            } else {
+                                }
+                } else if (st.nameEn == "Odisha") {
+                    // Odisha native API support (placeholder for now)
+                    _uiState.update { it.copy(loading = true, error = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val clip = listOfNotNull(
+                                q.takeIf { it.isNotEmpty() },
+                                s.selectedDistrict.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            openPortalInApp(
+                                url = StatePortals.byState["Odisha"]?.landUrl ?: "https://bhulekh.ori.nic.in/",
+                                title = "Bhulekh Odisha (RoR)",
+                                copyLabel = app.getString(R.string.clip_label_location_query),
+                                copyValue = clip.takeIf { it.isNotBlank() }
+                            )
+                            _uiState.update { it.copy(loading = false) }
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                )
+                            }
+                        }
+                    }
+                } else {
                                 val res = UpBhulekhNativeApi.searchDetailed(
                                     districtCode = dist.code,
                                     villageCode = v.code,
@@ -1630,6 +1736,7 @@ class MainViewModel(
                                 )
                             }
                         }
+                    }
                     }
                 } else if (st.nameEn == "Odisha") {
                     // Odisha native API support (placeholder for now)
@@ -1690,7 +1797,33 @@ class MainViewModel(
                                         error = UiError.Text(app.getString(R.string.edu_no_matching_book, q))
                                     )
                                 }
-                            } else {
+                                }
+                } else if (st.nameEn == "Odisha") {
+                    // Odisha native API support (placeholder for now)
+                    _uiState.update { it.copy(loading = true, error = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val clip = listOfNotNull(
+                                q.takeIf { it.isNotEmpty() },
+                                s.selectedDistrict.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            openPortalInApp(
+                                url = StatePortals.byState["Odisha"]?.landUrl ?: "https://bhulekh.ori.nic.in/",
+                                title = "Bhulekh Odisha (RoR)",
+                                copyLabel = app.getString(R.string.clip_label_location_query),
+                                copyValue = clip.takeIf { it.isNotBlank() }
+                            )
+                            _uiState.update { it.copy(loading = false) }
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                )
+                            }
+                        }
+                    }
+                } else {
                                 _uiState.update {
                                     it.copy(
                                         loading = false,
@@ -1699,7 +1832,33 @@ class MainViewModel(
                                     )
                                 }
                             }
-                        } else {
+                            }
+                } else if (st.nameEn == "Odisha") {
+                    // Odisha native API support (placeholder for now)
+                    _uiState.update { it.copy(loading = true, error = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val clip = listOfNotNull(
+                                q.takeIf { it.isNotEmpty() },
+                                s.selectedDistrict.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            openPortalInApp(
+                                url = StatePortals.byState["Odisha"]?.landUrl ?: "https://bhulekh.ori.nic.in/",
+                                title = "Bhulekh Odisha (RoR)",
+                                copyLabel = app.getString(R.string.clip_label_location_query),
+                                copyValue = clip.takeIf { it.isNotBlank() }
+                            )
+                            _uiState.update { it.copy(loading = false) }
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                )
+                            }
+                        }
+                    }
+                } else {
                             // Board/Exam search or Roll Number validation
                             val guides = s.offlineGuides?.schemesById.orEmpty()
                             val boardRes = EducationSearch.searchBoards(q, StatePortals.educationBoards, guides, s.isHindi)
@@ -1723,7 +1882,33 @@ class MainViewModel(
                                         loading = false,
                                         error = if (validation.isValid) {
                                             UiError.Text(app.getString(R.string.edu_valid_roll_format, validation.boardId ?: detectedBoard, validation.message))
-                                        } else {
+                                            }
+                } else if (st.nameEn == "Odisha") {
+                    // Odisha native API support (placeholder for now)
+                    _uiState.update { it.copy(loading = true, error = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val clip = listOfNotNull(
+                                q.takeIf { it.isNotEmpty() },
+                                s.selectedDistrict.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            openPortalInApp(
+                                url = StatePortals.byState["Odisha"]?.landUrl ?: "https://bhulekh.ori.nic.in/",
+                                title = "Bhulekh Odisha (RoR)",
+                                copyLabel = app.getString(R.string.clip_label_location_query),
+                                copyValue = clip.takeIf { it.isNotBlank() }
+                            )
+                            _uiState.update { it.copy(loading = false) }
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                )
+                            }
+                        }
+                    }
+                } else {
                                             UiError.Text(validation.message)
                                         }
                                     )
@@ -1738,7 +1923,33 @@ class MainViewModel(
                                         error = UiError.Text(app.getString(R.string.edu_enter_book_board_roll))
                                     )
                                 }
-                            } else {
+                                }
+                } else if (st.nameEn == "Odisha") {
+                    // Odisha native API support (placeholder for now)
+                    _uiState.update { it.copy(loading = true, error = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val clip = listOfNotNull(
+                                q.takeIf { it.isNotEmpty() },
+                                s.selectedDistrict.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            openPortalInApp(
+                                url = StatePortals.byState["Odisha"]?.landUrl ?: "https://bhulekh.ori.nic.in/",
+                                title = "Bhulekh Odisha (RoR)",
+                                copyLabel = app.getString(R.string.clip_label_location_query),
+                                copyValue = clip.takeIf { it.isNotBlank() }
+                            )
+                            _uiState.update { it.copy(loading = false) }
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                )
+                            }
+                        }
+                    }
+                } else {
                                 _uiState.update {
                                     it.copy(
                                         loading = false,
@@ -1813,7 +2024,33 @@ class MainViewModel(
                                     error = UiError.Text(outcome.errorMessage)
                                 )
                             }
-                        } else {
+                            }
+                } else if (st.nameEn == "Odisha") {
+                    // Odisha native API support (placeholder for now)
+                    _uiState.update { it.copy(loading = true, error = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val clip = listOfNotNull(
+                                q.takeIf { it.isNotEmpty() },
+                                s.selectedDistrict.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            openPortalInApp(
+                                url = StatePortals.byState["Odisha"]?.landUrl ?: "https://bhulekh.ori.nic.in/",
+                                title = "Bhulekh Odisha (RoR)",
+                                copyLabel = app.getString(R.string.clip_label_location_query),
+                                copyValue = clip.takeIf { it.isNotBlank() }
+                            )
+                            _uiState.update { it.copy(loading = false) }
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                )
+                            }
+                        }
+                    }
+                } else {
                             prefsStore.addRecentSearch(EcourtsNativeApi.normalizeCnr(q))
                             _uiState.update {
                                 it.copy(
@@ -1881,7 +2118,33 @@ class MainViewModel(
                         viewModelScope.launch { prefsStore.addRecentSearch(q) }
                         if (match.id == "voter") {
                             ensureVoterReady()
-                        } else {
+                            }
+                } else if (st.nameEn == "Odisha") {
+                    // Odisha native API support (placeholder for now)
+                    _uiState.update { it.copy(loading = true, error = null) }
+                    searchJob = viewModelScope.launch {
+                        try {
+                            val clip = listOfNotNull(
+                                q.takeIf { it.isNotEmpty() },
+                                s.selectedDistrict.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            openPortalInApp(
+                                url = StatePortals.byState["Odisha"]?.landUrl ?: "https://bhulekh.ori.nic.in/",
+                                title = "Bhulekh Odisha (RoR)",
+                                copyLabel = app.getString(R.string.clip_label_location_query),
+                                copyValue = clip.takeIf { it.isNotBlank() }
+                            )
+                            _uiState.update { it.copy(loading = false) }
+                        } catch (e: Exception) {
+                            _uiState.update {
+                                it.copy(
+                                    loading = false,
+                                    error = e.message?.let { m -> UiError.Text(m) }
+                                )
+                            }
+                        }
+                    }
+                } else {
                             openPortalInApp(
                                 url = match.url,
                                 title = if (s.isHindi) match.titleHi else match.titleEn,
