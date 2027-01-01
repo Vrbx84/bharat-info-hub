@@ -6,7 +6,12 @@
         "Nicobar",
         "North and Middle Andaman",
         "South Andaman"
-      ]
+      ],
+      "searchAliases": {
+        "North and Middle Andaman": [
+          "North And Middle Andaman"
+        ]
+      }
     },
     {
       "state": "Andhra Pradesh",
@@ -25,8 +30,8 @@
         "Krishna",
         "Kurnool",
         "Markapuram",
-        "Nandyal",
         "NTR",
+        "Nandyal",
         "Palnadu",
         "Parvathipuram Manyam",
         "Polavaram",
@@ -41,23 +46,63 @@
         "YSR Kadapa"
       ],
       "searchAliases": {
+        "Alluri Sitharama Raju": [
+          "Alluri Sitarama Raju"
+        ],
+        "Anakapalli": [
+          "Anakapalle"
+        ],
         "Ananthapuramu": [
           "Anantapur",
           "Anantapuram"
         ],
-        "Sri Potti Sriramulu Nellore": [
-          "Nellore"
+        "Annamayya": [
+          "Annamayya"
         ],
-        "YSR Kadapa": [
-          "Kadapa",
-          "Cuddapah"
+        "Bapatla": [
+          "Bapatla"
         ],
         "Dr. B. R. Ambedkar Konaseema": [
           "Konaseema",
           "Amalapuram"
         ],
+        "Eluru": [
+          "Eluru"
+        ],
+        "Kakinada": [
+          "Kakinada"
+        ],
+        "Markapuram": [
+          "Markapur"
+        ],
         "NTR": [
           "Vijayawada"
+        ],
+        "Nandyal": [
+          "Nandyal"
+        ],
+        "Palnadu": [
+          "Palnadu"
+        ],
+        "Parvathipuram Manyam": [
+          "Parvathipuram Manyam"
+        ],
+        "Polavaram": [
+          "Polavaram"
+        ],
+        "Sri Potti Sriramulu Nellore": [
+          "Nellore"
+        ],
+        "Sri Sathya Sai": [
+          "Sri Sathya Sai",
+          "Puttaparthi"
+        ],
+        "Tirupati": [
+          "Tirupati"
+        ],
+        "YSR Kadapa": [
+          "Kadapa",
+          "Cuddapah"
         ]
       }
     },
@@ -105,6 +150,36 @@
         ],
         "Pakke-Kessang": [
           "Pakke Kessang"
+        ],
+        "Anjaw": [
+          "Anjaw"
+        ],
+        "Bichom": [
+          "Bichom"
+        ],
+        "Kamle": [
+          "Kamle"
+        ],
+        "Keyi Panyor": [
+          "Keyi Panyor"
+        ],
+        "Kra Daadi": [
+          "Kra Daadi"
+        ],
+        "Lepa Rada": [
+          "Lepa Rada"
+        ],
+        "Longding": [
+          "Longding"
+        ],
+        "Lower Siang": [
+          "Lower Siang"
+        ],
+        "Namsai": [
+          "Namsai"
+        ],
+        "Siang": [
+          "Siang"
         ]
       }
     },
@@ -148,19 +223,57 @@
         "West Karbi Anglong"
       ],
       "searchAliases": {
-        "Sribhumi": [
-          "Karimganj"
-        ],
-        "Dima Hasao": [
-          "North Cachar Hills"
-        ],
-        "Kamrup Metropolitan": [
-          "Guwahati"
-        ],
         "Bajali": [
           "Barpeta",
           "Pathsala",
           "Bamakhata"
+        ],
+        "Baksa": [
+          "Baksa"
+        ],
+        "Biswanath": [
+          "Biswanath"
+        ],
+        "Charaideo": [
+          "Charaideo",
+          "Sonari"
+        ],
+        "Chirang": [
+          "Chirang"
+        ],
+        "Dima Hasao": [
+          "North Cachar Hills"
+        ],
+        "Hojai": [
+          "Hojai"
+        ],
+        "Kamrup Metropolitan": [
+          "Guwahati"
+        ],
+        "Majuli": [
+          "Majuli"
+        ],
+        "Morigaon": [
+          "Marigaon"
+        ],
+        "Sivasagar": [
+          "Sibsagar"
+        ],
+        "South Salmara-Mankachar": [
+          "South Salmara Mankachar"
+        ],
+        "Sribhumi": [
+          "Karimganj"
+        ],
+        "Tamulpur": [
+          "Tamulpur"
+        ],
+        "Udalguri": [
+          "Udalguri"
+        ],
+        "West Karbi Anglong": [
+          "West Karbi Anglong",
+          "Hamren"
         ]
       }
     },
@@ -216,7 +329,8 @@
           "Pashchim Champaran"
         ],
         "Kaimur": [
-          "Bhabua"
+          "Bhabua",
+          "Kaimur (Bhabua)"
         ],
         "Munger": [
           "Monghyr"
@@ -226,6 +340,9 @@
         ],
         "Saran": [
           "Chapra"
+        ],
+        "Aurangabad": [
+          "Aurangabad(BH)"
         ]
       }
     },
@@ -233,7 +350,8 @@
       "state": "Chandigarh (UT)",
       "districts": [
         "Chandigarh"
-      ]
+      ],
+      "searchAliases": {}
     },
     {
       "state": "Chhattisgarh",
@@ -311,6 +429,54 @@
         "Mohla-Manpur-Ambagarh Chowki": [
           "MMAC",
           "Mohla Manpur"
+        ],
+        "Bilaspur": [
+          "Bilaspur(CGH)"
+        ],
+        "Raigarh": [
+          "Raigarh"
+        ],
+        "Janjgir-Champa": [
+          "Janjgir-champa"
+        ],
+        "Jashpur": [
+          "Jashpur"
+        ],
+        "Dhamtari": [
+          "Dhamtari"
+        ],
+        "Kondagaon": [
+          "Kondagaon"
+        ],
+        "Korba": [
+          "Korba"
+        ],
+        "Mahasamund": [
+          "Mahasamund"
+        ],
+        "Mungeli": [
+          "Mungeli"
+        ],
+        "Narayanpur": [
+          "Narayanpur"
+        ],
+        "Rajnandgaon": [
+          "Rajnandgaon"
+        ],
+        "Sakti": [
+          "Sakti"
+        ],
+        "Sarangarh-Bilaigarh": [
+          "Sarangarh Bilaigarh"
+        ],
+        "Sukma": [
+          "Sukma"
+        ],
+        "Surajpur": [
+          "Surajpur"
+        ],
+        "Surguja": [
+          "Surguja"
         ]
       }
     },
@@ -326,6 +492,12 @@
           "Silvassa",
           "DNH",
           "Dadra & Nagar Haveli"
+        ],
+        "Daman": [
+          "Daman & Diu"
+        ],
+        "Diu": [
+          "Daman & Diu"
         ]
       }
     },
@@ -353,6 +525,15 @@
         "Old Delhi": [
           "Chandni Chowk",
           "Sadar Bazar"
+        ],
+        "Central North Delhi": [
+          "Central North Delhi"
+        ],
+        "Outer North Delhi": [
+          "Outer North Delhi"
+        ],
+        "South East Delhi": [
+          "South East Delhi"
         ]
       }
     },
@@ -361,7 +542,8 @@
       "districts": [
         "North Goa",
         "South Goa"
-      ]
+      ],
+      "searchAliases": {}
     },
     {
       "state": "Gujarat",
@@ -435,6 +617,27 @@
         "Mehsana": [
           "Mahesana",
           "Visnagar"
+        ],
+        "Devbhoomi Dwarka": [
+          "Devbhumi Dwarka"
+        ],
+        "Gir Somnath": [
+          "Gir Somnath"
+        ],
+        "Chhota Udepur": [
+          "Chhota Udepur"
+        ],
+        "Aravalli": [
+          "Aravalli"
+        ],
+        "Mahisagar": [
+          "Mahisagar"
+        ],
+        "Morbi": [
+          "Morbi"
+        ],
+        "Botad": [
+          "Botad"
         ]
       }
     },
@@ -471,6 +674,12 @@
         ],
         "Nuh": [
           "Mewat"
+        ],
+        "Charkhi Dadri": [
+          "Charkhi Dadri"
+        ],
+        "Hansi": [
+          "Hansi"
         ]
       }
     },
@@ -581,6 +790,21 @@
         ],
         "Seraikela Kharsawan": [
           "Seraikela-Kharsawan"
+        ],
+        "Khunti": [
+          "Khunti"
+        ],
+        "Latehar": [
+          "Latehar"
+        ],
+        "Ramgarh": [
+          "Ramgarh"
+        ],
+        "Godda": [
+          "Godda"
+        ],
+        "Pakur": [
+          "Pakur"
         ]
       }
     },
@@ -674,6 +898,39 @@
         ],
         "Chamarajanagar": [
           "Chamrajnagar"
+        ],
+        "Hassan": [
+          "Hassan"
+        ],
+        "Haveri": [
+          "Haveri"
+        ],
+        "Gadag": [
+          "Gadag"
+        ],
+        "Kolar": [
+          "Kolar"
+        ],
+        "Koppal": [
+          "Koppal"
+        ],
+        "Mandya": [
+          "Mandya"
+        ],
+        "Raichur": [
+          "Raichur"
+        ],
+        "Ramanagara": [
+          "Ramanagara"
+        ],
+        "Dakshina Kannada": [
+          "Dakshina Kannada"
+        ],
+        "Dharwad": [
+          "Dharwad"
+        ],
+        "Yadgir": [
+          "Yadgir"
         ]
       }
     },
@@ -720,6 +977,24 @@
         ],
         "Kasaragod": [
           "Kasargod"
+        ],
+        "Idukki": [
+          "Idukki"
+        ],
+        "Kannur": [
+          "Kannur"
+        ],
+        "Kottayam": [
+          "Kottayam"
+        ],
+        "Malappuram": [
+          "Malappuram"
+        ],
+        "Pathanamthitta": [
+          "Pathanamthitta"
+        ],
+        "Wayanad": [
+          "Wayanad"
         ]
       }
     },
@@ -728,7 +1003,8 @@
       "districts": [
         "Kargil",
         "Leh"
-      ]
+      ],
+      "searchAliases": {}
     },
     {
       "state": "Lakshadweep (UT)",
@@ -811,6 +1087,168 @@
         ],
         "Khargone": [
           "West Nimar"
+        ],
+        "Agar Malwa": [
+          "Agar Malwa"
+        ],
+        "Maihar": [
+          "Maihar"
+        ],
+        "Mauganj": [
+          "Mauganj"
+        ],
+        "Niwari": [
+          "Niwari"
+        ],
+        "Pandhurna": [
+          "Pandhurna",
+          "Chhindwara"
+        ],
+        "Panna": [
+          "Panna"
+        ],
+        "Raisen": [
+          "Raisen"
+        ],
+        "Rajgarh": [
+          "Rajgarh"
+        ],
+        "Neemuch": [
+          "Neemuch"
+        ],
+        "Sehore": [
+          "Sehore"
+        ],
+        "Seoni": [
+          "Seoni"
+        ],
+        "Shahdol": [
+          "Shahdol"
+        ],
+        "Shajapur": [
+          "Shajapur"
+        ],
+        "Sheopur": [
+          "Sheopur"
+        ],
+        "Shivpuri": [
+          "Shivpuri"
+        ],
+        "Sidhi": [
+          "Sidhi"
+        ],
+        "Singrauli": [
+          "Singrauli"
+        ],
+        "Tikamgarh": [
+          "Tikamgarh"
+        ],
+        "Ujjain": [
+          "Ujjain"
+        ],
+        "Umaria": [
+          "Umaria"
+        ],
+        "Vidisha": [
+          "Vidisha"
+        ],
+        "Anuppur": [
+          "Anuppur"
+        ],
+        "Ashoknagar": [
+          "Ashoknagar"
+        ],
+        "Balaghat": [
+          "Balaghat"
+        ],
+        "Barwani": [
+          "Barwani"
+        ],
+        "Betul": [
+          "Betul"
+        ],
+        "Bhind": [
+          "Bhind"
+        ],
+        "Bhopal": [
+          "Bhopal"
+        ],
+        "Burhanpur": [
+          "Burhanpur"
+        ],
+        "Chhatarpur": [
+          "Chhatarpur"
+        ],
+        "Chhindwara": [
+          "Chhindwara"
+        ],
+        "Damoh": [
+          "Damoh"
+        ],
+        "Datia": [
+          "Datia"
+        ],
+        "Dewas": [
+          "Dewas"
+        ],
+        "Dhar": [
+          "Dhar"
+        ],
+        "Dindori": [
+          "Dindori"
+        ],
+        "Guna": [
+          "Guna"
+        ],
+        "Gwalior": [
+          "Gwalior"
+        ],
+        "Harda": [
+          "Harda"
+        ],
+        "Indore": [
+          "Indore"
+        ],
+        "Jabalpur": [
+          "Jabalpur"
+        ],
+        "Jhabua": [
+          "Jhabua"
+        ],
+        "Katni": [
+          "Katni"
+        ],
+        "Khandwa": [
+          "East Nimar",
+          "Khandwa"
+        ],
+        "Khargone": [
+          "West Nimar",
+          "Khargone"
+        ],
+        "Mandla": [
+          "Mandla"
+        ],
+        "Mandsaur": [
+          "Mandsaur"
+        ],
+        "Morena": [
+          "Morena"
+        ],
+        "Narsinghpur": [
+          "Narsinghpur"
+        ],
+        "Ratlam": [
+          "Ratlam"
+        ],
+        "Rewa": [
+          "Rewa"
+        ],
+        "Sagar": [
+          "Sagar"
+        ],
+        "Satna": [
+          "Satna"
         ]
       }
     },
@@ -866,6 +1304,103 @@
         ],
         "Raigad": [
           "Raigarh"
+        ],
+        "Akola": [
+          "Akola"
+        ],
+        "Amravati": [
+          "Amravati"
+        ],
+        "Beed": [
+          "Beed"
+        ],
+        "Bhandara": [
+          "Bhandara"
+        ],
+        "Buldhana": [
+          "Buldhana"
+        ],
+        "Chandrapur": [
+          "Chandrapur"
+        ],
+        "Dhule": [
+          "Dhule"
+        ],
+        "Gadchiroli": [
+          "Gadchiroli"
+        ],
+        "Gondia": [
+          "Gondia"
+        ],
+        "Hingoli": [
+          "Hingoli"
+        ],
+        "Jalgaon": [
+          "Jalgaon"
+        ],
+        "Jalna": [
+          "Jalna"
+        ],
+        "Kolhapur": [
+          "Kolhapur"
+        ],
+        "Latur": [
+          "Latur"
+        ],
+        "Mumbai City": [
+          "Mumbai City",
+          "Mumbai"
+        ],
+        "Mumbai Suburban": [
+          "Mumbai Suburban"
+        ],
+        "Nagpur": [
+          "Nagpur"
+        ],
+        "Nanded": [
+          "Nanded"
+        ],
+        "Nandurbar": [
+          "Nandurbar"
+        ],
+        "Nashik": [
+          "Nashik"
+        ],
+        "Palghar": [
+          "Palghar"
+        ],
+        "Parbhani": [
+          "Parbhani"
+        ],
+        "Pune": [
+          "Pune"
+        ],
+        "Ratnagiri": [
+          "Ratnagiri"
+        ],
+        "Sangli": [
+          "Sangli"
+        ],
+        "Satara": [
+          "Satara"
+        ],
+        "Sindhudurg": [
+          "Sindhudurg"
+        ],
+        "Solapur": [
+          "Solapur"
+        ],
+        "Thane": [
+          "Thane"
+        ],
+        "Wardha": [
+          "Wardha"
+        ],
+        "Washim": [
+          "Washim"
+        ],
+        "Yavatmal": [
+          "Yavatmal"
         ]
       }
     },
@@ -888,7 +1423,8 @@
         "Tengnoupal",
         "Thoubal",
         "Ukhrul"
-      ]
+      ],
+      "searchAliases": {}
     },
     {
       "state": "Meghalaya",
@@ -912,6 +1448,39 @@
         ],
         "Eastern West Khasi Hills": [
           "Mairang"
+        ],
+        "East Garo Hills": [
+          "East Garo Hills"
+        ],
+        "East Jaintia Hills": [
+          "East Jaintia Hills"
+        ],
+        "North Garo Hills": [
+          "North Garo Hills"
+        ],
+        "Ri Bhoi": [
+          "Ri Bhoi"
+        ],
+        "South Garo Hills": [
+          "South Garo Hills"
+        ],
+        "South West Garo Hills": [
+          "South West Garo Hills"
+        ],
+        "South West Khasi Hills": [
+          "South West Khasi Hills"
+        ],
+        "West Garo Hills": [
+          "West Garo Hills",
+          "Tura"
+        ],
+        "West Jaintia Hills": [
+          "West Jaintia Hills",
+          "Jowai"
+        ],
+        "West Khasi Hills": [
+          "West Khasi Hills",
+          "Nongstoin"
         ]
       }
     },
@@ -933,6 +1502,36 @@
       "searchAliases": {
         "Siaha": [
           "Saiha"
+        ],
+        "Aizawl": [
+          "Aizawl"
+        ],
+        "Champhai": [
+          "Champhai"
+        ],
+        "Hnahthial": [
+          "Hnahthial"
+        ],
+        "Khawzawl": [
+          "Khawzawl"
+        ],
+        "Kolasib": [
+          "Kolasib"
+        ],
+        "Lawngtlai": [
+          "Lawngtlai"
+        ],
+        "Lunglei": [
+          "Lunglei"
+        ],
+        "Mamit": [
+          "Mamit"
+        ],
+        "Saitual": [
+          "Saitual"
+        ],
+        "Serchhip": [
+          "Serchhip"
         ]
       }
     },
@@ -966,6 +1565,48 @@
         ],
         "Tseminyü": [
           "Tseminyu"
+        ],
+        "Dimapur": [
+          "Dimapur"
+        ],
+        "Kiphire": [
+          "Kiphire"
+        ],
+        "Kohima": [
+          "Kohima"
+        ],
+        "Longleng": [
+          "Longleng"
+        ],
+        "Meluri": [
+          "Meluri"
+        ],
+        "Mokokchung": [
+          "Mokokchung"
+        ],
+        "Mon": [
+          "Mon"
+        ],
+        "Niuland": [
+          "Niuland"
+        ],
+        "Noklak": [
+          "Noklak"
+        ],
+        "Peren": [
+          "Peren"
+        ],
+        "Phek": [
+          "Phek"
+        ],
+        "Shamator": [
+          "Shamator"
+        ],
+        "Tuensang": [
+          "Tuensang"
+        ],
+        "Wokha": [
+          "Wokha"
         ]
       }
     },
@@ -1019,6 +1660,81 @@
         "Khordha": [
           "Bhubaneswar",
           "Khurda"
+        ],
+        "Angul": [
+          "Angul"
+        ],
+        "Balangir": [
+          "Balangir"
+        ],
+        "Bargarh": [
+          "Bargarh"
+        ],
+        "Bhadrak": [
+          "Bhadrak"
+        ],
+        "Boudh": [
+          "Boudh"
+        ],
+        "Cuttack": [
+          "Cuttack"
+        ],
+        "Deogarh": [
+          "Deogarh"
+        ],
+        "Dhenkanal": [
+          "Dhenkanal"
+        ],
+        "Gajapati": [
+          "Gajapati"
+        ],
+        "Ganjam": [
+          "Ganjam"
+        ],
+        "Jajpur": [
+          "Jajpur"
+        ],
+        "Jharsuguda": [
+          "Jharsuguda"
+        ],
+        "Kalahandi": [
+          "Kalahandi"
+        ],
+        "Kandhamal": [
+          "Kandhamal"
+        ],
+        "Kendrapara": [
+          "Kendrapara"
+        ],
+        "Koraput": [
+          "Koraput"
+        ],
+        "Malkangiri": [
+          "Malkangiri"
+        ],
+        "Mayurbhanj": [
+          "Mayurbhanj"
+        ],
+        "Nabarangpur": [
+          "Nabarangpur"
+        ],
+        "Nayagarh": [
+          "Nayagarh"
+        ],
+        "Nuapada": [
+          "Nuapada"
+        ],
+        "Puri": [
+          "Puri"
+        ],
+        "Rayagada": [
+          "Rayagada"
+        ],
+        "Sambalpur": [
+          "Sambalpur"
+        ],
+        "Sundargarh": [
+          "Sundargarh"
         ]
       }
     },
@@ -1033,6 +1749,15 @@
       "searchAliases": {
         "Puducherry": [
           "Pondicherry"
+        ],
+        "Karaikal": [
+          "Karaikal"
+        ],
+        "Mahe": [
+          "Mahe"
+        ],
+        "Yanam": [
+          "Yanam"
         ]
       }
     },
@@ -1083,6 +1808,54 @@
         ],
         "Malerkotla": [
           "Sangrur"
+        ],
+        "Fazilka": [
+          "Fazilka"
+        ],
+        "Pathankot": [
+          "Pathankot"
+        ],
+        "Barnala": [
+          "Barnala"
+        ],
+        "Mansa": [
+          "Mansa"
+        ],
+        "Moga": [
+          "Moga"
+        ],
+        "Patiala": [
+          "Patiala"
+        ],
+        "Sangrur": [
+          "Sangrur"
+        ],
+        "Tarn Taran": [
+          "Tarn Taran"
+        ],
+        "Hoshiarpur": [
+          "Hoshiarpur"
+        ],
+        "Kapurthala": [
+          "Kapurthala"
+        ],
+        "Jalandhar": [
+          "Jalandhar"
+        ],
+        "Ludhiana": [
+          "Ludhiana"
+        ],
+        "Amritsar": [
+          "Amritsar"
+        ],
+        "Faridkot": [
+          "Faridkot"
+        ],
+        "Fatehgarh Sahib": [
+          "Fatehgarh Sahib"
+        ],
+        "Gurdaspur": [
+          "Gurdaspur"
         ]
       }
     },
@@ -1157,6 +1930,105 @@
         ],
         "Bhilwara": [
           "Shahpura"
+        ],
+        "Balotra": [
+          "Balotra"
+        ],
+        "Beawar": [
+          "Beawar"
+        ],
+        "Deeg": [
+          "Deeg"
+        ],
+        "Didwana-Kuchaman": [
+          "Didwana Kuchaman",
+          "Didwana",
+          "Kuchaman"
+        ],
+        "Khairthal-Tijara": [
+          "Khairthal Tijara",
+          "Khairthal",
+          "Tijara"
+        ],
+        "Kotputli-Behror": [
+          "Kotputli Behror",
+          "Kotputli",
+          "Behror"
+        ],
+        "Phalodi": [
+          "Phalodi"
+        ],
+        "Salumber": [
+          "Salumber"
+        ],
+        "Rajsamand": [
+          "Rajsamand"
+        ],
+        "Nagaur": [
+          "Nagaur"
+        ],
+        "Pali": [
+          "Pali"
+        ],
+        "Pratapgarh": [
+          "Pratapgarh"
+        ],
+        "Tonk": [
+          "Tonk"
+        ],
+        "Udaipur": [
+          "Udaipur"
+        ],
+        "Banswara": [
+          "Banswara"
+        ],
+        "Baran": [
+          "Baran"
+        ],
+        "Barmer": [
+          "Barmer"
+        ],
+        "Bharatpur": [
+          "Bharatpur"
+        ],
+        "Bikaner": [
+          "Bikaner"
+        ],
+        "Bundi": [
+          "Bundi"
+        ],
+        "Chittorgarh": [
+          "Chittorgarh"
+        ],
+        "Churu": [
+          "Churu"
+        ],
+        "Dausa": [
+          "Dausa"
+        ],
+        "Dholpur": [
+          "Dholpur"
+        ],
+        "Dungarpur": [
+          "Dungarpur"
+        ],
+        "Hanumangarh": [
+          "Hanumangarh"
+        ],
+        "Jaisalmer": [
+          "Jaisalmer"
+        ],
+        "Jhalawar": [
+          "Jhalawar"
+        ],
+        "Jhunjhunu": [
+          "Jhunjhunu"
+        ],
+        "Karauli": [
+          "Karauli"
+        ],
+        "Kota": [
+          "Kota"
         ]
       }
     },
@@ -1182,6 +2054,12 @@
         ],
         "Namchi": [
           "South Sikkim"
+        ],
+        "Pakyong": [
+          "Pakyong"
+        ],
+        "Soreng": [
+          "Soreng"
         ]
       }
     },
@@ -1242,6 +2120,109 @@
         ],
         "Viluppuram": [
           "Villupuram"
+        ],
+        "Ariyalur": [
+          "Ariyalur"
+        ],
+        "Chengalpattu": [
+          "Chengalpattu"
+        ],
+        "Chennai": [
+          "Chennai"
+        ],
+        "Coimbatore": [
+          "Coimbatore"
+        ],
+        "Cuddalore": [
+          "Cuddalore"
+        ],
+        "Dharmapuri": [
+          "Dharmapuri"
+        ],
+        "Dindigul": [
+          "Dindigul"
+        ],
+        "Erode": [
+          "Erode"
+        ],
+        "Kallakurichi": [
+          "Kallakurichi"
+        ],
+        "Kanchipuram": [
+          "Kanchipuram"
+        ],
+        "Kanyakumari": [
+          "Kanyakumari"
+        ],
+        "Karur": [
+          "Karur"
+        ],
+        "Krishnagiri": [
+          "Krishnagiri"
+        ],
+        "Madurai": [
+          "Madurai"
+        ],
+        "Mayiladuthurai": [
+          "Mayiladuthurai",
+          "Mayavaram"
+        ],
+        "Nagapattinam": [
+          "Nagapattinam"
+        ],
+        "Namakkal": [
+          "Namakkal"
+        ],
+        "Nilgiris": [
+          "Nilgiris"
+        ],
+        "Perambalur": [
+          "Perambalur"
+        ],
+        "Pudukkottai": [
+          "Pudukkottai"
+        ],
+        "Ramanathapuram": [
+          "Ramanathapuram"
+        ],
+        "Ranipet": [
+          "Ranipet"
+        ],
+        "Salem": [
+          "Salem"
+        ],
+        "Tenkasi": [
+          "Tenkasi"
+        ],
+        "Thanjavur": [
+          "Thanjavur"
+        ],
+        "Theni": [
+          "Theni"
+        ],
+        "Tirunelveli": [
+          "Tirunelveli"
+        ],
+        "Tirupathur": [
+          "Tirupathur"
+        ],
+        "Tiruppur": [
+          "Tiruppur"
+        ],
+        "Tiruvallur": [
+          "Tiruvallur"
+        ],
+        "Tiruvannamalai": [
+          "Tiruvannamalai"
+        ],
+        "Tiruvarur": [
+          "Tiruvarur"
+        ],
+        "Vellore": [
+          "Vellore"
+        ],
+        "Virudhunagar": [
+          "Virudhunagar"
         ]
       }
     },
@@ -1302,6 +2283,88 @@
         ],
         "Ranga Reddy": [
           "Rangareddy"
+        ],
+        "Adilabad": [
+          "Adilabad"
+        ],
+        "Bhadradri Kothagudem": [
+          "Bhadradri Kothagudem"
+        ],
+        "Hyderabad": [
+          "Hyderabad"
+        ],
+        "Jagtial": [
+          "Jagtial"
+        ],
+        "Jangaon": [
+          "Jangaon"
+        ],
+        "Jogulamba Gadwal": [
+          "Jogulamba Gadwal"
+        ],
+        "Kamareddy": [
+          "Kamareddy"
+        ],
+        "Karimnagar": [
+          "Karimnagar"
+        ],
+        "Khammam": [
+          "Khammam"
+        ],
+        "Mahabubabad": [
+          "Mahabubabad"
+        ],
+        "Mahabubnagar": [
+          "Mahabubnagar"
+        ],
+        "Mancherial": [
+          "Mancherial"
+        ],
+        "Medak": [
+          "Medak"
+        ],
+        "Mulugu": [
+          "Mulugu"
+        ],
+        "Nagarkurnool": [
+          "Nagarkurnool"
+        ],
+        "Nalgonda": [
+          "Nalgonda"
+        ],
+        "Narayanpet": [
+          "Narayanpet"
+        ],
+        "Nirmal": [
+          "Nirmal"
+        ],
+        "Nizamabad": [
+          "Nizamabad"
+        ],
+        "Peddapalli": [
+          "Peddapalli"
+        ],
+        "Rajanna Sircilla": [
+          "Rajanna Sircilla"
+        ],
+        "Sangareddy": [
+          "Sangareddy"
+        ],
+        "Siddipet": [
+          "Siddipet"
+        ],
+        "Suryapet": [
+          "Suryapet"
+        ],
+        "Vikarabad": [
+          "Vikarabad"
+        ],
+        "Wanaparthy": [
+          "Wanaparthy"
+        ],
+        "Yadadri Bhuvanagiri": [
+          "Yadadri Bhuvanagiri",
+          "Bhuvanagiri"
         ]
       }
     },
@@ -1320,6 +2383,27 @@
       "searchAliases": {
         "West Tripura": [
           "Agartala"
+        ],
+        "Dhalai": [
+          "Dhalai"
+        ],
+        "Gomati": [
+          "Gomati"
+        ],
+        "Khowai": [
+          "Khowai"
+        ],
+        "North Tripura": [
+          "North Tripura"
+        ],
+        "Sepahijala": [
+          "Sepahijala"
+        ],
+        "South Tripura": [
+          "South Tripura"
+        ],
+        "Unakoti": [
+          "Unakoti"
         ]
       }
     },
@@ -1450,6 +2534,186 @@
         ],
         "Raebareli": [
           "Rae Bareli"
+        ],
+        "Baghpat": [
+          "Baghpat"
+        ],
+        "Hathras": [
+          "Hathras"
+        ],
+        "Jalaun": [
+          "Jalaun"
+        ],
+        "Jaunpur": [
+          "Jaunpur"
+        ],
+        "Jhansi": [
+          "Jhansi"
+        ],
+        "Kannauj": [
+          "Kannauj"
+        ],
+        "Kanpur Dehat": [
+          "Kanpur Dehat"
+        ],
+        "Kanpur Nagar": [
+          "Kanpur Nagar"
+        ],
+        "Kaushambi": [
+          "Kaushambi"
+        ],
+        "Lalitpur": [
+          "Lalitpur"
+        ],
+        "Lucknow": [
+          "Lucknow"
+        ],
+        "Maharajganj": [
+          "Maharajganj"
+        ],
+        "Mahoba": [
+          "Mahoba"
+        ],
+        "Mainpuri": [
+          "Mainpuri"
+        ],
+        "Mathura": [
+          "Mathura"
+        ],
+        "Mau": [
+          "Mau"
+        ],
+        "Meerut": [
+          "Meerut"
+        ],
+        "Mirzapur": [
+          "Mirzapur"
+        ],
+        "Moradabad": [
+          "Moradabad"
+        ],
+        "Muzaffarnagar": [
+          "Muzaffarnagar"
+        ],
+        "Pilibhit": [
+          "Pilibhit"
+        ],
+        "Pratapgarh": [
+          "Pratapgarh"
+        ],
+        "Rampur": [
+          "Rampur"
+        ],
+        "Saharanpur": [
+          "Saharanpur"
+        ],
+        "Sant Kabir Nagar": [
+          "Sant Kabir Nagar"
+        ],
+        "Shahjahanpur": [
+          "Shahjahanpur"
+        ],
+        "Shravasti": [
+          "Shravasti"
+        ],
+        "Sitapur": [
+          "Sitapur"
+        ],
+        "Sonbhadra": [
+          "Sonbhadra"
+        ],
+        "Sultanpur": [
+          "Sultanpur"
+        ],
+        "Unnao": [
+          "Unnao"
+        ],
+        "Varanasi": [
+          "Varanasi"
+        ],
+        "Agra": [
+          "Agra"
+        ],
+        "Aligarh": [
+          "Aligarh"
+        ],
+        "Ambedkar Nagar": [
+          "Ambedkar Nagar"
+        ],
+        "Auraiya": [
+          "Auraiya"
+        ],
+        "Azamgarh": [
+          "Azamgarh"
+        ],
+        "Bahraich": [
+          "Bahraich"
+        ],
+        "Ballia": [
+          "Ballia"
+        ],
+        "Balrampur": [
+          "Balrampur"
+        ],
+        "Banda": [
+          "Banda"
+        ],
+        "Barabanki": [
+          "Barabanki"
+        ],
+        "Bareilly": [
+          "Bareilly"
+        ],
+        "Basti": [
+          "Basti"
+        ],
+        "Bijnor": [
+          "Bijnor"
+        ],
+        "Bulandshahr": [
+          "Bulandshahr"
+        ],
+        "Chandauli": [
+          "Chandauli"
+        ],
+        "Chitrakoot": [
+          "Chitrakoot"
+        ],
+        "Deoria": [
+          "Deoria"
+        ],
+        "Etah": [
+          "Etah"
+        ],
+        "Etawah": [
+          "Etawah"
+        ],
+        "Farrukhabad": [
+          "Farrukhabad"
+        ],
+        "Fatehpur": [
+          "Fatehpur"
+        ],
+        "Firozabad": [
+          "Firozabad"
+        ],
+        "Ghaziabad": [
+          "Ghaziabad"
+        ],
+        "Ghazipur": [
+          "Ghazipur"
+        ],
+        "Gonda": [
+          "Gonda"
+        ],
+        "Gorakhpur": [
+          "Gorakhpur"
+        ],
+        "Hamirpur": [
+          "Hamirpur"
+        ],
+        "Hardoi": [
+          "Hardoi"
         ]
       }
     },
@@ -1469,7 +2733,51 @@
         "Tehri Garhwal",
         "Udham Singh Nagar",
         "Uttarkashi"
-      ]
+      ],
+      "searchAliases": {
+        "Udham Singh Nagar": [
+          "Udham Singh Nagar",
+          "U.S. Nagar"
+        ],
+        "Pauri Garhwal": [
+          "Pauri Garhwal",
+          "Pauri"
+        ],
+        "Tehri Garhwal": [
+          "Tehri Garhwal",
+          "Tehri"
+        ],
+        "Almora": [
+          "Almora"
+        ],
+        "Bageshwar": [
+          "Bageshwar"
+        ],
+        "Chamoli": [
+          "Chamoli"
+        ],
+        "Champawat": [
+          "Champawat"
+        ],
+        "Dehradun": [
+          "Dehradun"
+        ],
+        "Haridwar": [
+          "Haridwar"
+        ],
+        "Nainital": [
+          "Nainital"
+        ],
+        "Pithoragarh": [
+          "Pithoragarh"
+        ],
+        "Rudraprayag": [
+          "Rudraprayag"
+        ],
+        "Uttarkashi": [
+          "Uttarkashi"
+        ]
+      }
     },
     {
       "state": "West Bengal",
@@ -1516,10 +2824,11 @@
           "North Dinajpur"
         ],
         "Paschim Medinipur": [
-          "West Medinipur"
+          "West Midnapore",
+          "Medinipur"
         ],
         "Purba Medinipur": [
-          "East Medinipur"
+          "East Midnapore"
         ],
         "Darjeeling": [
           "Darjiling"
@@ -1528,7 +2837,50 @@
           "Puruliya"
         ],
         "Alipurduar": [
+          "Alipurduar",
           "Jalpaiguri"
+        ],
+        "Jhargram": [
+          "Jhargram"
+        ],
+        "Kalimpong": [
+          "Kalimpong"
+        ],
+        "Bankura": [
+          "Bankura"
+        ],
+        "Birbhum": [
+          "Birbhum"
+        ],
+        "Cooch Behar": [
+          "Cooch Behar"
+        ],
+        "Hooghly": [
+          "Hooghly"
+        ],
+        "Howrah": [
+          "Howrah"
+        ],
+        "Jalpaiguri": [
+          "Jalpaiguri"
+        ],
+        "Kolkata": [
+          "Kolkata"
+        ],
+        "Malda": [
+          "Malda"
+        ],
+        "Murshidabad": [
+          "Murshidabad"
+        ],
+        "Nadia": [
+          "Nadia"
+        ],
+        "North 24 Parganas": [
+          "North 24 Parganas"
+        ],
+        "South 24 Parganas": [
+          "South 24 Parganas"
         ]
       }
     }
