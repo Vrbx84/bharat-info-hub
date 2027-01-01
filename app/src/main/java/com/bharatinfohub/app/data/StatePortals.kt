@@ -64,7 +64,7 @@ object StatePortals {
         "Meghalaya" to StatePortalInfo("Meghalaya", "Meghalaya Revenue & DM", "https://megrevenuedm.gov.in/", edistrictUrl = "https://megedistrict.gov.in/"),
         "Mizoram" to StatePortalInfo("Mizoram", "Mizoram Land Revenue", "https://landrevenue.mizoram.gov.in/", edistrictUrl = "https://edistrict.mizoram.gov.in/"),
         "Nagaland" to StatePortalInfo("Nagaland", "Nagaland Land Records (DLRS)", "https://dlrs.nagaland.gov.in/", edistrictUrl = "https://edistrict.nagaland.gov.in/"),
-        "Odisha" to StatePortalInfo("Odisha", "Bhulekh Odisha (RoR — Native API)", "https://bhulekh.ori.nic.in/", mapUrl = "https://bhunakshaodisha.nic.in/", edistrictUrl = "https://edistrict.odisha.gov.in/", boardName = "BSE / CHSE Odisha", boardUrl = "https://bseodisha.ac.in/", hasNativeLandApi = true),
+        "Odisha" to StatePortalInfo("Odisha", "Bhulekh Odisha (RoR)", "https://bhulekh.ori.nic.in/", mapUrl = "https://bhunakshaodisha.nic.in/", edistrictUrl = "https://edistrict.odisha.gov.in/", boardName = "BSE / CHSE Odisha", boardUrl = "https://bseodisha.ac.in/"),
         "Puducherry (UT)" to StatePortalInfo("Puducherry (UT)", "Nilamagal (Land Records)", "https://nilamagal.py.gov.in/", edistrictUrl = "https://edistrict.py.gov.in/"),
         "Punjab" to StatePortalInfo("Punjab", "PLRS (Jamabandi Punjab)", "https://jamabandi.punjab.gov.in/", edistrictUrl = "https://connect.punjab.gov.in/", boardName = "PSEB", boardUrl = "https://www.pseb.ac.in/"),
         "Rajasthan" to StatePortalInfo("Rajasthan", "Apna Khata (Jamabandi)", "https://apnakhata.rajasthan.gov.in/", mapUrl = "https://bhunaksha.rajasthan.gov.in/", edistrictUrl = "https://emitra.rajasthan.gov.in/", boardName = "RBSE", boardUrl = "https://rajeduboard.rajasthan.gov.in/"),
