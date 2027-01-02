@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -33,12 +34,16 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bharatinfohub.app.R
+import com.bharatinfohub.app.data.AndamanRorResult
+import com.bharatinfohub.app.data.AssamJamabandiResult
 import com.bharatinfohub.app.data.FavoriteEntry
 import com.bharatinfohub.app.data.GeoRepository
 import com.bharatinfohub.app.data.IfscDetails
 import com.bharatinfohub.app.data.MandiRow
+import com.bharatinfohub.app.data.OdishaRorResult
 import com.bharatinfohub.app.data.OfflineBankInfo
 import com.bharatinfohub.app.data.PostOfficeItem
+import com.bharatinfohub.app.data.PunjabJamabandiResult
 import com.bharatinfohub.app.data.SchemeSearch
 import com.bharatinfohub.app.data.StatePortals
 import com.bharatinfohub.app.data.UpOwner
@@ -469,6 +474,61 @@ fun LazyListScope.scopedResults(
                         )
                     }
                 }
+            } else if (state.selectedState?.let { GeoRepository.isAndaman(it.nameEn) } == true) {
+                state.andamanRor?.let { ror ->
+                    item(key = "andaman_ror_${ror.surveyOrHolding}_${ror.village}") {
+                        AndamanRorCard(
+                            ror = ror,
+                            onConvertArea = { area -> viewModel.openConverter(area) },
+                            onOpenPortal = { viewModel.openPortalInApp(ror.sourceUrl, "Dweep Bhoomi Form-F") }
+                        )
+                    }
+                }
+            } else if (state.selectedState?.let { GeoRepository.isAssam(it.nameEn) } == true) {
+                state.assamJamabandi?.let { res ->
+                    item(key = "assam_jamabandi_${res.pattaOrDag}_${res.village}") {
+                        GenericNativeLandCard(
+                            title = res.pattaOrDag,
+                            headerTitleRes = R.string.native_assam_ror_title,
+                            locationLine = listOf(res.village, res.mouza, res.circle, res.subdivision, res.district)
+                                .filter { it.isNotBlank() }.joinToString(" • "),
+                            rawText = res.rawText,
+                            portalUrl = res.sourceUrl,
+                            portalTitle = "Dharitree Assam",
+                            onOpenPortal = { viewModel.openPortalInApp(res.sourceUrl, "Dharitree Assam") }
+                        )
+                    }
+                }
+            } else if (state.selectedState?.let { GeoRepository.isOdisha(it.nameEn) } == true) {
+                state.odishaRor?.let { ror ->
+                    item(key = "odisha_ror_${ror.selectedRecord}_${ror.village}") {
+                        GenericNativeLandCard(
+                            title = "${ror.searchMode.name}: ${ror.selectedRecord}",
+                            headerTitleRes = R.string.native_odisha_ror_title,
+                            locationLine = listOf(ror.village, ror.riCircle, ror.tehsil, ror.district)
+                                .filter { it.isNotBlank() }.joinToString(" • "),
+                            rawText = ror.rawText,
+                            portalUrl = ror.sourceUrl,
+                            portalTitle = "Bhulekh Odisha",
+                            onOpenPortal = { viewModel.openPortalInApp(ror.sourceUrl, "Bhulekh Odisha") }
+                        )
+                    }
+                }
+            } else if (state.selectedState?.let { GeoRepository.isPunjab(it.nameEn) } == true) {
+                state.punjabJamabandi?.let { res ->
+                    item(key = "punjab_jamabandi_${res.khasra}_${res.village}") {
+                        GenericNativeLandCard(
+                            title = "${res.khasra} (${res.year})",
+                            headerTitleRes = R.string.native_punjab_ror_title,
+                            locationLine = listOf(res.village, res.tehsil, res.district)
+                                .filter { it.isNotBlank() }.joinToString(" • "),
+                            rawText = res.rawText,
+                            portalUrl = res.sourceUrl,
+                            portalTitle = "PLRS Jamabandi Punjab",
+                            onOpenPortal = { viewModel.openPortalInApp(res.sourceUrl, "PLRS Jamabandi Punjab") }
+                        )
+                    }
+                }
             }
         }
     }
@@ -790,6 +850,158 @@ private fun UpRorCard(
             if (ror.remarks.isNotEmpty()) {
                 Text(res.getString(R.string.ror_remarks), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = p.textPrimary)
                 ror.remarks.forEach { Text("• $it", fontSize = 12.sp, color = p.textSecondary) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AndamanRorCard(
+    ror: AndamanRorResult,
+    onConvertArea: (String) -> Unit,
+    onOpenPortal: () -> Unit
+) {
+    val context = LocalContext.current
+    val p = LocalGlass.current
+    val res = LocalResContext.current
+    val title = res.getString(R.string.native_andaman_ror_title, ror.surveyOrHolding)
+    val metaLine = listOfNotNull(
+        ror.village.takeIf { it.isNotBlank() },
+        ror.tehsil.takeIf { it.isNotBlank() },
+        ror.district.takeIf { it.isNotBlank() },
+        ror.pcNo.takeIf { it.isNotBlank() }?.let { "PC: $it" },
+        ror.riCircleNo.takeIf { it.isNotBlank() }?.let { "RI: $it" }
+    ).joinToString(" • ")
+
+    val summary = buildString {
+        appendLine(title)
+        appendLine(res.getString(R.string.ror_uncertified_notice))
+        if (metaLine.isNotBlank()) appendLine(metaLine)
+        ror.rows.forEach { row ->
+            appendLine("Holding ${row.holdingNo} | ${row.tenant} | Plot ${row.surveyPlotNo} | ${row.areaHectare} ha | Rev ₹${row.landRevenue}")
+            if (row.natureOfRight.isNotBlank() || row.natureOfUse.isNotBlank()) {
+                appendLine("  ${row.natureOfRight} • ${row.soilClass} • ${row.natureOfUse}".trim(' ', '•'))
+            }
+            if (row.remarks.isNotBlank()) appendLine("  Remarks: ${row.remarks}")
+        }
+        if (ror.rows.isEmpty()) appendLine(ror.rawText)
+        if (ror.totalHoldings.isNotBlank() || ror.totalArea.isNotBlank()) {
+            appendLine(res.getString(R.string.native_andaman_totals, ror.totalHoldings, ror.totalArea, ror.totalRevenue))
+        }
+    }.trim()
+
+    GlassShell(radius = 20.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp, color = p.accent, modifier = Modifier.weight(1f))
+                ResultActionRow(
+                    onCopy = { copyText(context, res, res.getString(R.string.clip_label_land_record), summary, isSensitive = true) },
+                    onShare = { shareText(context, res, title, summary) }
+                )
+            }
+            NoticeBanner(text = res.getString(R.string.ror_uncertified_notice))
+            if (metaLine.isNotBlank()) {
+                Text(metaLine, fontSize = 12.sp, color = p.textSecondary)
+            }
+            HorizontalDivider(color = p.border)
+            if (ror.rows.isNotEmpty()) {
+                ror.rows.forEach { row ->
+                    val cleanArea = extractDecimalNumber(row.areaHectare)
+                    GlassTile(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Holding #${row.holdingNo}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = p.textPrimary)
+                                if (row.surveyPlotNo.isNotBlank()) GlassBadge("Plot ${row.surveyPlotNo}", p.accent)
+                            }
+                            if (row.tenant.isNotBlank()) Text(row.tenant, fontSize = 12.5.sp, color = p.textPrimary)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = listOf(row.natureOfRight, row.soilClass, row.natureOfUse).filter { it.isNotBlank() }.joinToString(" • "),
+                                    fontSize = 11.5.sp, color = p.textSecondary, modifier = Modifier.weight(1f)
+                                )
+                                if (row.areaHectare.isNotBlank()) {
+                                    Text(
+                                        text = "${row.areaHectare} ${res.getString(R.string.unit_ha)}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = p.accent,
+                                        textDecoration = if (cleanArea.isNotEmpty()) TextDecoration.Underline else TextDecoration.None,
+                                        modifier = Modifier.let { if (cleanArea.isNotEmpty()) it.clickable { onConvertArea(cleanArea) } else it }
+                                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            if (row.landRevenue.isNotBlank()) {
+                                Text("${res.getString(R.string.ror_revenue)}: ₹${row.landRevenue}", fontSize = 11.5.sp, color = p.textSecondary)
+                            }
+                            if (row.remarks.isNotBlank()) {
+                                Text("${res.getString(R.string.ror_remarks)}: ${row.remarks}", fontSize = 11.5.sp, color = p.textSecondary)
+                            }
+                        }
+                    }
+                }
+            } else {
+                Text(ror.rawText.take(4000), fontSize = 12.sp, color = p.textPrimary)
+            }
+            if (ror.totalHoldings.isNotBlank() || ror.totalArea.isNotBlank()) {
+                Text(
+                    res.getString(R.string.native_andaman_totals, ror.totalHoldings.ifBlank { "-" }, ror.totalArea.ifBlank { "-" }, ror.totalRevenue.ifBlank { "-" }),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = p.success
+                )
+            }
+            OutlinedButton(onClick = onOpenPortal, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(res.getString(R.string.native_land_open_portal), fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GenericNativeLandCard(
+    title: String,
+    headerTitleRes: Int,
+    locationLine: String,
+    rawText: String,
+    portalUrl: String,
+    portalTitle: String,
+    onOpenPortal: () -> Unit
+) {
+    val context = LocalContext.current
+    val p = LocalGlass.current
+    val res = LocalResContext.current
+    val header = res.getString(headerTitleRes, title)
+    val summary = buildString {
+        appendLine(header)
+        appendLine(res.getString(R.string.ror_uncertified_notice))
+        if (locationLine.isNotBlank()) appendLine(locationLine)
+        appendLine(rawText.take(6000))
+    }.trim()
+
+    GlassShell(radius = 20.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(header, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.accent, modifier = Modifier.weight(1f))
+                ResultActionRow(
+                    onCopy = { copyText(context, res, res.getString(R.string.clip_label_land_record), summary, isSensitive = true) },
+                    onShare = { shareText(context, res, header, summary) }
+                )
+            }
+            NoticeBanner(text = res.getString(R.string.ror_uncertified_notice))
+            if (locationLine.isNotBlank()) {
+                Text(locationLine, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p.textSecondary)
+            }
+            HorizontalDivider(color = p.border)
+            Text(rawText.take(5000), fontSize = 12.sp, color = p.textPrimary)
+            if (portalUrl.isNotBlank()) {
+                OutlinedButton(onClick = onOpenPortal, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("${res.getString(R.string.native_land_open_portal)} ($portalTitle)", fontSize = 12.sp)
+                }
             }
         }
     }

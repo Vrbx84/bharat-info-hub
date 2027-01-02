@@ -14,9 +14,16 @@ import com.bharatinfohub.app.BharatInfoHubApp
 import com.bharatinfohub.app.R
 import com.bharatinfohub.app.data.AndamanDweepBhoomiApi
 import com.bharatinfohub.app.data.AndamanOption
+import com.bharatinfohub.app.data.AndamanSearchMode
 import com.bharatinfohub.app.data.AssamApiException
 import com.bharatinfohub.app.data.AssamDharitreeApi
 import com.bharatinfohub.app.data.AssamOption
+import com.bharatinfohub.app.data.AssamSearchMode
+import com.bharatinfohub.app.data.OdishaBhulekhApi
+import com.bharatinfohub.app.data.OdishaOption
+import com.bharatinfohub.app.data.OdishaSearchMode
+import com.bharatinfohub.app.data.PunjabJamabandiApi
+import com.bharatinfohub.app.data.PunjabOption
 import com.bharatinfohub.app.data.EciVoterNativeApi
 import com.bharatinfohub.app.data.EciVoterState
 import com.bharatinfohub.app.data.EcourtsNativeApi
@@ -80,6 +87,10 @@ class MainViewModel(
     private var upTehsilsJob: Job? = null
     private var upVillagesJob: Job? = null
     private var nonUpLocalitiesJob: Job? = null
+    private var andamanJob: Job? = null
+    private var assamJob: Job? = null
+    private var odishaJob: Job? = null
+    private var punjabJob: Job? = null
     private var ncertJob: Job? = null
     private var captchaJob: Job? = null
     private var voterStatesJob: Job? = null
@@ -137,7 +148,7 @@ class MainViewModel(
             val cur = _uiState.value
             val st = cur.selectedState
             if (ok && cur.activeCat == SearchCat.LAND && st != null &&
-                !GeoRepository.isUttarPradesh(st.nameEn) && cur.nonUpLocalities.isEmpty()
+                !GeoRepository.hasNativeLandRecords(st.nameEn) && cur.nonUpLocalities.isEmpty()
             ) {
                 loadNonUpLocalities()
             }
@@ -186,12 +197,7 @@ class MainViewModel(
                 )
             }
             if (_uiState.value.activeCat == SearchCat.LAND) {
-                if (isUp) {
-                    UpBhulekhNativeApi.warmUp()
-                    loadUpTehsils()
-                } else {
-                    loadNonUpLocalities()
-                }
+                dispatchLandLoader(chosenState, forceRefresh = false)
             }
         }
         viewModelScope.launch {
@@ -342,12 +348,7 @@ class MainViewModel(
         when (cat) {
             SearchCat.LAND -> {
                 val st = cur.selectedState ?: return
-                if (GeoRepository.isUttarPradesh(st.nameEn)) {
-                    UpBhulekhNativeApi.warmUp()
-                    if (cur.upTehsils.isEmpty() && !cur.upTehsilsLoading) loadUpTehsils()
-                } else if (cur.nonUpLocalities.isEmpty() && !cur.nonUpLocLoading) {
-                    loadNonUpLocalities()
-                }
+                dispatchLandLoader(st, forceRefresh = false, onlyIfEmpty = true)
             }
             SearchCat.EDU -> {
                 if (cur.selectedBoard.isNcert && cur.ncertCatalog.isEmpty() && !cur.ncertLoading) {
@@ -463,11 +464,57 @@ class MainViewModel(
         }
     }
 
+    private fun dispatchLandLoader(
+        state: StateEntry,
+        forceRefresh: Boolean = false,
+        onlyIfEmpty: Boolean = false
+    ) {
+        val cur = _uiState.value
+        val name = state.nameEn
+        when {
+            GeoRepository.isUttarPradesh(name) -> {
+                UpBhulekhNativeApi.warmUp()
+                if (!onlyIfEmpty || (cur.upTehsils.isEmpty() && !cur.upTehsilsLoading)) {
+                    loadUpTehsils(forceRefresh = forceRefresh)
+                }
+            }
+            GeoRepository.isAndaman(name) -> {
+                if (!onlyIfEmpty || (cur.andamanDistricts.isEmpty() && !cur.andamanLoading)) {
+                    loadAndamanDistricts()
+                }
+            }
+            GeoRepository.isAssam(name) -> {
+                if (!onlyIfEmpty || (cur.assamDistricts.isEmpty() && !cur.assamLoading)) {
+                    loadAssamDistricts()
+                }
+            }
+            GeoRepository.isOdisha(name) -> {
+                if (!onlyIfEmpty || (cur.odishaDistricts.isEmpty() && !cur.odishaLoading)) {
+                    loadOdishaDistricts()
+                }
+            }
+            GeoRepository.isPunjab(name) -> {
+                if (!onlyIfEmpty || (cur.punjabDistricts.isEmpty() && !cur.punjabLoading)) {
+                    loadPunjabDistricts()
+                }
+            }
+            else -> {
+                if (!onlyIfEmpty || (cur.nonUpLocalities.isEmpty() && !cur.nonUpLocLoading)) {
+                    loadNonUpLocalities(forceRefresh = forceRefresh)
+                }
+            }
+        }
+    }
+
     fun selectState(state: StateEntry) {
         cancelSearchAndResults()
         upTehsilsJob?.cancel()
         upVillagesJob?.cancel()
         nonUpLocalitiesJob?.cancel()
+        andamanJob?.cancel()
+        assamJob?.cancel()
+        odishaJob?.cancel()
+        punjabJob?.cancel()
 
         val isUp = GeoRepository.isUttarPradesh(state.nameEn)
         val upDist = if (isUp) {
@@ -490,6 +537,14 @@ class MainViewModel(
                 upOwnerMatches = emptyList(),
                 upSelectedOwner = null,
                 upRor = null,
+                andamanRor = null,
+                andamanError = null,
+                assamJamabandi = null,
+                assamError = null,
+                odishaRor = null,
+                odishaError = null,
+                punjabJamabandi = null,
+                punjabError = null,
                 nonUpLocalities = emptyList(),
                 nonUpBlocks = emptyList(),
                 nonUpBlock = null,
@@ -506,7 +561,7 @@ class MainViewModel(
         }
         viewModelScope.launch { prefsStore.setLocation(state.nameEn, dist) }
         if (_uiState.value.activeCat == SearchCat.LAND) {
-            if (isUp) loadUpTehsils() else loadNonUpLocalities()
+            dispatchLandLoader(state, forceRefresh = false)
         }
     }
 
@@ -532,7 +587,7 @@ class MainViewModel(
             )
         }
         viewModelScope.launch { prefsStore.setLocation(state.nameEn, district) }
-        if (_uiState.value.activeCat == SearchCat.LAND && !GeoRepository.isUttarPradesh(state.nameEn)) {
+        if (_uiState.value.activeCat == SearchCat.LAND && !GeoRepository.hasNativeLandRecords(state.nameEn)) {
             loadNonUpLocalities()
         }
     }
@@ -1295,11 +1350,13 @@ class MainViewModel(
         when (s.activeCat) {
             SearchCat.LAND -> {
                 val st = s.selectedState
-                if (st != null && GeoRepository.isUttarPradesh(st.nameEn)) {
-                    if (s.query.isNotBlank() && s.upVillage != null) executeSearch(forceRefresh = true)
-                    else loadUpTehsils(forceRefresh = true)
-                } else {
-                    loadNonUpLocalities(forceRefresh = true)
+                when {
+                    st != null && GeoRepository.isUttarPradesh(st.nameEn) -> {
+                        if (s.query.isNotBlank() && s.upVillage != null) executeSearch(forceRefresh = true)
+                        else loadUpTehsils(forceRefresh = true)
+                    }
+                    st != null -> dispatchLandLoader(st, forceRefresh = true)
+                    else -> loadNonUpLocalities(forceRefresh = true)
                 }
             }
             SearchCat.EDU -> if (s.selectedBoard.isNcert) loadNcertCatalog(forceRefresh = true)
@@ -1581,6 +1638,14 @@ class MainViewModel(
                             }
                         }
                     }
+                } else if (GeoRepository.isAndaman(st.nameEn)) {
+                    viewAndamanRor()
+                } else if (GeoRepository.isAssam(st.nameEn)) {
+                    viewAssamJamabandi()
+                } else if (GeoRepository.isOdisha(st.nameEn)) {
+                    viewOdishaRor()
+                } else if (GeoRepository.isPunjab(st.nameEn)) {
+                    viewPunjabJamabandi()
                 } else {
                     val portal = StatePortals.byState[st.nameEn] ?: return
                     val clip = listOfNotNull(
@@ -1898,11 +1963,12 @@ class MainViewModel(
         }
     }
 
-    // ---- Andaman & Nicobar native land records (Dweep Bhoomi) ----
-    // EK hi jagah rakho. UP wale flow ko mat chhuo.
+    // ---- Andaman & Nicobar native land records (Dweep Bhoomi Form-F, CAPTCHA-free) ----
+
     fun loadAndamanDistricts() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(andamanLoading = true, andamanError = null) }
+        andamanJob?.cancel()
+        andamanJob = viewModelScope.launch {
+            _uiState.update { it.copy(andamanLoading = true, andamanError = null, andamanRor = null) }
             try {
                 val list = AndamanDweepBhoomiApi.fetchDistricts()
                 _uiState.update { it.copy(andamanDistricts = list, andamanLoading = false) }
@@ -1910,63 +1976,329 @@ class MainViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(andamanLoading = false, andamanError = e.message)
+                    it.copy(
+                        andamanDistricts = it.andamanDistricts.ifEmpty { AndamanDweepBhoomiApi.defaultDistricts },
+                        andamanLoading = false,
+                        andamanError = e.message
+                    )
                 }
             }
+        }
+    }
+
+    fun selectAndamanSearchMode(mode: AndamanSearchMode) {
+        if (_uiState.value.andamanSearchMode == mode) return
+        _uiState.update {
+            it.copy(
+                andamanSearchMode = mode,
+                andamanRor = null,
+                andamanError = null
+            )
+        }
+        val s = _uiState.value
+        val d = s.andamanDistrict ?: return
+        val t = s.andamanTehsil ?: return
+        val v = s.andamanVillage ?: return
+        if (mode == AndamanSearchMode.SURVEY && s.andamanSurveys.isEmpty()) {
+            loadAndamanSurveys(d.value, t.value, v.value)
+        } else if (mode == AndamanSearchMode.HOLDING && s.andamanHoldings.isEmpty()) {
+            loadAndamanHoldings(d.value, t.value, v.value)
         }
     }
 
     fun selectAndamanDistrict(option: AndamanOption) {
-        viewModelScope.launch {
+        andamanJob?.cancel()
+        andamanJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    andamanDistrict = option, andamanTehsil = null,
-                    andamanVillage = null, andamanSurvey = null,
-                    andamanLoading = true, andamanError = null
+                    andamanDistrict = option,
+                    andamanTehsils = emptyList(), andamanTehsil = null,
+                    andamanVillages = emptyList(), andamanVillage = null,
+                    andamanSurveys = emptyList(), andamanSurvey = null,
+                    andamanSubdivs = emptyList(), andamanSubdiv = null,
+                    andamanComputerNos = emptyList(), andamanComputerNo = null,
+                    andamanHoldings = emptyList(), andamanHolding = null,
+                    andamanRor = null, andamanLoading = true, andamanError = null
                 )
             }
             try {
-                val list = AndamanDweepBhoomiApi.fetchTehsils(option)
+                val list = AndamanDweepBhoomiApi.fetchTehsils(option.value)
                 _uiState.update { it.copy(andamanTehsils = list, andamanLoading = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(andamanLoading = false, andamanError = e.message)
-                }
+                _uiState.update { it.copy(andamanLoading = false, andamanError = e.message) }
             }
         }
     }
-    // selectAndamanTehsil / Village / viewAndamanRor isi pattern par aage badhao.
 
-    // ---- Assam native land records (Dharitree / ILRMS Jamabandi) ----
-    fun loadAssamDistricts() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(assamLoading = true, assamError = null) }
+    fun selectAndamanTehsil(option: AndamanOption) {
+        andamanJob?.cancel()
+        andamanJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    andamanTehsil = option,
+                    andamanVillages = emptyList(), andamanVillage = null,
+                    andamanSurveys = emptyList(), andamanSurvey = null,
+                    andamanSubdivs = emptyList(), andamanSubdiv = null,
+                    andamanComputerNos = emptyList(), andamanComputerNo = null,
+                    andamanHoldings = emptyList(), andamanHolding = null,
+                    andamanRor = null, andamanLoading = true, andamanError = null
+                )
+            }
             try {
-                val list = AssamDharitreeApi.fetchDistricts()
-                _uiState.update { it.copy(assamDistricts = list, assamLoading = false) }
+                val list = AndamanDweepBhoomiApi.fetchVillages(option.value)
+                _uiState.update { it.copy(andamanVillages = list, andamanLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(andamanLoading = false, andamanError = e.message) }
+            }
+        }
+    }
+
+    fun selectAndamanVillage(option: AndamanOption) {
+        val s = _uiState.value
+        val distCode = s.andamanDistrict?.value ?: return
+        val tehsilCode = s.andamanTehsil?.value ?: return
+        _uiState.update {
+            it.copy(
+                andamanVillage = option,
+                andamanSurveys = emptyList(), andamanSurvey = null,
+                andamanSubdivs = emptyList(), andamanSubdiv = null,
+                andamanComputerNos = emptyList(), andamanComputerNo = null,
+                andamanHoldings = emptyList(), andamanHolding = null,
+                andamanRor = null, andamanError = null
+            )
+        }
+        if (s.andamanSearchMode == AndamanSearchMode.SURVEY) {
+            loadAndamanSurveys(distCode, tehsilCode, option.value)
+        } else {
+            loadAndamanHoldings(distCode, tehsilCode, option.value)
+        }
+    }
+
+    private fun loadAndamanSurveys(distCode: String, tehsilCode: String, villCode: String) {
+        andamanJob?.cancel()
+        andamanJob = viewModelScope.launch {
+            _uiState.update { it.copy(andamanLoading = true, andamanError = null) }
+            try {
+                val list = AndamanDweepBhoomiApi.fetchSurveyNumbers(distCode, tehsilCode, villCode)
+                _uiState.update { it.copy(andamanSurveys = list, andamanLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(andamanLoading = false, andamanError = e.message) }
+            }
+        }
+    }
+
+    private fun loadAndamanHoldings(distCode: String, tehsilCode: String, villCode: String) {
+        andamanJob?.cancel()
+        andamanJob = viewModelScope.launch {
+            _uiState.update { it.copy(andamanLoading = true, andamanError = null) }
+            try {
+                val list = AndamanDweepBhoomiApi.fetchHoldingNumbers(distCode, tehsilCode, villCode)
+                _uiState.update { it.copy(andamanHoldings = list, andamanLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(andamanLoading = false, andamanError = e.message) }
+            }
+        }
+    }
+
+    fun selectAndamanSurvey(option: AndamanOption) {
+        val s = _uiState.value
+        val distCode = s.andamanDistrict?.value ?: return
+        val tehsilCode = s.andamanTehsil?.value ?: return
+        val villCode = s.andamanVillage?.value ?: return
+        andamanJob?.cancel()
+        andamanJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    andamanSurvey = option,
+                    andamanSubdivs = emptyList(), andamanSubdiv = null,
+                    andamanComputerNos = emptyList(), andamanComputerNo = null,
+                    andamanRor = null, andamanLoading = true, andamanError = null
+                )
+            }
+            try {
+                val subdivs = AndamanDweepBhoomiApi.fetchSubdivisions(distCode, tehsilCode, villCode, option.value)
+                val firstSub = subdivs.firstOrNull()
+                var compNos: List<AndamanOption> = emptyList()
+                var firstComp: AndamanOption? = null
+                if (firstSub != null) {
+                    compNos = runCatching {
+                        AndamanDweepBhoomiApi.fetchComputerNumbers(distCode, tehsilCode, villCode, option.value, firstSub.value)
+                    }.getOrDefault(emptyList())
+                    firstComp = compNos.firstOrNull()
+                }
+                _uiState.update {
+                    it.copy(
+                        andamanSubdivs = subdivs,
+                        andamanSubdiv = firstSub,
+                        andamanComputerNos = compNos,
+                        andamanComputerNo = firstComp,
+                        andamanLoading = false
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(andamanLoading = false, andamanError = e.message) }
+            }
+        }
+    }
+
+    fun selectAndamanSubdiv(option: AndamanOption) {
+        val s = _uiState.value
+        val distCode = s.andamanDistrict?.value ?: return
+        val tehsilCode = s.andamanTehsil?.value ?: return
+        val villCode = s.andamanVillage?.value ?: return
+        val surveyNo = s.andamanSurvey?.value ?: return
+        andamanJob?.cancel()
+        andamanJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    andamanSubdiv = option,
+                    andamanComputerNos = emptyList(), andamanComputerNo = null,
+                    andamanRor = null, andamanLoading = true, andamanError = null
+                )
+            }
+            try {
+                val compNos = AndamanDweepBhoomiApi.fetchComputerNumbers(
+                    distCode, tehsilCode, villCode, surveyNo, option.value
+                )
+                _uiState.update {
+                    it.copy(
+                        andamanComputerNos = compNos,
+                        andamanComputerNo = compNos.firstOrNull(),
+                        andamanLoading = false
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(andamanLoading = false, andamanError = e.message) }
+            }
+        }
+    }
+
+    fun selectAndamanComputerNo(option: AndamanOption) {
+        _uiState.update { it.copy(andamanComputerNo = option, andamanRor = null, andamanError = null) }
+    }
+
+    fun selectAndamanHolding(option: AndamanOption) {
+        _uiState.update { it.copy(andamanHolding = option, andamanRor = null, andamanError = null) }
+    }
+
+    fun viewAndamanRor() {
+        val s = _uiState.value
+        val d = s.andamanDistrict
+        val t = s.andamanTehsil
+        val v = s.andamanVillage
+        if (d == null || t == null || v == null) {
+            _uiState.update { it.copy(andamanError = app.getString(R.string.native_land_error_location)) }
+            return
+        }
+        andamanJob?.cancel()
+        andamanJob = viewModelScope.launch {
+            _uiState.update { it.copy(andamanLoading = true, andamanError = null, andamanRor = null) }
+            try {
+                val result = if (s.andamanSearchMode == AndamanSearchMode.SURVEY) {
+                    val sv = s.andamanSurvey ?: throw IllegalStateException(app.getString(R.string.native_land_error_select_survey))
+                    val sd = s.andamanSubdiv ?: AndamanOption("-", "-")
+                    val cn = s.andamanComputerNo ?: AndamanOption("-", "-")
+                    AndamanDweepBhoomiApi.viewRorBySurvey(d, t, v, sv, sd, cn)
+                } else {
+                    val hl = s.andamanHolding ?: throw IllegalStateException(app.getString(R.string.native_land_error_select_holding))
+                    AndamanDweepBhoomiApi.viewRorByHolding(d, t, v, hl)
+                }
+                _uiState.update { it.copy(andamanLoading = false, andamanRor = result) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(andamanLoading = false, andamanError = e.message) }
+            }
+        }
+    }
+
+    // ---- Assam native land records (Dharitree / ILRMS Jamabandi, user-entered CAPTCHA) ----
+
+    private fun decodeBitmapOrNull(bytes: ByteArray?): Bitmap? =
+        if (bytes == null || bytes.isEmpty()) null
+        else runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
+
+    fun loadAssamDistricts() {
+        assamJob?.cancel()
+        assamJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    assamLoading = true, assamCaptchaBusy = true, assamError = null, assamJamabandi = null
+                )
+            }
+            try {
+                val boot = AssamDharitreeApi.bootstrap()
+                val bmp = decodeBitmapOrNull(boot.captchaBytes)
+                _uiState.update {
+                    it.copy(
+                        assamDistricts = boot.districts,
+                        assamCaptchaBitmap = bmp ?: it.assamCaptchaBitmap,
+                        assamLoading = false,
+                        assamCaptchaBusy = false
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(assamLoading = false, assamError = e.message)
+                    it.copy(assamLoading = false, assamCaptchaBusy = false, assamError = e.message)
                 }
             }
         }
     }
 
-    fun selectAssamDistrict(option: AssamOption) {
+    fun refreshAssamCaptcha() {
         viewModelScope.launch {
+            _uiState.update { it.copy(assamCaptchaBusy = true, assamCaptchaInput = "", assamError = null) }
+            try {
+                val bytes = AssamDharitreeApi.fetchCaptchaImageBytes()
+                val bmp = decodeBitmapOrNull(bytes)
+                _uiState.update {
+                    it.copy(
+                        assamCaptchaBitmap = bmp,
+                        assamCaptchaBusy = false,
+                        assamError = if (bmp == null) "Could not decode Assam CAPTCHA image." else null
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(assamCaptchaBusy = false, assamError = e.message) }
+            }
+        }
+    }
+
+    fun selectAssamSearchMode(mode: AssamSearchMode) {
+        _uiState.update { it.copy(assamSearchMode = mode, assamJamabandi = null, assamError = null) }
+    }
+
+    fun selectAssamDistrict(option: AssamOption) {
+        assamJob?.cancel()
+        assamJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    assamDistrict = option, assamSubdivision = null,
-                    assamCircle = null, assamMouza = null, assamLot = null,
-                    assamVillage = null, assamPattaType = null,
-                    assamSubdivisions = emptyList(), assamCircles = emptyList(),
-                    assamMouzas = emptyList(), assamLots = emptyList(),
-                    assamVillages = emptyList(), assamPattaTypes = emptyList(),
-                    assamLoading = true, assamError = null
+                    assamDistrict = option,
+                    assamSubdivisions = emptyList(), assamSubdivision = null,
+                    assamCircles = emptyList(), assamCircle = null,
+                    assamMouzas = emptyList(), assamMouza = null,
+                    assamLots = emptyList(), assamLot = null,
+                    assamVillages = emptyList(), assamVillage = null,
+                    assamPattaTypes = emptyList(), assamPattaType = null,
+                    assamPattaNumbers = emptyList(), assamPattaNumber = null,
+                    assamDagNumbers = emptyList(), assamDagNumber = null,
+                    assamJamabandi = null, assamLoading = true, assamError = null
                 )
             }
             try {
@@ -1975,162 +2307,198 @@ class MainViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(assamLoading = false, assamError = e.message)
-                }
+                _uiState.update { it.copy(assamLoading = false, assamError = e.message) }
             }
         }
     }
 
     fun selectAssamSubdivision(option: AssamOption) {
-        viewModelScope.launch {
+        val distCode = _uiState.value.assamDistrict?.value ?: return
+        assamJob?.cancel()
+        assamJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    assamSubdivision = option, assamCircle = null,
-                    assamMouza = null, assamLot = null, assamVillage = null,
-                    assamPattaType = null,
-                    assamCircles = emptyList(), assamMouzas = emptyList(),
-                    assamLots = emptyList(), assamVillages = emptyList(),
-                    assamPattaTypes = emptyList(),
-                    assamLoading = true, assamError = null
+                    assamSubdivision = option,
+                    assamCircles = emptyList(), assamCircle = null,
+                    assamMouzas = emptyList(), assamMouza = null,
+                    assamLots = emptyList(), assamLot = null,
+                    assamVillages = emptyList(), assamVillage = null,
+                    assamPattaTypes = emptyList(), assamPattaType = null,
+                    assamPattaNumbers = emptyList(), assamPattaNumber = null,
+                    assamDagNumbers = emptyList(), assamDagNumber = null,
+                    assamJamabandi = null, assamLoading = true, assamError = null
                 )
             }
-            val distCode = _uiState.value.assamDistrict?.value ?: ""
             try {
                 val list = AssamDharitreeApi.fetchCircles(distCode, option.value)
                 _uiState.update { it.copy(assamCircles = list, assamLoading = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(assamLoading = false, assamError = e.message)
-                }
+                _uiState.update { it.copy(assamLoading = false, assamError = e.message) }
             }
         }
     }
 
     fun selectAssamCircle(option: AssamOption) {
-        viewModelScope.launch {
+        val distCode = _uiState.value.assamDistrict?.value ?: return
+        val subdivCode = _uiState.value.assamSubdivision?.value ?: return
+        assamJob?.cancel()
+        assamJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    assamCircle = option, assamMouza = null,
-                    assamLot = null, assamVillage = null,
-                    assamPattaType = null,
-                    assamMouzas = emptyList(), assamLots = emptyList(),
-                    assamVillages = emptyList(), assamPattaTypes = emptyList(),
-                    assamLoading = true, assamError = null
+                    assamCircle = option,
+                    assamMouzas = emptyList(), assamMouza = null,
+                    assamLots = emptyList(), assamLot = null,
+                    assamVillages = emptyList(), assamVillage = null,
+                    assamPattaTypes = emptyList(), assamPattaType = null,
+                    assamPattaNumbers = emptyList(), assamPattaNumber = null,
+                    assamDagNumbers = emptyList(), assamDagNumber = null,
+                    assamJamabandi = null, assamLoading = true, assamError = null
                 )
             }
-            val distCode = _uiState.value.assamDistrict?.value ?: ""
-            val subdivCode = _uiState.value.assamSubdivision?.value ?: ""
             try {
                 val list = AssamDharitreeApi.fetchMouzas(distCode, subdivCode, option.value)
                 _uiState.update { it.copy(assamMouzas = list, assamLoading = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(assamLoading = false, assamError = e.message)
-                }
+                _uiState.update { it.copy(assamLoading = false, assamError = e.message) }
             }
         }
     }
 
     fun selectAssamMouza(option: AssamOption) {
-        viewModelScope.launch {
+        val distCode = _uiState.value.assamDistrict?.value ?: return
+        val subdivCode = _uiState.value.assamSubdivision?.value ?: return
+        val cirCode = _uiState.value.assamCircle?.value ?: return
+        assamJob?.cancel()
+        assamJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    assamMouza = option, assamLot = null,
-                    assamVillage = null, assamPattaType = null,
-                    assamLots = emptyList(), assamVillages = emptyList(),
-                    assamPattaTypes = emptyList(),
-                    assamLoading = true, assamError = null
+                    assamMouza = option,
+                    assamLots = emptyList(), assamLot = null,
+                    assamVillages = emptyList(), assamVillage = null,
+                    assamPattaTypes = emptyList(), assamPattaType = null,
+                    assamPattaNumbers = emptyList(), assamPattaNumber = null,
+                    assamDagNumbers = emptyList(), assamDagNumber = null,
+                    assamJamabandi = null, assamLoading = true, assamError = null
                 )
             }
-            val distCode = _uiState.value.assamDistrict?.value ?: ""
-            val subdivCode = _uiState.value.assamSubdivision?.value ?: ""
-            val cirCode = _uiState.value.assamCircle?.value ?: ""
             try {
                 val list = AssamDharitreeApi.fetchLots(distCode, subdivCode, cirCode, option.value)
                 _uiState.update { it.copy(assamLots = list, assamLoading = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(assamLoading = false, assamError = e.message)
-                }
+                _uiState.update { it.copy(assamLoading = false, assamError = e.message) }
             }
         }
     }
 
     fun selectAssamLot(option: AssamOption) {
-        viewModelScope.launch {
+        val distCode = _uiState.value.assamDistrict?.value ?: return
+        val subdivCode = _uiState.value.assamSubdivision?.value ?: return
+        val cirCode = _uiState.value.assamCircle?.value ?: return
+        val mzaCode = _uiState.value.assamMouza?.value ?: return
+        assamJob?.cancel()
+        assamJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    assamLot = option, assamVillage = null,
-                    assamPattaType = null,
-                    assamVillages = emptyList(), assamPattaTypes = emptyList(),
-                    assamLoading = true, assamError = null
+                    assamLot = option,
+                    assamVillages = emptyList(), assamVillage = null,
+                    assamPattaTypes = emptyList(), assamPattaType = null,
+                    assamPattaNumbers = emptyList(), assamPattaNumber = null,
+                    assamDagNumbers = emptyList(), assamDagNumber = null,
+                    assamJamabandi = null, assamLoading = true, assamError = null
                 )
             }
-            val distCode = _uiState.value.assamDistrict?.value ?: ""
-            val subdivCode = _uiState.value.assamSubdivision?.value ?: ""
-            val cirCode = _uiState.value.assamCircle?.value ?: ""
-            val mzaCode = _uiState.value.assamMouza?.value ?: ""
             try {
                 val list = AssamDharitreeApi.fetchVillages(distCode, subdivCode, cirCode, mzaCode, option.value)
                 _uiState.update { it.copy(assamVillages = list, assamLoading = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(assamLoading = false, assamError = e.message)
-                }
+                _uiState.update { it.copy(assamLoading = false, assamError = e.message) }
             }
         }
     }
 
     fun selectAssamVillage(option: AssamOption) {
-        viewModelScope.launch {
+        val distCode = _uiState.value.assamDistrict?.value ?: return
+        assamJob?.cancel()
+        assamJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     assamVillage = option,
-                    assamPattaType = null, assamPattaTypes = emptyList(),
-                    assamLoading = true, assamError = null
+                    assamPattaTypes = emptyList(), assamPattaType = null,
+                    assamPattaNumbers = emptyList(), assamPattaNumber = null,
+                    assamDagNumbers = emptyList(), assamDagNumber = null,
+                    assamJamabandi = null, assamLoading = true, assamError = null
                 )
             }
-            val distCode = _uiState.value.assamDistrict?.value ?: ""
             try {
                 val list = AssamDharitreeApi.fetchPattaTypes(distCode)
                 _uiState.update { it.copy(assamPattaTypes = list, assamLoading = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(assamLoading = false, assamError = e.message)
-                }
+                _uiState.update { it.copy(assamLoading = false, assamError = e.message) }
             }
         }
     }
 
     fun selectAssamPattaType(option: AssamOption) {
-        viewModelScope.launch {
+        val s = _uiState.value
+        val distCode = s.assamDistrict?.value ?: return
+        val subdivCode = s.assamSubdivision?.value ?: return
+        val cirCode = s.assamCircle?.value ?: return
+        val mzaCode = s.assamMouza?.value ?: return
+        val lotNo = s.assamLot?.value ?: return
+        val villCode = s.assamVillage?.value ?: return
+        assamJob?.cancel()
+        assamJob = viewModelScope.launch {
             _uiState.update {
-                it.copy(assamPattaType = option, assamLoading = true, assamError = null)
+                it.copy(
+                    assamPattaType = option,
+                    assamPattaNumbers = emptyList(), assamPattaNumber = null,
+                    assamDagNumbers = emptyList(), assamDagNumber = null,
+                    assamJamabandi = null, assamLoading = true, assamError = null
+                )
             }
             try {
-                val bytes = AssamDharitreeApi.fetchCaptchaImageBytes()
+                val lists = AssamDharitreeApi.fetchPattaAndDagNumbers(
+                    distCode, subdivCode, cirCode, mzaCode, lotNo, villCode, option.value
+                )
+                val capBmp = if (itHasNoAssamCaptcha()) {
+                    decodeBitmapOrNull(runCatching { AssamDharitreeApi.fetchCaptchaImageBytes() }.getOrNull())
+                } else null
                 _uiState.update {
-                    it.copy(assamCaptchaBytes = bytes, assamLoading = false)
+                    it.copy(
+                        assamPattaNumbers = lists.pattaNumbers,
+                        assamPattaNumber = lists.pattaNumbers.firstOrNull(),
+                        assamDagNumbers = lists.dagNumbers,
+                        assamDagNumber = lists.dagNumbers.firstOrNull(),
+                        assamCaptchaBitmap = capBmp ?: it.assamCaptchaBitmap,
+                        assamLoading = false
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(assamLoading = false, assamError = e.message)
-                }
+                _uiState.update { it.copy(assamLoading = false, assamError = e.message) }
             }
         }
+    }
+
+    private fun itHasNoAssamCaptcha(): Boolean = _uiState.value.assamCaptchaBitmap == null
+
+    fun selectAssamPattaNumber(option: AssamOption) {
+        _uiState.update { it.copy(assamPattaNumber = option, assamJamabandi = null, assamError = null) }
+    }
+
+    fun selectAssamDagNumber(option: AssamOption) {
+        _uiState.update { it.copy(assamDagNumber = option, assamJamabandi = null, assamError = null) }
     }
 
     fun updateAssamCaptchaInput(text: String) {
@@ -2138,36 +2506,427 @@ class MainViewModel(
     }
 
     fun viewAssamJamabandi() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(assamLoading = true, assamError = null) }
+        val s = _uiState.value
+        val d = s.assamDistrict
+        val sd = s.assamSubdivision
+        val c = s.assamCircle
+        val m = s.assamMouza
+        val l = s.assamLot
+        val v = s.assamVillage
+        val pt = s.assamPattaType
+        if (d == null || sd == null || c == null || m == null || l == null || v == null || pt == null) {
+            _uiState.update { it.copy(assamError = app.getString(R.string.native_land_error_location)) }
+            return
+        }
+        val selectedNo = if (s.assamSearchMode == AssamSearchMode.PATTA) s.assamPattaNumber else s.assamDagNumber
+        if (selectedNo == null) {
+            _uiState.update { it.copy(assamError = app.getString(R.string.native_land_error_select_record)) }
+            return
+        }
+        if (s.assamCaptchaInput.isBlank()) {
+            _uiState.update { it.copy(assamError = app.getString(R.string.error_enter_captcha)) }
+            return
+        }
+        assamJob?.cancel()
+        assamJob = viewModelScope.launch {
+            _uiState.update { it.copy(assamLoading = true, assamError = null, assamJamabandi = null) }
             try {
-                val distCode = _uiState.value.assamDistrict?.value ?: ""
-                val subdivCode = _uiState.value.assamSubdivision?.value ?: ""
-                val cirCode = _uiState.value.assamCircle?.value ?: ""
-                val mouzaCode = _uiState.value.assamMouza?.value ?: ""
-                val lotNo = _uiState.value.assamLot?.value ?: ""
-                val villCode = _uiState.value.assamVillage?.value ?: ""
-                val pattaType = _uiState.value.assamPattaType?.value ?: ""
-                val pattaNo = ""
-                val dagNo = ""
-                val captcha = _uiState.value.assamCaptchaInput
-
                 val result = AssamDharitreeApi.viewJamabandi(
-                    distCode, subdivCode, cirCode, mouzaCode,
-                    lotNo, villCode, pattaType, "patta",
-                    pattaNo, dagNo, captcha
+                    districtLabel = d.label,
+                    subdivLabel = sd.label,
+                    circleLabel = c.label,
+                    mouzaLabel = m.label,
+                    villageLabel = v.label,
+                    distCode = d.value,
+                    subdivCode = sd.value,
+                    cirCode = c.value,
+                    mouzaCode = m.value,
+                    lotNo = l.value,
+                    villCode = v.value,
+                    pattaType = pt.value,
+                    searchMode = s.assamSearchMode,
+                    pattaNo = if (s.assamSearchMode == AssamSearchMode.PATTA) selectedNo.value else "",
+                    dagNo = if (s.assamSearchMode == AssamSearchMode.DAG) selectedNo.value else "",
+                    captcha = s.assamCaptchaInput
+                )
+                _uiState.update { it.copy(assamLoading = false, assamJamabandi = result) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AssamApiException) {
+                _uiState.update { it.copy(assamLoading = false, assamError = e.message) }
+                if (e.message?.contains("CAPTCHA", ignoreCase = true) == true) refreshAssamCaptcha()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(assamLoading = false, assamError = e.message) }
+            }
+        }
+    }
+
+    // ---- Odisha native land records (Bhulekh Form 39-A, CAPTCHA-free) ----
+
+    fun loadOdishaDistricts() {
+        odishaJob?.cancel()
+        odishaJob = viewModelScope.launch {
+            _uiState.update { it.copy(odishaLoading = true, odishaError = null, odishaRor = null) }
+            try {
+                val list = OdishaBhulekhApi.fetchDistricts()
+                _uiState.update { it.copy(odishaDistricts = list, odishaLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(odishaLoading = false, odishaError = e.message) }
+            }
+        }
+    }
+
+    fun selectOdishaDistrict(option: OdishaOption) {
+        odishaJob?.cancel()
+        odishaJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    odishaDistrict = option,
+                    odishaTahasils = emptyList(), odishaTahasil = null,
+                    odishaVillages = emptyList(), odishaVillage = null,
+                    odishaRiCircles = emptyList(), odishaRiCircle = null,
+                    odishaRecords = emptyList(), odishaRecord = null,
+                    odishaRor = null, odishaLoading = true, odishaError = null
+                )
+            }
+            try {
+                val list = OdishaBhulekhApi.fetchTahasils(option.value)
+                _uiState.update { it.copy(odishaTahasils = list, odishaLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(odishaLoading = false, odishaError = e.message) }
+            }
+        }
+    }
+
+    fun selectOdishaTahasil(option: OdishaOption) {
+        val distCode = _uiState.value.odishaDistrict?.value ?: return
+        odishaJob?.cancel()
+        odishaJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    odishaTahasil = option,
+                    odishaVillages = emptyList(), odishaVillage = null,
+                    odishaRiCircles = emptyList(), odishaRiCircle = null,
+                    odishaRecords = emptyList(), odishaRecord = null,
+                    odishaRor = null, odishaLoading = true, odishaError = null
+                )
+            }
+            try {
+                val list = OdishaBhulekhApi.fetchVillages(distCode, option.value)
+                _uiState.update { it.copy(odishaVillages = list, odishaLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(odishaLoading = false, odishaError = e.message) }
+            }
+        }
+    }
+
+    fun selectOdishaVillage(option: OdishaOption) {
+        val distCode = _uiState.value.odishaDistrict?.value ?: return
+        val tahCode = _uiState.value.odishaTahasil?.value ?: return
+        odishaJob?.cancel()
+        odishaJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    odishaVillage = option,
+                    odishaRiCircles = emptyList(), odishaRiCircle = null,
+                    odishaRecords = emptyList(), odishaRecord = null,
+                    odishaSearchMode = OdishaSearchMode.KHATIYAN,
+                    odishaRor = null, odishaLoading = true, odishaError = null
+                )
+            }
+            try {
+                val data = OdishaBhulekhApi.fetchVillageRecords(distCode, tahCode, option.value)
+                _uiState.update {
+                    it.copy(
+                        odishaRiCircles = data.riCircles,
+                        odishaRiCircle = data.riCircles.firstOrNull(),
+                        odishaRecords = data.records,
+                        odishaRecord = data.records.firstOrNull(),
+                        odishaLoading = false
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(odishaLoading = false, odishaError = e.message) }
+            }
+        }
+    }
+
+    fun selectOdishaRiCircle(option: OdishaOption) {
+        _uiState.update { it.copy(odishaRiCircle = option) }
+    }
+
+    fun selectOdishaSearchMode(mode: OdishaSearchMode) {
+        val s = _uiState.value
+        if (s.odishaSearchMode == mode) return
+        val distCode = s.odishaDistrict?.value ?: run {
+            _uiState.update { it.copy(odishaSearchMode = mode) }
+            return
+        }
+        val tahCode = s.odishaTahasil?.value ?: return
+        val villCode = s.odishaVillage?.value ?: return
+        odishaJob?.cancel()
+        odishaJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    odishaSearchMode = mode,
+                    odishaRecords = emptyList(), odishaRecord = null,
+                    odishaRor = null, odishaLoading = true, odishaError = null
+                )
+            }
+            try {
+                val list = OdishaBhulekhApi.switchSearchMode(
+                    distCode, tahCode, villCode, s.odishaRiCircle?.value.orEmpty(), mode
                 )
                 _uiState.update {
-                    it.copy(assamLoading = false, assamJamabandi = result)
+                    it.copy(
+                        odishaRecords = list,
+                        odishaRecord = list.firstOrNull(),
+                        odishaLoading = false
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(odishaLoading = false, odishaError = e.message) }
+            }
+        }
+    }
+
+    fun selectOdishaRecord(option: OdishaOption) {
+        _uiState.update { it.copy(odishaRecord = option, odishaRor = null, odishaError = null) }
+    }
+
+    fun viewOdishaRor() {
+        val s = _uiState.value
+        val d = s.odishaDistrict
+        val t = s.odishaTahasil
+        val v = s.odishaVillage
+        val r = s.odishaRecord
+        if (d == null || t == null || v == null || r == null) {
+            _uiState.update { it.copy(odishaError = app.getString(R.string.native_land_error_select_record)) }
+            return
+        }
+        odishaJob?.cancel()
+        odishaJob = viewModelScope.launch {
+            _uiState.update { it.copy(odishaLoading = true, odishaError = null, odishaRor = null) }
+            try {
+                val res = OdishaBhulekhApi.viewRor(d, t, v, s.odishaRiCircle, s.odishaSearchMode, r)
+                _uiState.update { it.copy(odishaLoading = false, odishaRor = res) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(odishaLoading = false, odishaError = e.message) }
+            }
+        }
+    }
+
+    // ---- Punjab native land records (PLRS Jamabandi, user-entered CAPTCHA) ----
+
+    fun loadPunjabDistricts() {
+        punjabJob?.cancel()
+        punjabJob = viewModelScope.launch {
+            _uiState.update { it.copy(punjabLoading = true, punjabError = null, punjabJamabandi = null) }
+            try {
+                val list = PunjabJamabandiApi.fetchDistricts()
+                _uiState.update { it.copy(punjabDistricts = list, punjabLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(punjabLoading = false, punjabError = e.message) }
+            }
+        }
+    }
+
+    fun selectPunjabDistrict(option: PunjabOption) {
+        punjabJob?.cancel()
+        punjabJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    punjabDistrict = option,
+                    punjabTehsils = emptyList(), punjabTehsil = null,
+                    punjabVillages = emptyList(), punjabVillage = null,
+                    punjabYears = emptyList(), punjabYear = null,
+                    punjabKhasras = emptyList(), punjabKhasra = null,
+                    punjabCaptchaBitmap = null, punjabCaptchaInput = "",
+                    punjabJamabandi = null, punjabLoading = true, punjabError = null
+                )
+            }
+            try {
+                val list = PunjabJamabandiApi.fetchTehsils(option.value)
+                _uiState.update { it.copy(punjabTehsils = list, punjabLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(punjabLoading = false, punjabError = e.message) }
+            }
+        }
+    }
+
+    fun selectPunjabTehsil(option: PunjabOption) {
+        val distCode = _uiState.value.punjabDistrict?.value ?: return
+        punjabJob?.cancel()
+        punjabJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    punjabTehsil = option,
+                    punjabVillages = emptyList(), punjabVillage = null,
+                    punjabYears = emptyList(), punjabYear = null,
+                    punjabKhasras = emptyList(), punjabKhasra = null,
+                    punjabCaptchaBitmap = null, punjabCaptchaInput = "",
+                    punjabJamabandi = null, punjabLoading = true, punjabError = null
+                )
+            }
+            try {
+                val list = PunjabJamabandiApi.fetchVillages(distCode, option.value)
+                _uiState.update { it.copy(punjabVillages = list, punjabLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(punjabLoading = false, punjabError = e.message) }
+            }
+        }
+    }
+
+    fun selectPunjabVillage(option: PunjabOption) {
+        val distCode = _uiState.value.punjabDistrict?.value ?: return
+        val tehCode = _uiState.value.punjabTehsil?.value ?: return
+        punjabJob?.cancel()
+        punjabJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    punjabVillage = option,
+                    punjabYears = emptyList(), punjabYear = null,
+                    punjabKhasras = emptyList(), punjabKhasra = null,
+                    punjabCaptchaBitmap = null, punjabCaptchaInput = "",
+                    punjabJamabandi = null, punjabLoading = true, punjabError = null
+                )
+            }
+            try {
+                val list = PunjabJamabandiApi.fetchYears(distCode, tehCode, option.value)
+                _uiState.update {
+                    it.copy(
+                        punjabYears = list,
+                        punjabYear = list.firstOrNull(),
+                        punjabLoading = false
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(punjabLoading = false, punjabError = e.message) }
+            }
+        }
+    }
+
+    fun selectPunjabYear(option: PunjabOption) {
+        _uiState.update {
+            it.copy(
+                punjabYear = option,
+                punjabKhasras = emptyList(), punjabKhasra = null,
+                punjabCaptchaBitmap = null, punjabCaptchaInput = "",
+                punjabJamabandi = null, punjabError = null
+            )
+        }
+        loadPunjabKhasras()
+    }
+
+    fun loadPunjabKhasras() {
+        val s = _uiState.value
+        val d = s.punjabDistrict?.value ?: return
+        val t = s.punjabTehsil?.value ?: return
+        val v = s.punjabVillage?.value ?: return
+        val y = s.punjabYear?.value ?: return
+        punjabJob?.cancel()
+        punjabJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(punjabLoading = true, punjabCaptchaBusy = true, punjabError = null, punjabJamabandi = null)
+            }
+            try {
+                val res = PunjabJamabandiApi.selectRegionAndLoadKhasras(d, t, v, y)
+                val bmp = decodeBitmapOrNull(res.captchaBytes)
+                _uiState.update {
+                    it.copy(
+                        punjabKhasras = res.khasraNumbers,
+                        punjabKhasra = res.khasraNumbers.firstOrNull(),
+                        punjabCaptchaBitmap = bmp,
+                        punjabLoading = false,
+                        punjabCaptchaBusy = false
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(assamLoading = false, assamError = e.message)
+                    it.copy(punjabLoading = false, punjabCaptchaBusy = false, punjabError = e.message)
                 }
             }
         }
     }
 
+    fun selectPunjabKhasra(option: PunjabOption) {
+        _uiState.update { it.copy(punjabKhasra = option, punjabJamabandi = null, punjabError = null) }
+    }
+
+    fun refreshPunjabCaptcha() {
+        val khasraVal = _uiState.value.punjabKhasra?.value.orEmpty()
+        viewModelScope.launch {
+            _uiState.update { it.copy(punjabCaptchaBusy = true, punjabCaptchaInput = "", punjabError = null) }
+            try {
+                val bytes = PunjabJamabandiApi.refreshCaptcha(khasraVal)
+                val bmp = decodeBitmapOrNull(bytes)
+                _uiState.update {
+                    it.copy(
+                        punjabCaptchaBitmap = bmp,
+                        punjabCaptchaBusy = false,
+                        punjabError = if (bmp == null) "Could not decode Punjab CAPTCHA image." else null
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(punjabCaptchaBusy = false, punjabError = e.message) }
+            }
+        }
+    }
+
+    fun updatePunjabCaptchaInput(text: String) {
+        _uiState.update { it.copy(punjabCaptchaInput = text) }
+    }
+
+    fun viewPunjabJamabandi() {
+        val s = _uiState.value
+        val d = s.punjabDistrict
+        val t = s.punjabTehsil
+        val v = s.punjabVillage
+        val y = s.punjabYear
+        val k = s.punjabKhasra
+        if (d == null || t == null || v == null || y == null || k == null) {
+            _uiState.update { it.copy(punjabError = app.getString(R.string.native_land_error_location)) }
+            return
+        }
+        if (s.punjabCaptchaInput.isBlank()) {
+            _uiState.update { it.copy(punjabError = app.getString(R.string.error_enter_captcha)) }
+            return
+        }
+        punjabJob?.cancel()
+        punjabJob = viewModelScope.launch {
+            _uiState.update { it.copy(punjabLoading = true, punjabError = null, punjabJamabandi = null) }
+            try {
+                val res = PunjabJamabandiApi.viewJamabandi(d, t, v, y, k, s.punjabCaptchaInput)
+                _uiState.update { it.copy(punjabLoading = false, punjabJamabandi = res) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(punjabLoading = false, punjabError = e.message) }
+            }
+        }
+    }
 }

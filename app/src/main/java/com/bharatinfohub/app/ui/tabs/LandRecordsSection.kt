@@ -28,9 +28,13 @@ import com.bharatinfohub.app.data.UpBhulekhNativeApi
 import com.bharatinfohub.app.ui.MainUiState
 import com.bharatinfohub.app.ui.MainViewModel
 import com.bharatinfohub.app.ui.UpSearchMode
+import com.bharatinfohub.app.ui.components.AndamanLandPanel
+import com.bharatinfohub.app.ui.components.AssamLandPanel
 import com.bharatinfohub.app.ui.components.ErrorBanner
 import com.bharatinfohub.app.ui.components.NoticeBanner
+import com.bharatinfohub.app.ui.components.OdishaLandPanel
 import com.bharatinfohub.app.ui.components.PickerBox
+import com.bharatinfohub.app.ui.components.PunjabLandPanel
 import com.bharatinfohub.app.ui.dialogs.PickerRequest
 import com.bharatinfohub.app.ui.theme.LocalGlass
 import com.bharatinfohub.app.ui.theme.LocalResContext
@@ -45,6 +49,11 @@ fun LandRecordsSection(
     val res = LocalResContext.current
     val selectedState = state.selectedState ?: return
     val isUp = GeoRepository.isUttarPradesh(selectedState.nameEn)
+    val isAndaman = GeoRepository.isAndaman(selectedState.nameEn)
+    val isAssam = GeoRepository.isAssam(selectedState.nameEn)
+    val isOdisha = GeoRepository.isOdisha(selectedState.nameEn)
+    val isPunjab = GeoRepository.isPunjab(selectedState.nameEn)
+    val isNonUpNative = isAndaman || isAssam || isOdisha || isPunjab
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PickerBox(
@@ -89,7 +98,7 @@ fun LandRecordsSection(
                     )
                 }
             )
-        } else {
+        } else if (!isNonUpNative) {
             PickerBox(
                 modifier = Modifier.weight(1f),
                 label = res.getString(R.string.label_district),
@@ -235,6 +244,14 @@ fun LandRecordsSection(
             Spacer(Modifier.width(6.dp))
             Text(res.getString(R.string.btn_up_bhunaksha), fontSize = 12.sp)
         }
+    } else if (isAndaman) {
+        AndamanLandPanel(state = state, viewModel = viewModel, onOpenPicker = onOpenPicker)
+    } else if (isAssam) {
+        AssamLandPanel(state = state, viewModel = viewModel, onOpenPicker = onOpenPicker)
+    } else if (isOdisha) {
+        OdishaLandPanel(state = state, viewModel = viewModel, onOpenPicker = onOpenPicker)
+    } else if (isPunjab) {
+        PunjabLandPanel(state = state, viewModel = viewModel, onOpenPicker = onOpenPicker)
     } else {
         val filteredVillages = state.nonUpLocalities.filter {
             state.nonUpBlock == null || PostalPinApi.groupLabel(it) == state.nonUpBlock
@@ -319,7 +336,7 @@ fun LandRecordsSection(
                 LocalityMatchScope.STRICT_DISTRICT -> Unit
             }
         }
-        Text(text = res.getString(R.string.non_up_land_note), fontSize = 11.sp, color = p.textSecondary)
+        Text(text = res.getString(R.string.non_up_land_note_updated), fontSize = 11.sp, color = p.textSecondary)
         val info = StatePortals.byState[selectedState.nameEn]
         if (info != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -2,8 +2,15 @@ package com.bharatinfohub.app.ui
 
 import com.bharatinfohub.app.data.AndamanOption
 import com.bharatinfohub.app.data.AndamanRorResult
+import com.bharatinfohub.app.data.AndamanSearchMode
 import com.bharatinfohub.app.data.AssamOption
 import com.bharatinfohub.app.data.AssamJamabandiResult
+import com.bharatinfohub.app.data.AssamSearchMode
+import com.bharatinfohub.app.data.OdishaOption
+import com.bharatinfohub.app.data.OdishaRorResult
+import com.bharatinfohub.app.data.OdishaSearchMode
+import com.bharatinfohub.app.data.PunjabJamabandiResult
+import com.bharatinfohub.app.data.PunjabOption
 
 import android.graphics.Bitmap
 import androidx.annotation.StringRes
@@ -134,7 +141,8 @@ data class MainUiState(
     val upRor: UpRorSummary? = null,
     val rorLoading: Boolean = false,
 
-    // Andaman & Nicobar Native Land Records (Dweep Bhoomi Form-F)
+    // Andaman & Nicobar Native Land Records (Dweep Bhoomi Form-F, CAPTCHA-free)
+    val andamanSearchMode: AndamanSearchMode = AndamanSearchMode.SURVEY,
     val andamanDistricts: List<AndamanOption> = emptyList(),
     val andamanDistrict: AndamanOption? = null,
     val andamanTehsils: List<AndamanOption> = emptyList(),
@@ -143,11 +151,18 @@ data class MainUiState(
     val andamanVillage: AndamanOption? = null,
     val andamanSurveys: List<AndamanOption> = emptyList(),
     val andamanSurvey: AndamanOption? = null,
+    val andamanSubdivs: List<AndamanOption> = emptyList(),
+    val andamanSubdiv: AndamanOption? = null,
+    val andamanComputerNos: List<AndamanOption> = emptyList(),
+    val andamanComputerNo: AndamanOption? = null,
+    val andamanHoldings: List<AndamanOption> = emptyList(),
+    val andamanHolding: AndamanOption? = null,
     val andamanLoading: Boolean = false,
     val andamanError: String? = null,
     val andamanRor: AndamanRorResult? = null,
 
-    // Assam Native Land Records (Dharitree / ILRMS Jamabandi)
+    // Assam Native Land Records (Dharitree / ILRMS Jamabandi, user-entered CAPTCHA)
+    val assamSearchMode: AssamSearchMode = AssamSearchMode.PATTA,
     val assamDistricts: List<AssamOption> = emptyList(),
     val assamDistrict: AssamOption? = null,
     val assamSubdivisions: List<AssamOption> = emptyList(),
@@ -162,11 +177,50 @@ data class MainUiState(
     val assamVillage: AssamOption? = null,
     val assamPattaTypes: List<AssamOption> = emptyList(),
     val assamPattaType: AssamOption? = null,
-    val assamCaptchaBytes: ByteArray? = null,
+    val assamPattaNumbers: List<AssamOption> = emptyList(),
+    val assamPattaNumber: AssamOption? = null,
+    val assamDagNumbers: List<AssamOption> = emptyList(),
+    val assamDagNumber: AssamOption? = null,
+    val assamCaptchaBitmap: Bitmap? = null,
+    val assamCaptchaBusy: Boolean = false,
     val assamCaptchaInput: String = "",
     val assamLoading: Boolean = false,
     val assamError: String? = null,
     val assamJamabandi: AssamJamabandiResult? = null,
+
+    // Odisha Native Land Records (Bhulekh Form 39-A, CAPTCHA-free)
+    val odishaSearchMode: OdishaSearchMode = OdishaSearchMode.KHATIYAN,
+    val odishaDistricts: List<OdishaOption> = emptyList(),
+    val odishaDistrict: OdishaOption? = null,
+    val odishaTahasils: List<OdishaOption> = emptyList(),
+    val odishaTahasil: OdishaOption? = null,
+    val odishaVillages: List<OdishaOption> = emptyList(),
+    val odishaVillage: OdishaOption? = null,
+    val odishaRiCircles: List<OdishaOption> = emptyList(),
+    val odishaRiCircle: OdishaOption? = null,
+    val odishaRecords: List<OdishaOption> = emptyList(),
+    val odishaRecord: OdishaOption? = null,
+    val odishaLoading: Boolean = false,
+    val odishaError: String? = null,
+    val odishaRor: OdishaRorResult? = null,
+
+    // Punjab Native Land Records (PLRS Jamabandi, user-entered CAPTCHA)
+    val punjabDistricts: List<PunjabOption> = emptyList(),
+    val punjabDistrict: PunjabOption? = null,
+    val punjabTehsils: List<PunjabOption> = emptyList(),
+    val punjabTehsil: PunjabOption? = null,
+    val punjabVillages: List<PunjabOption> = emptyList(),
+    val punjabVillage: PunjabOption? = null,
+    val punjabYears: List<PunjabOption> = emptyList(),
+    val punjabYear: PunjabOption? = null,
+    val punjabKhasras: List<PunjabOption> = emptyList(),
+    val punjabKhasra: PunjabOption? = null,
+    val punjabCaptchaBitmap: Bitmap? = null,
+    val punjabCaptchaBusy: Boolean = false,
+    val punjabCaptchaInput: String = "",
+    val punjabLoading: Boolean = false,
+    val punjabError: String? = null,
+    val punjabJamabandi: PunjabJamabandiResult? = null,
 
 
     // Non-UP Block/Village pickers (Offline Pincode DB first)
