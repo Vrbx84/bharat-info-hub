@@ -370,8 +370,16 @@ fun LazyListScope.scopedResults(
                             )
                         }
                         itemsIndexed(vr.rows.take(80), key = { idx, _ -> "vaad_row_$idx" }) { _, row ->
+                            val context = LocalContext.current
                             val p = LocalGlass.current
                             val res = LocalResContext.current
+                            val rowSummary = row.cells.mapIndexedNotNull { idx, cell ->
+                                if (cell.isBlank()) null
+                                else {
+                                    val lbl = vr.headers.getOrNull(idx)
+                                    if (!lbl.isNullOrBlank()) "$lbl: $cell" else cell
+                                }
+                            }.joinToString("\n")
                             GlassShell(radius = 16.dp, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     row.cells.forEachIndexed { idx, cell ->
@@ -385,10 +393,22 @@ fun LazyListScope.scopedResults(
                                             )
                                         }
                                     }
-                                    row.detailUrl?.let { url ->
-                                        OutlinedButton(onClick = { viewModel.openVaadCaseDetail(url) }) {
-                                            Text(res.getString(R.string.vaad_view_detail), fontSize = 12.sp)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (row.detailUrl != null) {
+                                            OutlinedButton(onClick = { viewModel.openVaadCaseDetail(row.detailUrl) }) {
+                                                Text(res.getString(R.string.vaad_view_detail), fontSize = 12.sp)
+                                            }
+                                        } else {
+                                            Spacer(Modifier.width(1.dp))
                                         }
+                                        ResultActionRow(
+                                            onCopy = { copyText(context, res, res.getString(R.string.vaad_detail_title), rowSummary, isSensitive = true) },
+                                            onShare = { shareText(context, res, res.getString(R.string.vaad_detail_title), rowSummary) }
+                                        )
                                     }
                                 }
                             }

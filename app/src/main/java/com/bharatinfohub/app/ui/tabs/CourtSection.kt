@@ -1,16 +1,26 @@
 package com.bharatinfohub.app.ui.tabs
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -18,7 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +41,7 @@ import com.bharatinfohub.app.ui.CourtSubMode
 import com.bharatinfohub.app.ui.MainUiState
 import com.bharatinfohub.app.ui.MainViewModel
 import com.bharatinfohub.app.ui.components.ErrorBanner
+import com.bharatinfohub.app.ui.components.NoticeBanner
 import com.bharatinfohub.app.ui.components.PickerBox
 import com.bharatinfohub.app.ui.dialogs.PickerRequest
 import com.bharatinfohub.app.ui.theme.LocalGlass
@@ -43,7 +57,7 @@ fun CourtSection(
     val p = LocalGlass.current
     val res = LocalResContext.current
 
-    // Toggle between All-India eCourts CNR & Native UP RCCMS / Vaad (no external redirects!)
+    // Toggle between All-India eCourts CNR & UP RCCMS / Vaad
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = state.courtSubMode == CourtSubMode.ECOURTS_CNR,
@@ -58,19 +72,56 @@ fun CourtSection(
     }
 
     if (state.courtSubMode == CourtSubMode.ECOURTS_CNR) {
-        OutlinedButton(
-            onClick = { viewModel.loadEcourtsCaptcha() },
-            enabled = !state.ecourtsCaptchaBusy,
-            modifier = Modifier.fillMaxWidth()
+        // White-backed official eCourts captcha image (readable in Light & Dark mode) + Refresh
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = when {
-                    state.ecourtsCaptchaBusy -> res.getString(R.string.label_loading)
-                    state.ecourtsCaptchaBitmap == null -> res.getString(R.string.btn_load_captcha)
-                    else -> res.getString(R.string.btn_refresh_captcha)
-                },
-                fontSize = 12.sp
-            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.White)
+                    .border(1.dp, p.border, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                val bmp = state.ecourtsCaptchaBitmap
+                when {
+                    state.ecourtsCaptchaBusy -> Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = p.accent)
+                        Text(res.getString(R.string.label_loading), fontSize = 11.5.sp, color = Color(0xFF334155))
+                    }
+                    bmp != null -> Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = res.getString(R.string.cd_captcha_image),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                            .padding(horizontal = 6.dp)
+                    )
+                    else -> Text(
+                        text = res.getString(R.string.btn_load_captcha),
+                        fontSize = 11.5.sp,
+                        color = Color(0xFF475569)
+                    )
+                }
+            }
+            IconButton(
+                onClick = { viewModel.loadEcourtsCaptcha() },
+                enabled = !state.ecourtsCaptchaBusy
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = res.getString(R.string.btn_refresh_captcha),
+                    tint = p.accent
+                )
+            }
         }
 
         if (state.ecourtsCaptchaDecodeError) {
@@ -80,29 +131,18 @@ fun CourtSection(
             )
         }
 
-        state.ecourtsCaptchaBitmap?.let { bmp ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = res.getString(R.string.cd_captcha_image),
-                    modifier = Modifier.height(46.dp)
-                )
-                OutlinedTextField(
-                    value = state.ecourtsCaptchaInput,
-                    onValueChange = { viewModel.updateEcourtsCaptchaInput(it) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                    label = { Text(res.getString(R.string.label_captcha)) },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                )
-            }
-        }
+        OutlinedTextField(
+            value = state.ecourtsCaptchaInput,
+            onValueChange = { viewModel.updateEcourtsCaptchaInput(it) },
+            singleLine = true,
+            enabled = state.ecourtsCaptchaBitmap != null && !state.ecourtsCaptchaBusy,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+            label = { Text(res.getString(R.string.label_captcha)) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp)
+        )
     } else {
-        // Native UP RCCMS / Vaad (no captcha!)
+        // UP RCCMS / Vaad (note: vaad.up.gov.in is currently migrated to login-only rccms.up.gov.in)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = state.vaadMode == UpVaadApi.MODE_CASE,
@@ -121,19 +161,8 @@ fun CourtSection(
             )
         }
 
+        // MODE_CASE uses MasterSearchScreen's unified query field below (no duplicate TextField here).
         when (state.vaadMode) {
-            UpVaadApi.MODE_CASE -> {
-                OutlinedTextField(
-                    value = state.query,
-                    onValueChange = { viewModel.updateQuery(it) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                    label = { Text(res.getString(R.string.vaad_case_hint)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                )
-            }
-
             UpVaadApi.MODE_GATA -> {
                 if (state.vaadLoading) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = p.accent)
@@ -263,7 +292,7 @@ fun CourtSection(
                         modifier = Modifier.weight(1f),
                         label = res.getString(R.string.vaad_year_label),
                         enabled = state.vaadYears.isNotEmpty() && !state.vaadLoading,
-                        value = state.vaadYear?.label ?: res.getString(R.string.label_select),
+                        value = state.vaadYear.label,
                         onClick = {
                             onOpenPicker(PickerRequest(res.getString(R.string.picker_year), state.vaadYears.map { it.label }) {
                                 viewModel.setVaadYear(state.vaadYears[it])
@@ -285,38 +314,41 @@ fun CourtSection(
             }
         }
 
-        // Show error with fallback options if vaad.up.gov.in is offline
+        if (state.vaadError == null) {
+            NoticeBanner(text = res.getString(R.string.vaad_server_offline))
+        }
+
         state.vaadError?.let { err ->
-            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ErrorBanner(message = err, onRetry = {
-                    when (state.vaadMode) {
-                        UpVaadApi.MODE_GATA -> viewModel.loadVaadGataDistricts()
-                        UpVaadApi.MODE_PARTY -> viewModel.loadVaadPartyMandals()
-                        else -> viewModel.executeSearch()
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ErrorBanner(
+                    message = if (UpVaadApi.isOfflineErrorMessage(err)) res.getString(R.string.vaad_server_offline) else err,
+                    onRetry = {
+                        when (state.vaadMode) {
+                            UpVaadApi.MODE_GATA -> viewModel.loadVaadGataDistricts()
+                            UpVaadApi.MODE_PARTY -> viewModel.loadVaadPartyMandals()
+                            else -> viewModel.executeSearch()
+                        }
                     }
-                })
-                if (err.contains("offline", ignoreCase = true) || err.contains("migrated", ignoreCase = true)) {
-                    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = {
-                                val s = state
-                                viewModel.openPortalInApp(
-                                    url = "https://rccms.up.gov.in/",
-                                    title = res.getString(R.string.btn_up_rccms),
-                                    copyLabel = null,
-                                    copyValue = null
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(res.getString(R.string.vaad_open_rccms), fontSize = 12.sp)
-                        }
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { viewModel.selectCourtSubMode(CourtSubMode.ECOURTS_CNR) },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(res.getString(R.string.vaad_switch_ecourts), fontSize = 12.sp)
-                        }
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.openPortalInApp(
+                                url = "https://rccms.up.gov.in/",
+                                title = res.getString(R.string.btn_up_rccms),
+                                copyLabel = null,
+                                copyValue = null
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(res.getString(R.string.vaad_open_rccms), fontSize = 11.5.sp)
+                    }
+                    OutlinedButton(
+                        onClick = { viewModel.selectCourtSubMode(CourtSubMode.ECOURTS_CNR) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(res.getString(R.string.vaad_switch_ecourts), fontSize = 11.5.sp)
                     }
                 }
             }

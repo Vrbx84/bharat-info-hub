@@ -559,12 +559,43 @@ data class EcourtsSearchOutcome(
 object EcourtsNativeApi {
     private const val BASE_URL = "https://services.ecourts.gov.in/ecourtindia_v6/"
     private const val ORIGIN = "https://services.ecourts.gov.in"
-    private const val DELIMETER = "hd4rfsf4"
+    private const val FALLBACK_DELIMETER = "hd4rfsf4"
+    private const val FALLBACK_COMPANION_HEADER = "P7df4rf"
     private const val UA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
     private val numericEntityRe = Regex("&#(\\d+);")
     private val hexEntityRe = Regex("&#[xX]([0-9a-fA-F]+);")
+
+    data class AjaxSecurityHeaders(
+        val delimeter: String,
+        val companionHeader: String
+    )
+
+    internal fun extractComponentsJsPath(homeHtml: String): String? =
+        Regex("""src\s*=\s*['"]([^'"]*components\.js(?:\?[^'"]*)?)['"]""", RegexOption.IGNORE_CASE)
+            .find(homeHtml)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
+
+    /**
+     * eCourts rotates both `var delimeter="..."` and the companion header name
+     * (e.g. `P7df4rf` -> `Zuhf793gtf` -> `R24r7fcfg`) inside `components.js?v=...`.
+     * Extracting them dynamically prevents "Invalid Request" after every rotation.
+     */
+    internal fun extractAjaxSecurityHeaders(componentsJs: String): AjaxSecurityHeaders? {
+        val delim = Regex("""var\s+delimeter\s*=\s*['"]([^'"]+)['"]""")
+            .find(componentsJs)?.groupValues?.get(1)?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: return null
+        val companion = Regex("""['"]delimeter['"]\s*:\s*delimeter\s*,\s*['"]([A-Za-z0-9_-]+)['"]\s*:\s*delimeter""")
+            .find(componentsJs)?.groupValues?.get(1)?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: Regex("""headers\s*:\s*\{[^}]*['"]([A-Za-z0-9_-]+)['"]\s*:\s*delimeter""")
+                .findAll(componentsJs)
+                .map { it.groupValues[1].trim() }
+                .firstOrNull { !it.equals("delimeter", ignoreCase = true) }
+            ?: return null
+        return AjaxSecurityHeaders(delimeter = delim, companionHeader = companion)
+    }
 
     fun normalizeCnr(input: String): String =
         input.uppercase().replace(Regex("[^A-Z0-9]"), "")
@@ -686,9 +717,11 @@ object EcourtsNativeApi {
         return EcourtsSearchOutcome(result = parseCaseHtml(html)) to divCaptcha
     }
 
-    /** Minimal transport seam so JUnit tests verify Invalid Request auto-reset & token rotation. */
+    /** Minimal transport seam so JUnit tests verify Invalid Request auto-reset & token/header rotation. */
     internal interface Transport {
         fun getHomeHtml(): String
+        fun getComponentsJs(path: String): String = ""
+        fun setAjaxSecurityHeaders(headers: AjaxSecurityHeaders) {}
         fun postAjax(path: String, fields: Map<String, String>, appToken: String): String
         fun downloadCaptcha(pathOrFragment: String): ByteArray
         fun clearCookies()
@@ -696,6 +729,8 @@ object EcourtsNativeApi {
 
     internal class OkHttpTransport : Transport {
         private val cookies = ConcurrentHashMap<String, Cookie>()
+        @Volatile
+        private var ajaxHeaders = AjaxSecurityHeaders(FALLBACK_DELIMETER, FALLBACK_COMPANION_HEADER)
 
         private val client = HttpPool.client.newBuilder()
             .cache(null)
@@ -740,7 +775,31 @@ object EcourtsNativeApi {
             }
         }
 
+        override fun getComponentsJs(path: String): String {
+            val url = when {
+                path.startsWith("https://", ignoreCase = true) -> path
+                path.startsWith("http://", ignoreCase = true) -> path.replaceFirst("http://", "https://")
+                path.startsWith("/") -> "$ORIGIN$path"
+                else -> "$BASE_URL${path.trimStart('/')}"
+            }
+            val req = Request.Builder()
+                .url(url)
+                .cacheControl(CacheControl.FORCE_NETWORK)
+                .header("User-Agent", UA)
+                .header("Referer", BASE_URL)
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return ""
+                return resp.body?.string().orEmpty()
+            }
+        }
+
+        override fun setAjaxSecurityHeaders(headers: AjaxSecurityHeaders) {
+            ajaxHeaders = headers
+        }
+
         override fun postAjax(path: String, fields: Map<String, String>, appToken: String): String {
+            val hdr = ajaxHeaders
             val body = FormBody.Builder().apply {
                 fields.forEach { (k, v) -> add(k, v) }
                 add("ajax_req", "true")
@@ -756,8 +815,8 @@ object EcourtsNativeApi {
                 .header("X-Requested-With", "XMLHttpRequest")
                 .header("Origin", ORIGIN)
                 .header("Referer", BASE_URL)
-                .header("delimeter", DELIMETER)
-                .header("P7df4rf", DELIMETER)
+                .header("delimeter", hdr.delimeter)
+                .header(hdr.companionHeader, hdr.delimeter)
                 .build()
             client.newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
@@ -796,10 +855,24 @@ object EcourtsNativeApi {
         var appToken: String = ""
             internal set
 
+        @Volatile
+        var ajaxHeaders: AjaxSecurityHeaders? = null
+            internal set
+
         private fun rotateTokenFromRaw(raw: String) {
             runCatching {
                 val next = JSONObject(raw.trim()).optString("app_token").trim()
                 if (next.isNotEmpty()) appToken = next
+            }
+        }
+
+        private fun refreshAjaxHeaders(homeHtml: String) {
+            val jsPath = extractComponentsJsPath(homeHtml) ?: return
+            val jsBody = runCatching { transport.getComponentsJs(jsPath) }.getOrNull().orEmpty()
+            if (jsBody.isBlank()) return
+            extractAjaxSecurityHeaders(jsBody)?.let { hdr ->
+                ajaxHeaders = hdr
+                transport.setAjaxSecurityHeaders(hdr)
             }
         }
 
@@ -811,6 +884,7 @@ object EcourtsNativeApi {
             if (appToken.isEmpty()) {
                 throw IllegalStateException("Could not get eCourts session token")
             }
+            refreshAjaxHeaders(html)
             // Prefer AJAX getCaptcha for fresh token rotation; if it fails with "Invalid Request",
             // fall back to the captcha URL already embedded on home/index!
             val embeddedCap = extractCaptchaPath(html)
@@ -841,6 +915,7 @@ object EcourtsNativeApi {
         fun reset() {
             transport.clearCookies()
             appToken = ""
+            ajaxHeaders = null
         }
 
         suspend fun loadCaptcha(): ByteArray = withContext(Dispatchers.IO) {
@@ -848,7 +923,6 @@ object EcourtsNativeApi {
                 seedAndFetchCaptcha()
             } catch (e: Exception) {
                 if (isInvalidRequestMessage(e.message)) {
-                    // Auto-reset session once and re-seed home/index + getCaptcha
                     seedAndFetchCaptcha()
                 } else {
                     throw e
@@ -870,12 +944,12 @@ object EcourtsNativeApi {
                 rotateTokenFromRaw(raw)
                 val (outcome, divCaptcha) = parseSearchJsonOutcome(raw)
 
-                // If eCourts replies "Invalid Request", auto-reset session ONCE and re-seed fresh captcha
+                // If eCourts replies "Invalid Request", auto-reset session ONCE and re-seed fresh headers + captcha
                 if (isInvalidRequestMessage(outcome.errorMessage)) {
                     val freshCaptcha = runCatching { seedAndFetchCaptcha() }.getOrNull()
                     return@withContext EcourtsSearchOutcome(
                         result = null,
-                        errorMessage = "Session expired (Invalid Request). Session reset — enter the new captcha and retry.",
+                        errorMessage = "Session expired (Invalid Request). Session & security headers refreshed — enter the new captcha and retry.",
                         nextCaptcha = freshCaptcha,
                         sessionWasReset = true
                     )

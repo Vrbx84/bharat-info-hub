@@ -45,10 +45,38 @@ object UpVaadApi {
     )
     private val RADIO_DOM_ORDER = listOf("4", "5", "6", "7", "1", "2", "3")
 
+    const val OFFLINE_MESSAGE =
+        "UP RCCMS server (vaad.up.gov.in) is currently offline or migrated to rccms.up.gov.in (login required). Use eCourts CNR for live District/Civil/Criminal cases."
+
+    internal fun isOfflineErrorMessage(msg: String?): Boolean {
+        if (msg.isNullOrBlank()) return false
+        return msg.contains("offline", ignoreCase = true) ||
+            msg.contains("migrated", ignoreCase = true) ||
+            msg.contains("refused", ignoreCase = true) ||
+            msg.contains("unreachable", ignoreCase = true) ||
+            msg.contains("timed out", ignoreCase = true) ||
+            msg.contains("timeout", ignoreCase = true) ||
+            msg.contains("failed to connect", ignoreCase = true) ||
+            msg.contains("unable to resolve host", ignoreCase = true)
+    }
+
+    internal fun normalizeNetworkError(e: Exception): IllegalStateException = when {
+        e is IllegalStateException && isOfflineErrorMessage(e.message) -> e
+        e is java.net.ConnectException ||
+            e is java.net.SocketTimeoutException ||
+            e is java.net.UnknownHostException ||
+            e is java.net.NoRouteToHostException ||
+            isOfflineErrorMessage(e.message) -> IllegalStateException(OFFLINE_MESSAGE, e)
+        else -> IllegalStateException(e.message ?: OFFLINE_MESSAGE, e)
+    }
+
     class Session {
         private val cookies = ConcurrentHashMap<String, Cookie>()
         private val client = HttpPool.client.newBuilder()
             .cache(null)
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .writeTimeout(10, TimeUnit.SECONDS)
             .cookieJar(object : CookieJar {
                 override fun saveFromResponse(url: HttpUrl, newCookies: List<Cookie>) {
                     val now = System.currentTimeMillis()
@@ -101,36 +129,6 @@ object UpVaadApi {
         private suspend fun request(url: String, fields: Map<String, String>?): String =
             withContext(Dispatchers.IO) {
                 var lastError: Exception? = null
-                // Use shorter timeout for vaad.up.gov.in (fast fail on dead host)
-                val fastClient = OkHttpClient.Builder()
-                    .cache(null)
-                    .cookieJar(object : CookieJar {
-                        override fun saveFromResponse(url: HttpUrl, newCookies: List<Cookie>) {
-                            val now = System.currentTimeMillis()
-                            for (c in newCookies) {
-                                val k = "${c.domain}|${c.path}|${c.name}"
-                                if (c.expiresAt < now) cookies.remove(k) else cookies[k] = c
-                            }
-                        }
-
-                        override fun loadForRequest(url: HttpUrl): List<Cookie> {
-                            val now = System.currentTimeMillis()
-                            val out = ArrayList<Cookie>()
-                            val it = cookies.entries.iterator()
-                            while (it.hasNext()) {
-                                val c = it.next().value
-                                if (c.expiresAt < now) it.remove()
-                                else if (c.matches(url)) out.add(c)
-                            }
-                            return out
-                        }
-                    })
-                    .connectTimeout(6, TimeUnit.SECONDS)
-                    .readTimeout(8, TimeUnit.SECONDS)
-                    .writeTimeout(10, TimeUnit.SECONDS)
-                    .build()
-
-                var responseText = ""
                 repeat(2) { attempt ->
                     try {
                         val builder = Request.Builder()
@@ -144,11 +142,10 @@ object UpVaadApi {
                             for ((k, v) in fields) body.add(k, v)
                             builder.post(body.build())
                         }
-                        fastClient.newCall(builder.build()).execute().use { resp ->
+                        client.newCall(builder.build()).execute().use { resp ->
                             val text = resp.body?.string().orEmpty()
-                            // Detect connection refused or login redirect to rccms.up.gov.in
                             if (resp.code == 404 || resp.code == 503 || text.contains("rccms.up.gov.in", ignoreCase = true) || text.contains("dashboard/login", ignoreCase = true)) {
-                                throw IllegalStateException("UP RCCMS server (vaad.up.gov.in) is currently offline or migrated to rccms.up.gov.in/dashboard/login")
+                                throw IllegalStateException(OFFLINE_MESSAGE)
                             }
                             if (text.contains("</html>", ignoreCase = true) &&
                                 !text.contains("Something Bad Happened")
@@ -162,9 +159,9 @@ object UpVaadApi {
                     } catch (e: Exception) {
                         lastError = e
                     }
-                    if (attempt < 1) delay(500)
+                    if (attempt < 1) delay(400)
                 }
-                throw lastError ?: IllegalStateException("UP RCCMS server (vaad.up.gov.in) is currently offline or migrated to rccms.up.gov.in/dashboard/login")
+                throw lastError?.let { normalizeNetworkError(it) } ?: IllegalStateException(OFFLINE_MESSAGE)
             }
 
         private fun formFields(overrides: Map<String, String>): Map<String, String> {
