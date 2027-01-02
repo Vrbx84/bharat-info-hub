@@ -219,8 +219,7 @@
     <string name="vaad_mode_case_title">वाद संख्या से खोजें</string>
     <string name="vaad_mode_gata_title">गाटा से खोजें</string>
     <string name="vaad_mode_party_title">नाम से खोजें</string>
-    <string name="vaad_server_offline">UP RCCMS सर्वर (vaad.up.gov.in) वर्तमान में ऑफलाइन या स्थानांतरित।
-आधिकारिक पोर्टल: rccms.up.gov.in</string>
+    <string name="vaad_server_offline">पुराना UP RCCMS सर्वर (vaad.up.gov.in) बंद है / rccms.up.gov.in पर माइग्रेट हो चुका है (लॉगिन आवश्यक)। लाइव ज़िला/सिविल/फौजदारी केस के लिए eCourts CNR का उपयोग करें।</string>
     <string name="vaad_open_rccms">आधिकारिक RCCMS पोर्टल खोलें</string>
     <string name="vaad_switch_ecourts">eCourts CNR पर जाएं</string>
     <string name="vaad_loading_districts">ज़िले लोड हो रहे…</string>

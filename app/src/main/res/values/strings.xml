@@ -219,8 +219,7 @@
     <string name="vaad_mode_case_title">Search by Case No.</string>
     <string name="vaad_mode_gata_title">Search by Gata</string>
     <string name="vaad_mode_party_title">Search by Party</string>
-    <string name="vaad_server_offline">UP RCCMS server (vaad.up.gov.in) is currently offline or migrated.
-Official portal: rccms.up.gov.in</string>
+    <string name="vaad_server_offline">UP RCCMS legacy host (vaad.up.gov.in) is offline/migrated to rccms.up.gov.in (login required). Use eCourts CNR for live District/Civil/Criminal cases.</string>
     <string name="vaad_open_rccms">Open Official RCCMS Portal</string>
     <string name="vaad_switch_ecourts">Switch to eCourts CNR</string>
     <string name="vaad_loading_districts">Loading districts…</string>

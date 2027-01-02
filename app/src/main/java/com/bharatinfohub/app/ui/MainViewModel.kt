@@ -358,6 +358,8 @@ class MainViewModel(
             SearchCat.COURT -> {
                 if (cur.courtSubMode == CourtSubMode.UP_VAAD) {
                     ensureVaadListsLoaded()
+                } else if (cur.ecourtsCaptchaBitmap == null && !cur.ecourtsCaptchaBusy) {
+                    loadEcourtsCaptcha()
                 }
             }
             SearchCat.GOVT -> {
@@ -420,6 +422,7 @@ class MainViewModel(
                 courtSubMode = mode,
                 query = "",
                 error = null,
+                ecourtsResult = null,
                 vaadError = null,
                 vaadLoading = false,
                 vaadDistricts = emptyList(),
@@ -439,7 +442,11 @@ class MainViewModel(
                 loading = false
             )
         }
-        if (mode == CourtSubMode.UP_VAAD) ensureVaadListsLoaded()
+        if (mode == CourtSubMode.UP_VAAD) {
+            ensureVaadListsLoaded()
+        } else if (_uiState.value.ecourtsCaptchaBitmap == null && !_uiState.value.ecourtsCaptchaBusy) {
+            loadEcourtsCaptcha()
+        }
     }
 
     fun selectUpSearchMode(mode: UpSearchMode) {
