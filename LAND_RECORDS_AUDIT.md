@@ -1,249 +1,34 @@
-# Land Records - 36 States/UTs Audit
+# Land Records — 36 States/UTs Live Audit (Jan 2027)
 
-## Current Status
-- **Uttar Pradesh**: ✅ Full in-app search (Native API - District, Tehsil, Village, Gata/Khata/Name)
-- **All other 35 States/UTs**: Only official portal WebView (district → portal with pre-filled details)
+## Summary
+- **5 States/UTs with LIVE Verified Native In-App Search**:
+  1. **Uttar Pradesh** (`upbhulekh.gov.in` — PublicBhuApi encrypted JSON, **no CAPTCHA**, Khatauni + Bhunaksha + PDF export)
+  2. **Andaman & Nicobar Islands (UT)** (`dweepbhoomi.andamannicobar.gov.in/RORView.php` — Dweep Bhoomi AJAX + Form-F HTML parser, **no CAPTCHA**)
+  3. **Odisha** (`bhulekh.ori.nic.in/RoRView.aspx` — ASP.NET WebForms cascading RoR Form 39-A, **no CAPTCHA**)
+  4. **Assam** (`landhub.assam.gov.in/jamabandiLanguage/index.php/Welcome/SelectLOC` — Dharitree JSON cascade + **user-entered official CAPTCHA**)
+  5. **Punjab** (`jamabandi.punjab.gov.in/Jamabandi.aspx` — PLRS ASP.NET WebForms Khasra cascade + **user-entered official CAPTCHA**)
+- **31 Other States/UTs**:
+  - Use the hardened HTTPS-only **In-App Portal Viewer** with instant offline **India Post DB** block/area pickers and auto-copy helper bar.
+  - Why not native yet? Most remaining state portals either require OTP/login/SSO, deploy anti-bot/CAPTCHA gates, or are **geo-restricted / unreachable from outside India** (so internal endpoints cannot be safely verified without risking broken placeholder code).
 
----
+## Verified Live Probe Results (2 Jan 2027)
 
-## State-by-State Audit
+| State / UT | Portal | Status | Mode |
+| --- | --- | --- | --- |
+| Uttar Pradesh | `upbhulekh.gov.in` | Live API | **Native (No CAPTCHA)** |
+| Andaman & Nicobar (UT) | `dweepbhoomi.andamannicobar.gov.in/RORView.php` | HTTP 200 | **Native (No CAPTCHA)** |
+| Odisha | `bhulekh.ori.nic.in/RoRView.aspx` | HTTP 200 | **Native (No CAPTCHA)** |
+| Assam | `landhub.assam.gov.in/jamabandiLanguage/` | HTTP 200 | **Native + User CAPTCHA** |
+| Punjab | `jamabandi.punjab.gov.in/Jamabandi.aspx` | HTTP 200 | **Native + User CAPTCHA** |
+| Chhattisgarh | `revenue.cg.nic.in/bhuiyanuser/` | HTTP 200 (WebForms + CAPTCHA) | In-App Portal (candidate next) |
+| DNHDD (UT) | `sugam.dddgov.in` | HTTP 200 | In-App Portal (candidate next) |
+| Delhi (NCT) | `dlrc.delhi.gov.in` | HTTP 200 | In-App Portal |
+| Ladakh (UT) | `landrecords.ladakh.gov.in/lalr/` | HTTP 200 | In-App Portal |
+| Sikkim | `ilrms.sikkim.gov.in` | HTTP 200 | In-App Portal |
+| Goa, Mizoram | `dslr.goa.gov.in`, `landrevenue.mizoram.gov.in` | HTTP 403 | In-App Portal |
+| Remaining 24 States/UTs | AP, AR, BR, CHD, GJ, HR, HP, JK, JH, KA, KL, LD, MP, MH, MN, ML, NL, PY, RJ, TN, TS, TR, UK, WB | Timeout / DNS / SSL / Geo-block from non-India CI host | In-App Portal (verify from India IP before adding native clients) |
 
-### 1. Andhra Pradesh
-- **Portal**: MeeBhoomi (https://meebhoomi.ap.gov.in/)
-- **CAPTCHA**: Yes (for Adangal/1-B viewing)
-- **API**: Partial (MeeBhoomi has some JSON endpoints)
-- **Strategy**: Try API-first, fallback to portal WebView
-
-### 2. Telangana  
-- **Portal**: Bhu Bharati (https://bhubharati.telangana.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: Limited
-- **Strategy**: Portal WebView with pre-filled district/mandal/village
-
-### 3. Karnataka
-- **Portal**: Bhoomi (https://landrecords.karnataka.gov.in/)
-- **CAPTCHA**: Yes (for RTC/Pahani)
-- **API**: Some JSON endpoints for RTC
-- **Strategy**: Try API-first for RTC, fallback to portal
-
-### 4. Maharashtra
-- **Portal**: Mahabhulekh (https://bhulekh.mahabhumi.gov.in/)
-- **CAPTCHA**: Yes (for 7/12, 8A)
-- **API**: Limited
-- **Strategy**: Portal WebView with pre-filled district/taluka/village
-
-### 5. Gujarat
-- **Portal**: AnyROR (https://anyror.gujarat.gov.in/)
-- **CAPTCHA**: Yes (for 7/12, 8A)
-- **API**: Some endpoints
-- **Strategy**: Try API-first, fallback to portal
-
-### 6. Rajasthan
-- **Portal**: Apna Khata (https://apnakhata.rajasthan.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView with pre-filled district/tehsil/village
-
-### 7. Madhya Pradesh
-- **Portal**: MP Bhulekh (https://webgis2.mpbhulekh.gov.in/)
-- **CAPTCHA**: Partial (WebGIS 2.0 has some API-like access)
-- **API**: WebGIS endpoints
-- **Strategy**: Try WebGIS API-first, fallback to portal
-
-### 8. Bihar
-- **Portal**: Bihar Bhumi (https://biharbhumi.bihar.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: Limited
-- **Strategy**: Portal WebView
-
-### 9. Tamil Nadu
-- **Portal**: e-Services (https://eservices.tn.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: Limited
-- **Strategy**: Portal WebView
-
-### 10. West Bengal
-- **Portal**: BanglarBhumi (https://banglarbhumi.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: Limited
-- **Strategy**: Portal WebView
-
-### 11. Odisha
-- **Portal**: Bhulekh Odisha (https://bhulekh.ori.nic.in/)
-- **CAPTCHA**: Mostly no (RoR view without CAPTCHA)
-- **API**: Some JSON endpoints
-- **Strategy**: Try API-first for RoR, fallback to portal
-
-### 11. Kerala
-- **Portal**: E-Rekha (https://erekha.kerala.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 12. Punjab
-- **Portal**: PLRS (https://jamabandi.punjab.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 13. Haryana
-- **Portal**: Jamabandi (https://jamabandi.nic.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 14. Assam
-- **Portal**: Dharitree (https://revenueassam.nic.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 15. Chhattisgarh
-- **Portal**: Bhuiyan (https://bhuiyan.cg.nic.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 16. Jharkhand
-- **Portal**: Jharbhoomi (https://jharbhoomi.jharkhand.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 17. Uttarakhand
-- **Portal**: Devbhoomi Bhulekh (https://bhulekh.uk.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 18. Himachal Pradesh
-- **Portal**: Himbhoomi (https://himbhoomilmk.nic.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 19. Jammu & Kashmir
-- **Portal**: Aapki Zameen (https://landrecords.jk.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 20. Goa
-- **Portal**: DSLR (https://dslr.goa.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 21. Delhi (NCT)
-- **Portal**: DLRC (https://dlrc.delhi.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None public
-- **Strategy**: Portal WebView
-
-### 22. Andaman & Nicobar Islands (UT)
-- **Portal**: DB Land Records (https://db.and.nic.in/)
-- **CAPTCHA**: Unknown/Minimal
-- **API**: Unknown
-- **Strategy**: Try direct access, fallback to portal
-
-### 23. Chandigarh (UT)
-- **Portal**: Revenue (https://revenue.chd.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None
-- **Strategy**: Portal WebView
-
-### 24. Dadra & Nagar Haveli and Daman & Diu (UT)
-- **Portal**: SUGAM (https://sugam.dddgov.in/)
-- **CAPTCHA**: Yes
-- **API**: None
-- **Strategy**: Portal WebView
-
-### 24. Ladakh (UT)
-- **Portal**: LaLR (https://landrecords.ladakh.gov.in/lalr/)
-- **CAPTCHA**: Unknown
-- **API**: Unknown
-- **Strategy**: Portal WebView
-
-### 25. Lakshadweep (UT)
-- **Portal**: Land Records (https://land.utl.gov.in/)
-- **CAPTCHA**: Unknown
-- **API**: Unknown
-- **Strategy**: Portal WebView
-
-### 26. Puducherry (UT)
-- **Portal**: Nilamagal (https://nilamagal.py.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None
-- **Strategy**: Portal WebView
-
-### 27. Sikkim
-- **Portal**: ILRMS (https://ilrms.sikkim.gov.in/)
-- **CAPTCHA**: Unknown
-- **API**: Unknown
-- **Strategy**: Portal WebView
-
-### 28. Manipur
-- **Portal**: Loucha Pathap (https://louchapathap.nic.in/)
-- **CAPTCHA**: Unknown
-- **API**: Unknown
-- **Strategy**: Portal WebView
-
-### 29. Meghalaya
-- **Portal**: Revenue & DM (https://megrevenuedm.gov.in/)
-- **CAPTCHA**: Unknown
-- **API**: Unknown
-- **Strategy**: Portal WebView
-
-### 30. Mizoram
-- **Portal**: Land Revenue (https://landrevenue.mizoram.gov.in/)
-- **CAPTCHA**: Unknown
-- **API**: Unknown
-- **Strategy**: Portal WebView
-
-### 31. Nagaland
-- **Portal**: DLRS (https://dlrs.nagaland.gov.in/)
-- **CAPTCHA**: Unknown
-- **API**: Unknown
-- **Strategy**: Portal WebView
-
-### 32. Tripura
-- **Portal**: Jami Tripura (https://jami.tripura.gov.in/)
-- **CAPTCHA**: Yes
-- **API**: None
-- **Strategy**: Portal WebView
-
-### 33. Arunachal Pradesh
-- **Portal**: LISA (https://lisa.arunachal.gov.in/)
-- **CAPTCHA**: Unknown
-- **API**: Unknown
-- **Strategy**: Portal WebView
-
-### 34. Sikkim (already listed)
-
-### 35. [Already covered all 36]
-
----
-
-## Implementation Priority (Easiest First)
-
-### Phase 1: States with CAPTCHA-free or API-friendly access
-1. **Odisha** - RoR mostly without CAPTCHA, JSON endpoints
-2. **Madhya Pradesh** - WebGIS 2.0 has API-like endpoints
-3. **Andaman & Nicobar** - Minimal CAPTCHA, direct DB access
-3. **Sikkim** - ILRMS may have API
-4. **Manipur** - Loucha Pathap may be accessible
-
-### Phase 2: States with partial API access
-5. **Andhra Pradesh** - MeeBhoomi API endpoints
-6. **Karnataka** - Bhoomi RTC API
-7. **Telangana** - Bhu Bharati API
-8. **Maharashtra** - Mahabhulekh some endpoints
-9. **Gujarat** - AnyROR API
-
-### Phase 3: States requiring portal WebView (all remaining)
-10-35. All other states → Portal WebView with pre-filled details
-
----
-
-## Next Step
-Start with **Odisha** (Phase 1) - easiest to implement in-app RoR search.
+## Next Steps (When Probed from an India Network)
+1. **Chhattisgarh (`revenue.cg.nic.in/bhuiyanuser/`)**: ASP.NET WebForms + CAPTCHA — live verified cascade (`ddlDist` → `ddlTehsil`).
+2. **MP Bhulekh WebGIS 2.0**, **Karnataka Bhoomi**, **Maharashtra Mahabhulekh**, **Bihar Bhumi**, **Gujarat AnyROR**, **Andhra MeeBhoomi**, **Telangana Bhu Bharati**, **Rajasthan Apna Khata**, **Uttarakhand Devbhoomi**, **Jharkhand Jharbhoomi**, **Haryana Jamabandi**, **HP Himbhoomi**, **Tamil Nadu e-Services**, **West Bengal BanglarBhumi**.
+   - Add each state only after capturing and verifying real live endpoints & response schemas (never commit speculative/placeholder APIs).

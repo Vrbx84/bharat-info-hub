@@ -215,12 +215,19 @@ fun MasterSearchScreen(
                                     // "UP Native + Map" (green) only for Uttar Pradesh;
                                     // "In-App Portal" (neutral) for all other 35 States/UTs so users
                                     // are never misled into thinking a non-UP state is UP-native.
-                                    val isUpLandBadge = state.activeCat == SearchCat.LAND &&
-                                        state.selectedState?.let { GeoRepository.isUttarPradesh(it.nameEn) } == true
                                     if (state.activeCat == SearchCat.LAND) {
+                                        val stName = state.selectedState?.nameEn.orEmpty()
+                                        val isUpLandBadge = GeoRepository.isUttarPradesh(stName)
+                                        val isAnyNativeLand = GeoRepository.hasNativeLandRecords(stName)
                                         GlassBadge(
-                                            res.getString(if (isUpLandBadge) R.string.badge_land else R.string.badge_portals),
-                                            if (isUpLandBadge) p.success else p.warning
+                                            res.getString(
+                                                when {
+                                                    isUpLandBadge -> R.string.badge_land
+                                                    isAnyNativeLand -> R.string.badge_land_native
+                                                    else -> R.string.badge_portals
+                                                }
+                                            ),
+                                            if (isAnyNativeLand) p.success else p.warning
                                         )
                                     } else {
                                         GlassBadge(res.getString(state.activeCat.badgeRes), if (state.activeCat.isNative) p.success else p.warning)
@@ -306,9 +313,11 @@ fun MasterSearchScreen(
                                     else -> KeyboardOptions(imeAction = ImeAction.Search)
                                 }
 
-                                val isNonUpLand = state.activeCat == SearchCat.LAND && !isUpLand
+                                val isNonUpNativeLand = state.activeCat == SearchCat.LAND &&
+                                    state.selectedState?.let { GeoRepository.isNonUpNativeLand(it.nameEn) } == true
+                                val isNonUpLand = state.activeCat == SearchCat.LAND && !isUpLand && !isNonUpNativeLand
                                 val isVoterNative = state.activeCat == SearchCat.GOVT && state.selectedScheme.id == "voter"
-                                if (!isVoterNative) {
+                                if (!isVoterNative && !isNonUpNativeLand) {
                                     OutlinedTextField(
                                         value = state.query,
                                         onValueChange = { viewModel.updateQuery(it) },

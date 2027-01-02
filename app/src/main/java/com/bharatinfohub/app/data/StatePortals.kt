@@ -39,10 +39,10 @@ data class GovtScheme(
  */
 object StatePortals {
     val byState: Map<String, StatePortalInfo> = mapOf(
-        "Andaman and Nicobar Islands (UT)" to StatePortalInfo("Andaman and Nicobar Islands (UT, hasNativeLandApi = true)", "DB Land Records (A&N)", "https://db.and.nic.in/", edistrictUrl = "https://edistrict.andaman.gov.in/"),
+        "Andaman and Nicobar Islands (UT)" to StatePortalInfo("Andaman and Nicobar Islands (UT)", "Dweep Bhoomi (Form-F — Native)", "https://dweepbhoomi.andamannicobar.gov.in/RORView.php", edistrictUrl = "https://edistrict.andaman.gov.in/", hasNativeLandApi = true),
         "Andhra Pradesh" to StatePortalInfo("Andhra Pradesh", "MeeBhoomi (Adangal / 1-B)", "https://meebhoomi.ap.gov.in/", mapUrl = "https://meebhoomi.ap.gov.in/", edistrictUrl = "https://gramawardsachivalayam.ap.gov.in/", boardName = "BSEAP", boardUrl = "https://www.bse.ap.gov.in/"),
         "Arunachal Pradesh" to StatePortalInfo("Arunachal Pradesh", "LISA Arunachal Land Records", "https://lisa.arunachal.gov.in/", edistrictUrl = "https://eservice.arunachal.gov.in/"),
-        "Assam" to StatePortalInfo("Assam", "Dharitree / ILRMS (Jamabandi — Native)", "https://landhub.assam.gov.in/jamabandiLanguage", edistrictUrl = "https://edistrict.assam.gov.in/", boardName = "ASSEB (SEBA / AHSEC)", boardUrl = "https://ahsec.assam.gov.in/", hasNativeLandApi = true),
+        "Assam" to StatePortalInfo("Assam", "Dharitree / ILRMS (Jamabandi — Native)", "https://landhub.assam.gov.in/jamabandiLanguage/index.php/Welcome/SelectLOC", edistrictUrl = "https://edistrict.assam.gov.in/", boardName = "ASSEB (SEBA / AHSEC)", boardUrl = "https://ahsec.assam.gov.in/", hasNativeLandApi = true),
         "Bihar" to StatePortalInfo("Bihar", "Bihar Bhumi (Jamabandi / LPC)", "https://biharbhumi.bihar.gov.in/", mapUrl = "https://bhunaksha.bihar.gov.in/", edistrictUrl = "https://serviceonline.bihar.gov.in/", boardName = "BSEB", boardUrl = "https://biharboardonline.bihar.gov.in/"),
         "Chandigarh (UT)" to StatePortalInfo("Chandigarh (UT)", "Chandigarh Revenue / Jamabandi", "https://revenue.chd.gov.in/", edistrictUrl = "https://edistrict.chd.gov.in/"),
         "Chhattisgarh" to StatePortalInfo("Chhattisgarh", "Bhuiyan (Khasra / B-1)", "https://bhuiyan.cg.nic.in/", mapUrl = "https://bhunaksha.cg.nic.in/", edistrictUrl = "https://edistrict.cgstate.gov.in/", boardName = "CGBSE", boardUrl = "https://cgbse.nic.in/"),
@@ -64,9 +64,9 @@ object StatePortals {
         "Meghalaya" to StatePortalInfo("Meghalaya", "Meghalaya Revenue & DM", "https://megrevenuedm.gov.in/", edistrictUrl = "https://megedistrict.gov.in/"),
         "Mizoram" to StatePortalInfo("Mizoram", "Mizoram Land Revenue", "https://landrevenue.mizoram.gov.in/", edistrictUrl = "https://edistrict.mizoram.gov.in/"),
         "Nagaland" to StatePortalInfo("Nagaland", "Nagaland Land Records (DLRS)", "https://dlrs.nagaland.gov.in/", edistrictUrl = "https://edistrict.nagaland.gov.in/"),
-        "Odisha" to StatePortalInfo("Odisha", "Bhulekh Odisha (RoR)", "https://bhulekh.ori.nic.in/", mapUrl = "https://bhunakshaodisha.nic.in/", edistrictUrl = "https://edistrict.odisha.gov.in/", boardName = "BSE / CHSE Odisha", boardUrl = "https://bseodisha.ac.in/"),
+        "Odisha" to StatePortalInfo("Odisha", "Bhulekh Odisha (RoR — Native)", "https://bhulekh.ori.nic.in/", mapUrl = "https://bhunakshaodisha.nic.in/", edistrictUrl = "https://edistrict.odisha.gov.in/", boardName = "BSE / CHSE Odisha", boardUrl = "https://bseodisha.ac.in/", hasNativeLandApi = true),
         "Puducherry (UT)" to StatePortalInfo("Puducherry (UT)", "Nilamagal (Land Records)", "https://nilamagal.py.gov.in/", edistrictUrl = "https://edistrict.py.gov.in/"),
-        "Punjab" to StatePortalInfo("Punjab", "PLRS (Jamabandi Punjab)", "https://jamabandi.punjab.gov.in/", edistrictUrl = "https://connect.punjab.gov.in/", boardName = "PSEB", boardUrl = "https://www.pseb.ac.in/"),
+        "Punjab" to StatePortalInfo("Punjab", "PLRS (Jamabandi — Native)", "https://jamabandi.punjab.gov.in/Jamabandi.aspx?section=Khasra-Number-Wise&itemID=9&itemPID=3", edistrictUrl = "https://connect.punjab.gov.in/", boardName = "PSEB", boardUrl = "https://www.pseb.ac.in/", hasNativeLandApi = true),
         "Rajasthan" to StatePortalInfo("Rajasthan", "Apna Khata (Jamabandi)", "https://apnakhata.rajasthan.gov.in/", mapUrl = "https://bhunaksha.rajasthan.gov.in/", edistrictUrl = "https://emitra.rajasthan.gov.in/", boardName = "RBSE", boardUrl = "https://rajeduboard.rajasthan.gov.in/"),
         "Sikkim" to StatePortalInfo("Sikkim", "ILRMS Sikkim Land Records", "https://ilrms.sikkim.gov.in/", edistrictUrl = "https://eservices.sikkim.gov.in/"),
         "Tamil Nadu" to StatePortalInfo("Tamil Nadu", "e-Services (Patta / Chitta)", "https://eservices.tn.gov.in/", edistrictUrl = "https://www.tnesevai.tn.gov.in/", boardName = "TN DGE", boardUrl = "https://dge.tn.gov.in/"),

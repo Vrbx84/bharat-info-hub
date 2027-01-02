@@ -4,6 +4,7 @@ local.properties
 .idea/
 build/
 app/build/
+.kotlin/
 release.keystore
 *.keystore
 *.jks

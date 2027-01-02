@@ -197,6 +197,24 @@ object GeoRepository {
     fun isUttarPradesh(stateNameEn: String): Boolean =
         stateNameEn.equals("Uttar Pradesh", ignoreCase = true)
 
+    fun isAndaman(stateNameEn: String): Boolean =
+        stateNameEn.startsWith("Andaman", ignoreCase = true)
+
+    fun isAssam(stateNameEn: String): Boolean =
+        stateNameEn.equals("Assam", ignoreCase = true)
+
+    fun isOdisha(stateNameEn: String): Boolean =
+        stateNameEn.equals("Odisha", ignoreCase = true)
+
+    fun isPunjab(stateNameEn: String): Boolean =
+        stateNameEn.equals("Punjab", ignoreCase = true)
+
+    fun hasNativeLandRecords(stateNameEn: String): Boolean =
+        StatePortals.byState[stateNameEn]?.hasNativeLandApi == true
+
+    fun isNonUpNativeLand(stateNameEn: String): Boolean =
+        !isUttarPradesh(stateNameEn) && hasNativeLandRecords(stateNameEn)
+
     fun districtMatches(entry: StateEntry, districtName: String, filter: String): Boolean {
         val f = filter.trim()
         if (f.isEmpty()) return true
